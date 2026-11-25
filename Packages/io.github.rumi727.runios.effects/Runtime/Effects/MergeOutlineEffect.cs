@@ -111,19 +111,19 @@ namespace RuniOS.Effects
         bool CheckResources()
         {
             // Standard
-            if (!maskS) maskS = Shader.Find("Hidden/RuniOS/MergeOutline/Mask");
-            if (!dilateS) dilateS = Shader.Find("Hidden/RuniOS/MergeOutline/Dilate");
-            if (!compS) compS = Shader.Find("Hidden/RuniOS/MergeOutline/Composite");
-            if (!minS) minS = Shader.Find("Hidden/RuniOS/MergeOutline/Min");
+            if (!maskS) maskS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_Mask");
+            if (!dilateS) dilateS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_Dilate");
+            if (!compS) compS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_Composite");
+            if (!minS) minS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_Min");
             
             // JFA
-            if (!jfaInitS) jfaInitS = Shader.Find("Hidden/RuniOS/MergeOutline/JFA_Init");
-            if (!jfaFloodS) jfaFloodS = Shader.Find("Hidden/RuniOS/MergeOutline/JFA_Flood");
-            if (!jfaCompS) jfaCompS = Shader.Find("Hidden/RuniOS/MergeOutline/JFA_Composite");
+            if (!jfaInitS) jfaInitS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_JFA_Init");
+            if (!jfaFloodS) jfaFloodS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_JFA_Flood");
+            if (!jfaCompS) jfaCompS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_JFA_Composite");
             
             // Blur
-            if (!blurS) blurS = Shader.Find("Hidden/RuniOS/MergeOutline/Blur");
-            if (!compBlurS) compBlurS = Shader.Find("Hidden/RuniOS/MergeOutline/CompositeBlur");
+            if (!blurS) blurS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_Blur");
+            if (!compBlurS) compBlurS = Resources.Load<Shader>("RuniOS/Effects/MergeOutline_CompositeBlur");
 
             if (!maskS || !dilateS || !compS || !minS || !jfaInitS || !jfaFloodS || !jfaCompS || !blurS || !compBlurS)
                 return false;
