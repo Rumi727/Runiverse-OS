@@ -558,6 +558,7 @@ MonoBehaviour:
   _usePixelWidth: 0
   _gap: 0.33
   _usePixelGap: 0
+  _sharpCorners: 1
   _outlineVisibility: 4
 --- !u!1 &321395738
 GameObject:
@@ -2868,7 +2869,7 @@ MonoBehaviour:
     assetId:
       _nameSpace: test
       _path:
-        _value: flawed_plan
+        _value: sil_vous_president
     resourceKey:
       registryId:
         _nameSpace: runios
@@ -4257,6 +4258,7 @@ MonoBehaviour:
   _usePixelWidth: 1
   _gap: 40
   _usePixelGap: 1
+  _sharpCorners: 0
   _outlineVisibility: 8
 --- !u!114 &1500255070
 MonoBehaviour:
