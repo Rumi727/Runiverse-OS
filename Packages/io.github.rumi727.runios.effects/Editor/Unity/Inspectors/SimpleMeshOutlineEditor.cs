@@ -25,6 +25,10 @@ namespace RuniOS.Editor.Effects.Unity.Inspectors
             
             Space();
             
+            DrawPropertyLayout("_sharpCorners", TrTempContent("runios-editor:inspector.simple_mesh_outline.appearance.sharp_corners", "runios-editor:inspector.simple_mesh_outline.appearance.sharp_corners.tooltip"));
+            
+            Space();
+            
             GUILayout.Label(GetTextOrKey("runios-editor:inspector.simple_mesh_outline.settings.header"), EditorStyles.boldLabel);
             DrawPropertyLayout("_outlineVisibility", TrTempContent("runios-editor:inspector.simple_mesh_outline.settings.outline_visibility", "runios-editor:inspector.simple_mesh_outline.settings.outline_visibility.tooltip"));
         }

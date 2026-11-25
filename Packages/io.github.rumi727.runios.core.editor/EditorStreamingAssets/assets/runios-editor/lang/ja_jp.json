@@ -186,6 +186,8 @@
   "inspector.simple_mesh_outline.appearance.gap": "ギャップ",
   "inspector.simple_mesh_outline.appearance.use_pixel_gap": "ピクセル基準のギャップを使用",
   "inspector.simple_mesh_outline.appearance.use_pixel_gap.tooltip": "ギャップを画面ピクセル基準で固定します。",
+  "inspector.simple_mesh_outline.appearance.sharp_corners": "角張った角",
+  "inspector.simple_mesh_outline.appearance.sharp_corners.tooltip": "角を丸めず、メッシュの角張った角をそのまま保ちます。\n面の平面が64個以下の凸メッシュのみ対応し、それ以外のメッシュは丸い角で描画します。",
   "inspector.simple_mesh_outline.settings.header": "設定",
   "inspector.simple_mesh_outline.settings.outline_visibility": "可視性",
   "inspector.simple_mesh_outline.settings.outline_visibility.tooltip": "輪郭線の表示方法を決定します。\n- Normal: 隠れると表示されません\n- AlwaysOnTop: 常に最前面に表示されます\n- OccludedOnly: 隠れている時のみ表示されます",

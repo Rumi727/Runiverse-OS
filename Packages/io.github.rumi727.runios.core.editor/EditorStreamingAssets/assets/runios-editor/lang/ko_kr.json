@@ -189,6 +189,8 @@
   "inspector.simple_mesh_outline.appearance.gap": "갭",
   "inspector.simple_mesh_outline.appearance.use_pixel_gap": "픽셀 기준 갭 사용",
   "inspector.simple_mesh_outline.appearance.use_pixel_gap.tooltip": "갭을 화면 픽셀 기준으로 고정합니다.",
+  "inspector.simple_mesh_outline.appearance.sharp_corners": "각진 모서리",
+  "inspector.simple_mesh_outline.appearance.sharp_corners.tooltip": "모서리를 둥글리지 않고 메시의 각진 모서리를 그대로 따릅니다.\n면 평면이 64개 이하인 볼록한 메시만 지원하며, 그 외의 메시는 둥근 모서리로 그립니다.",
   "inspector.simple_mesh_outline.settings.header": "설정",
   "inspector.simple_mesh_outline.settings.outline_visibility": "가시성",
   "inspector.simple_mesh_outline.settings.outline_visibility.tooltip": "윤곽선이 보여지는 방식을 결정합니다.\n- Normal: 가려지면 안 보임\n- AlwaysOnTop: 항상 위에 보임\n- OccludedOnly: 가려졌을 때만 보임",
