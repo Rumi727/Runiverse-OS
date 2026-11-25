@@ -146,7 +146,7 @@ namespace RuniOS.UI.Effects
 
             if (sharedMaterial == null)
             {
-                Shader? shader = Shader.Find("Hidden/RuniOS/RoundedCorners");
+                Shader? shader = Resources.Load<Shader>("RuniOS/UI/Effects/RoundedCorners");
                 if (shader != null)
                     sharedMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
             }
