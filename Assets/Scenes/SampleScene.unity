@@ -165,7 +165,7 @@ MonoBehaviour:
     assetId:
       _nameSpace: test
       _path:
-        _value: ievan_polkka
+        _value: yararara
     resourceKey:
       registryId:
         _nameSpace: runios
@@ -559,7 +559,6 @@ MonoBehaviour:
   _gap: 0.33
   _usePixelGap: 0
   _outlineVisibility: 4
-  shader: {fileID: 4800000, guid: 7e3adafb5dded4d4d9993f95bec12cd7, type: 3}
 --- !u!1 &321395738
 GameObject:
   m_ObjectHideFlags: 0
@@ -1545,7 +1544,7 @@ Light:
   m_ForceVisible: 0
   m_ShapeRadius: 0
   m_ShadowAngle: 0
-  m_LightUnit: 1
+  m_LightUnit: 2
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
 --- !u!4 &705507995
@@ -2487,7 +2486,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: New Text
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 70326e25170c0754db3e2c1a70c9cd88, type: 2}
   m_sharedMaterial: {fileID: 7639992929945359739, guid: 70326e25170c0754db3e2c1a70c9cd88, type: 2}
   m_fontSharedMaterials: []
@@ -3263,7 +3262,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Button
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -4259,7 +4258,6 @@ MonoBehaviour:
   _gap: 40
   _usePixelGap: 1
   _outlineVisibility: 8
-  shader: {fileID: 4800000, guid: 7e3adafb5dded4d4d9993f95bec12cd7, type: 3}
 --- !u!114 &1500255070
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4965,7 +4963,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: '#000000'
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
