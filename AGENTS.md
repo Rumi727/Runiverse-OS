@@ -73,6 +73,7 @@
 
 - Prefer `MathUtility` and its extensions over `System.Math` and `UnityEngine.Mathf`. Use `Math`/`Mathf` only when `MathUtility` and its extensions provide no equivalent.
 - Do not use C# null-check syntax on `UnityEngine.Object`-derived objects (`?.`, `??`, `??=`, `is null`, `is not null`, `is { }`, and similar patterns). They bypass Unity's overloaded `==`/`!=` and its destroyed-object ("fake null") semantics. Use an explicit `if` or a ternary operator with `== null` / `!= null` (or an implicit `bool` conversion) instead.
+- Do not look up assets by name with `Find`-style APIs such as `Shader.Find`. They only find assets that something else already pulled into the build, so they can silently return `null` in player builds. Put the asset in the package's `Resources/RuniOS/...` folder and load it with `Resources.Load`, or reference it from a serialized field. Follow existing loaders such as `WaveformRenderer`.
 
 ## No Python-Style Code and Heap Allocation
 
