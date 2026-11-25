@@ -1,13 +1,12 @@
 ﻿#nullable enable
 using RuniOS.Editor.Unity.Inspectors;
 using RuniOS.Effects;
-using RuniOS.UI.Effects;
 
 namespace RuniOS.Editor.Effects.Unity.Inspectors
 {
     [CanEditMultipleObjects]
     [CustomEditor(typeof(SimpleMeshOutline))]
-    public class SimpleMeshOutlineEditor : CustomInspectorBase<RoundedCorners>
+    public class SimpleMeshOutlineEditor : CustomInspectorBase<SimpleMeshOutline>
     {
         public override void OnInspectorGUI()
         {
