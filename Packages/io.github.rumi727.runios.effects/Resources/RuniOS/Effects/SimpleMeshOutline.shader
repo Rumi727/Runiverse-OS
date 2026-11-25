@@ -20,7 +20,7 @@ Shader "Custom/SimpleMeshOutline"
         float4x4 objectToWorld;
         float4x4 worldToObject;
         float4 color;
-        float4 shape; // x: 갭, y: 두께, z: 플래그 (1 = 갭 픽셀, 2 = 두께 픽셀)
+        float4 shape; // x: 갭, y: 두께, z: 플래그 (1 = 갭 픽셀, 2 = 두께 픽셀, 4 = 각진 모서리)
     };
 
     StructuredBuffer<OutlineInstance> _OutlineInstances;
@@ -34,6 +34,8 @@ Shader "Custom/SimpleMeshOutline"
     float4 _FarMin;
     float4 _FarSize;
     Texture2D<float4> _SupportTex; // 팔면체 매핑. xyz: 그 방향으로 가장 먼 정점 (볼륨 중심 기준), w: 지지 함수 값
+    Texture2D<float4> _PlaneTex; // 볼록 메시의 면 평면 (한 줄). xyz: 바깥 노멀, w: 위치 (dot(노멀, p) <= w가 안쪽)
+    int _PlaneCount; // 0이면 볼록하지 않거나 평면이 너무 많은 메시 → 각진 모서리를 지원하지 않음
 
     struct appdata
     {
@@ -70,7 +72,7 @@ Shader "Custom/SimpleMeshOutline"
     float2 OutlineRadius(OutlineInstance inst)
     {
         uint flags = (uint)inst.shape.z;
-        float perPixel = (flags != 0) ? LocalPerPixel(inst) : 1.0;
+        float perPixel = (flags & 3) != 0 ? LocalPerPixel(inst) : 1.0;
         float gapValue = inst.shape.x * ((flags & 1) ? perPixel : 1.0);
         float widthValue = inst.shape.y * ((flags & 2) ? perPixel : 1.0);
         return float2(gapValue, gapValue + widthValue);
@@ -81,6 +83,11 @@ Shader "Custom/SimpleMeshOutline"
     float _Convex; // 1이면 볼록 메시 → 항상 지지 함수로 계산
     float _CenterGap; // 볼륨 중심에서 메시까지 거리 (볼록이면 0)
     float _RingOuterScale; // 다각형 고리가 바깥 원을 완전히 덮도록 하는 배율 (1 / cos(PI / 분할 수))
+
+    bool IsSharp(OutlineInstance inst)
+    {
+        return ((uint)inst.shape.z & 4) != 0 && _PlaneCount > 0;
+    }
 
     v2f vert(appdata v)
     {
@@ -107,7 +114,8 @@ Shader "Custom/SimpleMeshOutline"
         // 갭이 커서 가운데가 비면 고리만 그림 (박스로 그리면 빈 가운데까지 전부 계산하게 됨)
         bool farField = _Convex > 0.5 || radius.x > boundRadius * FAR_FIELD_RATIO;
         // 가운데 구멍이 충분히 클 때만 고리가 박스보다 이득
-        bool ring = farField && radius.x - _CenterGap > boundRadius && (ortho || centerDistance > rhoOut * 1.001);
+        // 각진 모서리는 박스 안에서 평면으로 직접 계산하므로 고리를 쓰지 않음
+        bool ring = !IsSharp(inst) && farField && radius.x - _CenterGap > boundRadius && (ortho || centerDistance > rhoOut * 1.001);
         o.farField = farField ? 1 : 0;
         if (hidden || ring != (_ProxyMode == 1))
         {
@@ -283,6 +291,38 @@ Shader "Custom/SimpleMeshOutline"
         return float2(length(v), tc);
     }
 
+    // 각진 모서리: 면 평면들을 radius만큼 바깥으로 민 다면체와 시선이 만나는지 판정 (x: 안쪽, y: 바깥 반경).
+    // 뾰족한 꼭짓점이 끝없이 길어지지 않도록 정밀 볼륨 박스를 같은 반경만큼 키운 것과 교차시킴 (정육면체는 그대로 정육면체).
+    // 바깥 다면체와 만나는 첫 위치를 반환하고, 바깥과 안 만나거나 안쪽과 만나면 음수
+    float SharpOutline(float3 ro, float3 rd, float2 radius)
+    {
+        float3 inv = 1.0 / rd;
+        float3 t0 = (_SdfMin.xyz - ro) * inv;
+        float3 t1 = (_SdfMin.xyz + _SdfSize.xyz - ro) * inv;
+        float3 tSmall = min(t0, t1), tLarge = max(t0, t1);
+        float3 grow = abs(inv); // 박스를 radius만큼 키우면 각 축의 진입/진출 t가 radius / |rd|만큼 바깥으로 이동
+        float2 enter = max(max(max(tSmall.x - grow.x * radius, tSmall.y - grow.y * radius), tSmall.z - grow.z * radius), 0);
+        float2 exit = min(min(tLarge.x + grow.x * radius, tLarge.y + grow.y * radius), tLarge.z + grow.z * radius);
+
+        [loop]
+        for (int i = 0; i < _PlaneCount; i++)
+        {
+            float4 plane = _PlaneTex.Load(int3(i, 0, 0));
+            float denominator = dot(plane.xyz, rd);
+            float2 numerator = plane.w + radius - dot(plane.xyz, ro); // 시선 시작점이 평면 안쪽이면 양수
+            if (denominator < -1e-9)
+                enter = max(enter, numerator / denominator);
+            else if (denominator > 1e-9)
+                exit = min(exit, numerator / denominator);
+            else
+                exit = numerator < 0 ? -1 : exit; // 평면과 나란하고 바깥에 있으면 만나지 않음
+
+            if (enter.y > exit.y)
+                return -1; // 바깥 다면체와도 만나지 않음
+        }
+        return enter.x <= exit.x ? -1 : enter.y;
+    }
+
     float DeviceDepth(OutlineInstance inst, float3 localPoint)
     {
         float4 clip = mul(UNITY_MATRIX_VP, mul(inst.objectToWorld, float4(localPoint, 1)));
@@ -319,8 +359,19 @@ Shader "Custom/SimpleMeshOutline"
         float3 oc = center - ro;
         float closestT = max(dot(oc, rd), 0);
         float centerDistance = length(oc - rd * closestT);
-        if (centerDistance > boundRadius + outerRadius || centerDistance + _CenterGap < innerRadius)
+        // 각진 모서리면 바깥 반경만큼 키운 박스의 감싸는 구까지 퍼질 수 있음
+        bool sharp = IsSharp(inst);
+        if (centerDistance > boundRadius + outerRadius * (sharp ? 1.7320508 : 1) || centerDistance + _CenterGap < innerRadius)
             discard;
+
+        if (sharp)
+        {
+            float tSharp = SharpOutline(ro, rd, float2(innerRadius, outerRadius));
+            if (tSharp < 0)
+                discard;
+            outDepth = DeviceDepth(inst, ro + rd * tSharp);
+            return inst.color;
+        }
 
         // 바깥 반경까지 키운 박스와 시선의 교차 구간
         float3 boxMin = _SdfMin.xyz - outerRadius;

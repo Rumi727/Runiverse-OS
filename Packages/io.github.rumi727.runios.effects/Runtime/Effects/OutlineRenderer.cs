@@ -17,7 +17,7 @@ namespace RuniOS.Effects
             public Matrix4x4 objectToWorld;
             public Matrix4x4 worldToObject;
             public Vector4 color;
-            /// <summary>x: 갭, y: 두께, z: 플래그 (1 = 갭 픽셀 단위, 2 = 두께 픽셀 단위)</summary>
+            /// <summary>x: 갭, y: 두께, z: 플래그 (1 = 갭 픽셀 단위, 2 = 두께 픽셀 단위, 4 = 각진 모서리)</summary>
             public Vector4 shape;
         }
 
@@ -51,6 +51,8 @@ namespace RuniOS.Effects
         static readonly int propFarSize = Shader.PropertyToID("_FarSize");
         static readonly int propSupport = Shader.PropertyToID("_SupportTex");
         static readonly int propConvex = Shader.PropertyToID("_Convex");
+        static readonly int propPlanes = Shader.PropertyToID("_PlaneTex");
+        static readonly int propPlaneCount = Shader.PropertyToID("_PlaneCount");
         static readonly int propCenterGap = Shader.PropertyToID("_CenterGap");
         static readonly int propZTest = Shader.PropertyToID("_ZTest");
         static readonly int propProxyMode = Shader.PropertyToID("_ProxyMode");
@@ -189,7 +191,7 @@ namespace RuniOS.Effects
                 var outline = items[i].outline;
                 var transform = outline.transform;
                 Color color = linear ? outline.color.linear : outline.color;
-                float flags = (outline.usePixelGap ? 1 : 0) + (outline.usePixelWidth ? 2 : 0);
+                float flags = (outline.usePixelGap ? 1 : 0) + (outline.usePixelWidth ? 2 : 0) + (outline.sharpCorners ? 4 : 0);
 
                 data[i] = new InstanceData
                 {
@@ -276,6 +278,9 @@ namespace RuniOS.Effects
             block.SetVector(propFarSize, sdf.coarseSize);
             block.SetTexture(propSupport, sdf.supportTexture);
             block.SetFloat(propConvex, sdf.isConvex ? 1 : 0);
+            // 볼록하지 않은 메시는 평면이 없으므로 아무 텍스처나 넣어 둠 (셰이더는 평면 수가 0이면 읽지 않음)
+            block.SetTexture(propPlanes, sdf.planeTexture != null ? sdf.planeTexture : Texture2D.blackTexture);
+            block.SetInteger(propPlaneCount, sdf.planeCount);
             block.SetFloat(propCenterGap, sdf.centerGap);
         }
 

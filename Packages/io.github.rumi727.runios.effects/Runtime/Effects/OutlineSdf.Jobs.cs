@@ -82,6 +82,10 @@ namespace RuniOS.Effects
             public NativeArray<int> nonConvex;
             /// <summary>[0]: <see cref="centerGap"/></summary>
             public NativeArray<float> centerGap;
+            /// <summary>볼록 메시의 면 평면들. xyz: 바깥 노멀, w: 노멀 방향 위치 (로컬 좌표에서 dot(노멀, p) ≤ w가 안쪽)</summary>
+            public NativeArray<float4> planes;
+            /// <summary>[0]: <see cref="planes"/>에서 쓰는 개수 (볼록하지 않거나 <see cref="MaxPlaneCount"/>개보다 많으면 0)</summary>
+            public NativeArray<int> planeCount;
 
             NativeArray<float3> vertices;
             NativeArray<int> indices;
@@ -116,6 +120,8 @@ namespace RuniOS.Effects
                 baking.support = new NativeArray<float4>(SupportResolution * SupportResolution, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
                 baking.nonConvex = new NativeArray<int>(1, Allocator.Persistent);
                 baking.centerGap = new NativeArray<float>(1, Allocator.Persistent);
+                baking.planes = new NativeArray<float4>(MaxPlaneCount, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+                baking.planeCount = new NativeArray<int>(1, Allocator.Persistent);
 
                 JobHandle fineHandle = ScheduleVolume(baking.fine, baking.vertices, baking.indices, false);
                 JobHandle coarseHandle = ScheduleVolume(baking.coarse, baking.vertices, baking.indices, true);
@@ -157,7 +163,19 @@ namespace RuniOS.Effects
                     centerGap = baking.centerGap
                 }.Schedule(convexHandle);
 
-                baking.handle = JobHandle.CombineDependencies(JobHandle.CombineDependencies(fineHandle, coarseHandle), supportHandle, centerGapHandle);
+                JobHandle planeHandle = new PlaneJob
+                {
+                    vertices = baking.vertices,
+                    indices = baking.indices,
+                    nonConvex = baking.nonConvex,
+                    tolerance = baking.fine.layout.voxel * 0.05f,
+                    planes = baking.planes,
+                    planeCount = baking.planeCount
+                }.Schedule(convexHandle);
+
+                baking.handle = JobHandle.CombineDependencies(
+                    JobHandle.CombineDependencies(fineHandle, coarseHandle),
+                    JobHandle.CombineDependencies(supportHandle, centerGapHandle, planeHandle));
                 JobHandle.ScheduleBatchedJobs();
                 return baking;
             }
@@ -253,6 +271,8 @@ namespace RuniOS.Effects
                 support.Dispose();
                 nonConvex.Dispose();
                 centerGap.Dispose();
+                planes.Dispose();
+                planeCount.Dispose();
                 vertices.Dispose();
                 indices.Dispose();
                 points.Dispose();
@@ -565,6 +585,57 @@ namespace RuniOS.Effects
                     best = math.min(best, math.lengthsq(center - cp));
                 }
                 centerGap[0] = float.IsPositiveInfinity(best) ? 0f : math.sqrt(best);
+            }
+        }
+
+        /// <summary>볼록 메시의 서로 다른 면 평면을 모음 (같은 평면 위의 삼각형은 하나로 합침). 볼록하지 않거나 너무 많으면 0개</summary>
+        [BurstCompile(CompileSynchronously = true)]
+        struct PlaneJob : IJob
+        {
+            [ReadOnly] public NativeArray<float3> vertices;
+            [ReadOnly] public NativeArray<int> indices;
+            [ReadOnly] public NativeArray<int> nonConvex;
+            public float tolerance;
+            public NativeArray<float4> planes;
+            [WriteOnly] public NativeArray<int> planeCount;
+
+            public void Execute()
+            {
+                int count = 0;
+                if (nonConvex[0] == 0)
+                {
+                    for (int t = 0; t + 2 < indices.Length; t += 3)
+                    {
+                        float3 a = vertices[indices[t]], b = vertices[indices[t + 1]], c = vertices[indices[t + 2]];
+                        float3 normal = math.cross(b - a, c - a);
+                        float length = math.length(normal);
+                        if (length < 1e-12f)
+                            continue;
+                        normal /= length;
+                        float offset = math.dot(normal, a);
+
+                        bool duplicate = false;
+                        for (int i = 0; i < count; i++)
+                        {
+                            float4 plane = planes[i];
+                            if (math.dot(plane.xyz, normal) > 1f - 1e-5f && math.abs(plane.w - offset) < tolerance)
+                            {
+                                duplicate = true;
+                                break;
+                            }
+                        }
+
+                        if (duplicate)
+                            continue;
+                        if (count == MaxPlaneCount)
+                        {
+                            count = 0;
+                            break;
+                        }
+                        planes[count++] = new float4(normal, offset);
+                    }
+                }
+                planeCount[0] = count;
             }
         }
 

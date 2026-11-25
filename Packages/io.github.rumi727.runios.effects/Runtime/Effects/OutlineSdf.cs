@@ -54,6 +54,11 @@ namespace RuniOS.Effects
         /// 팔면체 매핑된 지지 함수 맵의 한 변 크기입니다.
         /// </summary>
         public const int SupportResolution = 64;
+        /// <summary>
+        /// The maximum number of face planes for sharp corners. Meshes with more planes always use rounded corners, since checking every plane per pixel is expensive and such meshes look nearly the same either way.<br/>
+        /// 각진 모서리를 그릴 수 있는 최대 면 평면 수입니다. 픽셀마다 모든 평면을 확인해야 해서 비용이 크고, 면이 이보다 많은 메시는 어느 쪽이든 거의 같아 보이므로 항상 둥근 모서리로 그립니다.
+        /// </summary>
+        public const int MaxPlaneCount = 64;
 
         /// <summary>
         /// Gets the fine volume texture, or <see langword="null"/> while baking.<br/>
@@ -103,6 +108,19 @@ namespace RuniOS.Effects
         /// 메시가 볼록한지 여부를 가져옵니다. 볼록하면 셰이더가 레이마칭 없이 외곽선을 직접 계산합니다.
         /// </summary>
         public bool isConvex { get; private set; }
+        /// <summary>
+        /// Gets the face planes of a convex mesh, or <see langword="null"/> when the mesh is not convex, has more than <see cref="MaxPlaneCount"/> planes, or is still baking.<br/>
+        /// Each texel stores an outward normal in xyz and its local-space offset in w, used to draw outlines with sharp corners.
+        /// <br/><br/>
+        /// 볼록한 메시의 면 평면들을 가져오며, 볼록하지 않거나 평면이 <see cref="MaxPlaneCount"/>개보다 많거나 굽는 중에는 <see langword="null"/>입니다.<br/>
+        /// 텍셀마다 xyz에 바깥 노멀을, w에 로컬 좌표 기준 위치를 저장하며, 모서리가 각진 외곽선을 그릴 때 씁니다.
+        /// </summary>
+        public Texture2D? planeTexture { get; private set; }
+        /// <summary>
+        /// Gets the number of face planes in <see cref="planeTexture"/>.<br/>
+        /// <see cref="planeTexture"/>에 담긴 면 평면 수를 가져옵니다.
+        /// </summary>
+        public int planeCount { get; private set; }
         /// <summary>
         /// Gets the distance from the fine volume center to the mesh, or 0 when the mesh is convex.<br/>
         /// 정밀 볼륨 중심에서 메시까지의 거리를 가져오며, 볼록한 메시면 0입니다.
@@ -184,9 +202,12 @@ namespace RuniOS.Effects
             DestroyTexture(fineTexture);
             DestroyTexture(coarseTexture);
             DestroyTexture(supportTexture);
+            DestroyTexture(planeTexture);
             fineTexture = null;
             coarseTexture = null;
             supportTexture = null;
+            planeTexture = null;
+            planeCount = 0;
         }
 
         static void DestroyTexture(Texture? texture)
@@ -250,6 +271,20 @@ namespace RuniOS.Effects
             };
             supportTexture.SetPixelData(baking.support, 0);
             supportTexture.Apply(false, true);
+
+            planeCount = baking.planeCount[0];
+            if (planeCount > 0)
+            {
+                planeTexture = new Texture2D(planeCount, 1, TextureFormat.RGBAFloat, false, true)
+                {
+                    name = mesh.name + "_OutlinePlanes",
+                    hideFlags = HideFlags.HideAndDontSave,
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Point
+                };
+                planeTexture.SetPixelData(baking.planes.GetSubArray(0, planeCount), 0);
+                planeTexture.Apply(false, true);
+            }
 
             baking.Dispose();
             baking = null;

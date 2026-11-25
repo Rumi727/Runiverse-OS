@@ -84,6 +84,20 @@ namespace RuniOS.Effects
         [FormerlySerializedAs("_useFixedGap"), SerializeField] bool _usePixelGap = false;
 
         /// <summary>
+        /// Gets or sets a value indicating whether the outline keeps the sharp corners of the mesh instead of rounding them.<br/>
+        /// Only convex meshes with up to <see cref="OutlineSdf.MaxPlaneCount"/> face planes are supported; other meshes always use rounded corners.
+        /// <br/><br/>
+        /// 외곽선이 모서리를 둥글리지 않고 메시의 각진 모서리를 그대로 따를지 여부를 가져오거나 설정합니다.<br/>
+        /// 면 평면이 <see cref="OutlineSdf.MaxPlaneCount"/>개 이하인 볼록한 메시만 지원하며, 그 외의 메시는 항상 둥근 모서리로 그립니다.
+        /// </summary>
+        public bool sharpCorners
+        {
+            get => _sharpCorners;
+            set => _sharpCorners = value;
+        }
+        [SerializeField] bool _sharpCorners = false;
+
+        /// <summary>
         /// Gets or sets how the outline is depth-tested against other objects.<br/>
         /// 외곽선을 다른 물체와 어떻게 깊이 비교할지 가져오거나 설정합니다.
         /// </summary>
