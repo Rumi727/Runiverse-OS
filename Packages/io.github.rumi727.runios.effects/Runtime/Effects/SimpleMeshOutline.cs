@@ -94,8 +94,6 @@ namespace RuniOS.Effects
         }
         [SerializeField] OutlineVisibility _outlineVisibility = OutlineVisibility.Normal;
 
-        [FormerlySerializedAs("_shader"), SerializeField, HideInInspector] Shader? shader;
-
         MeshFilter? meshFilter;
         SkinnedMeshRenderer? skinnedMeshRenderer;
         // 에디터는 스크립트를 다시 불러올 때 private 필드도 보존하는데, sdf(일반 클래스)는 사라지고 메시 참조만 남으면
@@ -129,10 +127,7 @@ namespace RuniOS.Effects
         void OnEnable()
         {
             FindRenderers();
-            if (shader == null)
-                shader = Shader.Find("Custom/SimpleMeshOutline");
-
-            OutlineRenderer.Register(this, shader);
+            OutlineRenderer.Register(this);
         }
 
         void OnDisable() => OutlineRenderer.Unregister(this);
@@ -141,12 +136,6 @@ namespace RuniOS.Effects
         {
             meshFilter = GetComponent<MeshFilter>();
             skinnedMeshRenderer = GetComponent<SkinnedMeshRenderer>();
-        }
-
-        void OnValidate()
-        {
-            if (shader == null)
-                shader = Shader.Find("Custom/SimpleMeshOutline");
         }
 
         Mesh? GetSharedMesh()

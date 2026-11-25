@@ -36,7 +36,6 @@ namespace RuniOS.Effects
         static readonly Material?[] materials = new Material?[3];
         static InstanceData[] data = new InstanceData[64];
         static GraphicsBuffer? buffer;
-        static Shader? shader;
         static Mesh? boxMesh;
         static Mesh? ringMesh;
         const int RingSegments = 64;
@@ -64,10 +63,8 @@ namespace RuniOS.Effects
             return RuntimeHelpers.GetHashCode(a.sdf).CompareTo(RuntimeHelpers.GetHashCode(b.sdf));
         };
 
-        public static void Register(SimpleMeshOutline outline, Shader? outlineShader)
+        public static void Register(SimpleMeshOutline outline)
         {
-            if (shader == null)
-                shader = outlineShader;
             if (!outlines.Contains(outline))
                 outlines.Add(outline);
 
@@ -121,8 +118,7 @@ namespace RuniOS.Effects
         {
             if (materials[index] != null)
                 return materials[index];
-            if (shader == null)
-                shader = Shader.Find("Custom/SimpleMeshOutline");
+            Shader? shader = Resources.Load<Shader>("RuniOS/Effects/SimpleMeshOutline");
             if (shader == null)
                 return null;
 
