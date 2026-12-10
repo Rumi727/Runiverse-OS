@@ -271,9 +271,11 @@ flowchart TD
 
 - [`GridScale`](../../Runtime/UIElements/Grids/GridScale.cs): `GetLines(range, ppu, includeLabels, list)`와 `Snap(position, ppu)`를 구현하는 추상 클래스입니다. `GridLine(position, level, label?)`의 `level`은 0=강한 선(마디), 1=기본, 2=보조입니다.
 - `axis.scales`에 넣은 스케일이 **레이어의 선과 스냅**을 정합니다. 스냅은 `axis.snap` 함수가 있으면 그것을, 없으면 첫 스케일을 씁니다. `GridView.Snap`은 `snapBypassModifier`(기본 Shift)를 누르면 스냅을 건너뜁니다.
-- [`LinearGridScale`](../../Runtime/UIElements/Grids/LinearGridScale.cs)은 등간격입니다. 선 사이가 `minimumSpacing` 픽셀 이상이 되도록 간격을 **2의 거듭제곱 배**로 고릅니다.
+- [`LinearGridScale`](../../Runtime/UIElements/Grids/LinearGridScale.cs)은 등간격입니다. 선 사이가 `minimumSpacing` 픽셀 이상이 되도록 간격을 **`groupSize`의 거듭제곱 배**로 고릅니다.
 
-  `step = unit · 2^⌈log₂(minimumSpacing / (unit · ppu))⌉`
+  `step = unit · n^⌈logₙ(minimumSpacing / (unit · ppu))⌉` (n = `groupSize`)
+
+  선 n개가 다음 단위의 선 하나가 됩니다. 가장 촘촘한 단위가 2단계, `step · n`이 1단계, `step · n²`이 0단계라서 축소해도 단계 구조가 유지됩니다. 라벨은 선 사이가 `minimumLabelSpacing` 이상인 가장 촘촘한 단위에 붙습니다.
 
 - [`GridRuler`](../../Runtime/UIElements/Grids/GridRuler.cs)는 스케일 하나의 선(0단계 전체 높이, 1단계 절반, 2단계 4분의 1)과 라벨을 위쪽 띠에 그립니다. 축의 스케일과 무관하게 여러 개를 둘 수 있습니다(예: 초 + 마디).
 
@@ -293,7 +295,7 @@ flowchart TD
 
 ```csharp
 GridView grid = new() { headerWidth = 120 };
-LinearGridScale beats = new() { unit = 4, majorInterval = 4 };   // 4 tick = 1박, 4박 = 1마디
+LinearGridScale beats = new() { unit = 1, groupSize = 4 };       // 1 tick, 4 tick = 1박, 4박 = 1마디
 grid.axis.scales.Add(beats);                                     // 선 + 스냅
 grid.AddRuler(beats);                                            // 위쪽 눈금자
 

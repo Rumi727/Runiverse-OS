@@ -53,10 +53,10 @@ public sealed class GridViewTestWindow : EditorWindow
         GridView grid = new() { headerWidth = 120 };
         grid.style.flexGrow = 1;
 
-        LinearGridScale beats = new() { unit = 4, majorInterval = 4 };
+        LinearGridScale beats = new() { unit = 4, groupSize = 4 };
         grid.axis.scales.Add(beats);
         grid.AddRuler(beats);
-        grid.AddRuler(new LinearGridScale { unit = 1, minimumSpacing = 30, subdivision = 1, drawLines = false, labelFormatter = x => $"{x}t" });
+        grid.AddRuler(new LinearGridScale { unit = 1, groupSize = 2, minimumSpacing = 30, minimumLabelSpacing = 30, drawLines = false, labelFormatter = x => $"{x}t" });
 
         // 1D: items overlapping on screen stack into lanes, earlier items on top.
         LaneGridLayer lanes = new();
