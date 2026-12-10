@@ -198,7 +198,7 @@ flowchart TD
     ex --> ap["ApplyChanges"]
     ap --> o["overlay.Refresh()<br/>(all 또는 pending)"]
     ap --> t["각 track.layer.Refresh()<br/>(all 또는 pending)"]
-    ap --> r["눈금자 MarkDirtyRepaint<br/>(all일 때만)"]
+    ap --> r["각 ruler.Refresh()<br/>(all일 때만)"]
     ap --> p["선택 팝업 표시/위치"]
 ```
 
@@ -277,7 +277,7 @@ flowchart TD
 
   선 n개가 다음 단위의 선 하나가 됩니다. 가장 촘촘한 단위가 2단계, `step · n`이 1단계, `step · n²`이 0단계라서 축소해도 단계 구조가 유지됩니다. 라벨은 선 사이가 `minimumLabelSpacing`과 범위 양 끝 라벨의 폭 이상인 가장 촘촘한 단위에 붙습니다.
 
-- [`GridRuler`](../../Runtime/UIElements/Grids/GridRuler.cs)는 스케일 하나의 선(0단계 전체 높이, 1단계 절반, 2단계 4분의 1)과 라벨을 위쪽 띠에 그립니다. 축의 스케일과 무관하게 여러 개를 둘 수 있습니다(예: 초 + 마디).
+- [`GridRuler`](../../Runtime/UIElements/Grids/GridRuler.cs)는 스케일 하나의 선(0단계 전체 높이, 1단계 절반, 2단계 4분의 1)과 라벨을 위쪽 띠에 그립니다. 축의 스케일과 무관하게 여러 개를 둘 수 있습니다(예: 초 + 마디). 선은 메시로 그리고, 라벨은 `runios-grid-ruler__label` 클래스가 붙은 `TextElement`로 보여 줍니다. `Refresh()`가 선 목록을 다시 받아 라벨 요소를 재사용하며 `style.translate`로 선 위치에 옮기고, 남는 라벨은 `display: none`으로 숨깁니다. 라벨 폭(가로 패딩 포함)은 첫 라벨 요소의 `MeasureTextSize`로 잽니다. 라벨은 선 오른쪽으로 튀어나오므로, 지난 갱신에서 잰 가장 넓은 라벨 폭만큼 보이는 범위 왼쪽의 선도 받아 와서 화면 왼쪽에 걸친 라벨이 끝까지 보이게 합니다.
 
 ## 8. 입력: 매니퓰레이터와 히트 테스트
 

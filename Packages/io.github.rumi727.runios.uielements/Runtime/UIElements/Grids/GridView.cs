@@ -447,11 +447,14 @@ namespace RuniOS.UIElements.Grids
                     track.layer.Refresh();
             }
 
-            // The rulers show only the axis, so they are repainted only with the whole grid.
+            // The rulers show only the axis, so they are refreshed only with the whole grid.
             if (all)
             {
                 for (int i = 0; i < rulerContainer.childCount; i++)
-                    rulerContainer[i].MarkDirtyRepaint();
+                {
+                    if (rulerContainer[i] is GridRuler ruler)
+                        ruler.Refresh();
+                }
             }
 
             if (selectionPopupDirty)

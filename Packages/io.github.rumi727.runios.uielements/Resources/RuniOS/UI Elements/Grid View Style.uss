@@ -64,6 +64,14 @@
     overflow: hidden;
 }
 
+/* 라벨은 GridRuler가 style.translate로 자기 선 위치에 옮깁니다. */
+.runios-grid-ruler__label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: nowrap;
+}
+
 .runios-grid-track {
     flex-direction: row;
     flex-shrink: 0;
