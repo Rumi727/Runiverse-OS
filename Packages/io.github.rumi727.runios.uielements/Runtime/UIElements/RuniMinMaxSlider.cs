@@ -13,14 +13,14 @@ namespace RuniOS.UIElements
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The values are not limited to <see cref="lowLimit"/> and <see cref="highLimit"/>; an end outside them is drawn at the nearer limit, and <see cref="outOfLowUssClassName"/> or <see cref="outOfHighUssClassName"/> is added so that USS can show it. Only dragging keeps the ends within the limits.<br/>
+    /// The values are not limited to <see cref="lowLimit"/> and <see cref="highLimit"/>; an end outside them is drawn at the nearer limit, and <see cref="outOfLowUssClassName"/> or <see cref="outOfHighUssClassName"/> is added so that USS can show it. Only dragging keeps the ends within the limits. To keep the values themselves from going past a bound, set <see cref="logicalLowLimit"/> or <see cref="logicalHighLimit"/>.<br/>
     /// The margins of the thumbs along the slider are kept, so the thumbs can be spaced from the middle with USS.<br/>
     /// The middle is kept at least as long as the <c>--runios-min-max-slider-minimum-dragger-length</c> custom style property, in pixels. The track is shortened by that length and the high end is shown that much further, so the length of the middle still follows the length of the range linearly.<br/>
     /// While vertical, the low limit is at the top.
     /// </para>
     /// <br/><br/>
     /// <para>
-    /// 값은 <see cref="lowLimit"/>와 <see cref="highLimit"/>로 제한되지 않습니다. 그 밖에 있는 끝은 가까운 한계에 그려지고, USS로 보여 줄 수 있도록 <see cref="outOfLowUssClassName"/>이나 <see cref="outOfHighUssClassName"/>이 추가됩니다. 끌 때만 끝을 한계 안으로 유지합니다.<br/>
+    /// 값은 <see cref="lowLimit"/>와 <see cref="highLimit"/>로 제한되지 않습니다. 그 밖에 있는 끝은 가까운 한계에 그려지고, USS로 보여 줄 수 있도록 <see cref="outOfLowUssClassName"/>이나 <see cref="outOfHighUssClassName"/>이 추가됩니다. 끌 때만 끝을 한계 안으로 유지합니다. 값 자체가 어떤 경계를 넘지 않게 하려면 <see cref="logicalLowLimit"/>나 <see cref="logicalHighLimit"/>를 설정하세요.<br/>
     /// 슬라이더 방향의 썸 여백이 유지되므로, USS로 썸과 가운데 사이를 띄울 수 있습니다.<br/>
     /// 가운데의 길이를 <c>--runios-min-max-slider-minimum-dragger-length</c> 사용자 정의 스타일 속성의 픽셀 값 이상으로 유지합니다. 트랙을 그 길이만큼 줄이고 높은 쪽 끝을 그만큼 더 뒤에 보여 주므로, 가운데의 길이는 여전히 범위의 길이를 선형으로 따릅니다.<br/>
     /// 세로일 때는 낮은 한계가 위쪽입니다.
@@ -233,8 +233,49 @@ namespace RuniOS.UIElements
         /// <inheritdoc/>
         public override void SetValueWithoutNotify(Vector2 newValue)
         {
-            base.SetValueWithoutNotify(newValue);
+            base.SetValueWithoutNotify(GetLogicalValue(newValue));
             UpdateDragElementPosition();
+        }
+
+        /// <summary>
+        /// Gets or sets the value that neither end of the range can go below, or no value for no such bound. Unlike <see cref="lowLimit"/>, it limits the values themselves, for when lower values mean nothing, such as below <c>0</c>.<br/>
+        /// Setting it does not change the current <see cref="value"/>; the bound applies from the next time the value is set.
+        /// <br/><br/>
+        /// 범위의 어느 쪽 끝도 그 아래로 내려갈 수 없는 값을 가져오거나 설정하며, 값이 없으면 그런 경계가 없습니다. <see cref="lowLimit"/>와 달리 값 자체를 제한하므로, <c>0</c> 미만처럼 더 낮은 값이 의미가 없을 때 씁니다.<br/>
+        /// 설정해도 현재 <see cref="value"/>는 바뀌지 않으며, 다음에 값을 설정할 때부터 적용됩니다.
+        /// </summary>
+        [UxmlAttribute]
+        public SerializableNullable<float> logicalLowLimit { get; set; }
+
+        /// <summary>
+        /// Gets or sets the value that neither end of the range can go above, or no value for no such bound. Unlike <see cref="highLimit"/>, it limits the values themselves, for when higher values mean nothing.<br/>
+        /// Setting it does not change the current <see cref="value"/>; the bound applies from the next time the value is set.
+        /// <br/><br/>
+        /// 범위의 어느 쪽 끝도 그 위로 올라갈 수 없는 값을 가져오거나 설정하며, 값이 없으면 그런 경계가 없습니다. <see cref="highLimit"/>와 달리 값 자체를 제한하므로, 더 높은 값이 의미가 없을 때 씁니다.<br/>
+        /// 설정해도 현재 <see cref="value"/>는 바뀌지 않으며, 다음에 값을 설정할 때부터 적용됩니다.
+        /// </summary>
+        [UxmlAttribute]
+        public SerializableNullable<float> logicalHighLimit { get; set; }
+
+        Vector2 GetLogicalValue(Vector2 value)
+        {
+            float x = value.x;
+            float y = value.y;
+            if (logicalLowLimit.HasValue)
+            {
+                float min = logicalLowLimit.Value;
+                x = Max(x, min);
+                y = Max(y, min);
+            }
+
+            if (logicalHighLimit.HasValue)
+            {
+                float max = logicalHighLimit.Value;
+                x = Min(x, max);
+                y = Min(y, max);
+            }
+
+            return new Vector2(x, y);
         }
 
         /// <summary>
