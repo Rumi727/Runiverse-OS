@@ -1,0 +1,526 @@
+#nullable enable
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace RuniOS.UIElements
+{
+    /// <summary>
+    /// A slider that selects a range between <see cref="lowLimit"/> and <see cref="highLimit"/>, laid out horizontally or vertically by <see cref="direction"/>.<br/>
+    /// Dragging the middle moves the range, and dragging either thumb moves only that end. Pressing outside the range moves the nearer end there and keeps dragging it.
+    /// <br/><br/>
+    /// <see cref="lowLimit"/>와 <see cref="highLimit"/> 사이의 범위를 고르는 슬라이더이며, <see cref="direction"/>에 따라 가로나 세로로 배치됩니다.<br/>
+    /// 가운데를 끌면 범위를 옮기고, 한쪽 썸을 끌면 그쪽 끝만 옮깁니다. 범위 밖을 누르면 가까운 끝을 그곳으로 옮기고 이어서 끕니다.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The margins of the thumbs along the slider are kept, so the thumbs can be spaced from the middle with USS.<br/>
+    /// The middle is kept at least as long as the <c>--runios-min-max-slider-minimum-dragger-length</c> custom style property, in pixels. The track is shortened by that length and the high end is shown that much further, so the length of the middle still follows the length of the range linearly.<br/>
+    /// While vertical, the low limit is at the top.
+    /// </para>
+    /// <br/><br/>
+    /// <para>
+    /// 슬라이더 방향의 썸 여백이 유지되므로, USS로 썸과 가운데 사이를 띄울 수 있습니다.<br/>
+    /// 가운데의 길이를 <c>--runios-min-max-slider-minimum-dragger-length</c> 사용자 정의 스타일 속성의 픽셀 값 이상으로 유지합니다. 트랙을 그 길이만큼 줄이고 높은 쪽 끝을 그만큼 더 뒤에 보여 주므로, 가운데의 길이는 여전히 범위의 길이를 선형으로 따릅니다.<br/>
+    /// 세로일 때는 낮은 한계가 위쪽입니다.
+    /// </para>
+    /// </remarks>
+    [UxmlElement]
+    public partial class RuniMinMaxSlider : BaseField<Vector2>
+    {
+        /// <summary>
+        /// The USS class name of min-max sliders.<br/>
+        /// 최소·최대 슬라이더의 USS 클래스 이름입니다.
+        /// </summary>
+        public new const string ussClassName = "runios-min-max-slider";
+
+        /// <summary>
+        /// The USS class name of the label.<br/>
+        /// 라벨의 USS 클래스 이름입니다.
+        /// </summary>
+        public new const string labelUssClassName = ussClassName + "__label";
+
+        /// <summary>
+        /// The USS class name of the input element that holds the tracker and the dragger.<br/>
+        /// 트래커와 드래거를 담는 입력 요소의 USS 클래스 이름입니다.
+        /// </summary>
+        public new const string inputUssClassName = ussClassName + "__input";
+
+        /// <summary>
+        /// The USS class name of the tracker that spans the whole slider.<br/>
+        /// 슬라이더 전체에 걸친 트래커의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string trackerUssClassName = ussClassName + "__tracker";
+
+        /// <summary>
+        /// The USS class name of the dragger, the middle that shows the range.<br/>
+        /// 범위를 보여 주는 가운데 부분인 드래거의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string draggerUssClassName = ussClassName + "__dragger";
+
+        /// <summary>
+        /// The USS class name of the thumb at the low end.<br/>
+        /// 낮은 쪽 끝 썸의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string minThumbUssClassName = ussClassName + "__min-thumb";
+
+        /// <summary>
+        /// The USS class name of the thumb at the high end.<br/>
+        /// 높은 쪽 끝 썸의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string maxThumbUssClassName = ussClassName + "__max-thumb";
+
+        /// <summary>
+        /// The USS class name added to the slider while <see cref="direction"/> is <see cref="SliderDirection.Horizontal"/>.<br/>
+        /// <see cref="direction"/>이 <see cref="SliderDirection.Horizontal"/>인 동안 슬라이더에 추가되는 USS 클래스 이름입니다.
+        /// </summary>
+        public const string horizontalUssClassName = ussClassName + "--horizontal";
+
+        /// <summary>
+        /// The USS class name added to the slider while <see cref="direction"/> is <see cref="SliderDirection.Vertical"/>.<br/>
+        /// <see cref="direction"/>이 <see cref="SliderDirection.Vertical"/>인 동안 슬라이더에 추가되는 USS 클래스 이름입니다.
+        /// </summary>
+        public const string verticalUssClassName = ussClassName + "--vertical";
+
+        /// <summary>
+        /// The USS class name added to the parts being dragged: a thumb while its end is dragged, and both thumbs and the dragger while the middle is dragged.<br/>
+        /// 끌리고 있는 부분에 추가되는 USS 클래스 이름입니다. 한쪽 끝을 끌면 그 썸에, 가운데를 끌면 두 썸과 드래거에 추가됩니다.
+        /// </summary>
+        public const string activeUssClassName = ussClassName + "--active";
+
+        const float defaultHighValue = 10;
+
+        static readonly CustomStyleProperty<float> minimumDraggerLengthProperty = new("--runios-min-max-slider-minimum-dragger-length");
+
+        const int dragNone = 0;
+        const int dragMin = 1;
+        const int dragMax = 2;
+        const int dragMiddle = 3;
+
+        readonly VisualElement input;
+        readonly VisualElement dragger;
+        readonly VisualElement minThumb;
+        readonly VisualElement maxThumb;
+
+        float minimumDraggerLength;
+
+        int dragTarget = dragNone;
+        int pointerId = -1;
+        float dragStartPosition;
+        Vector2 dragStartValue;
+
+        /// <summary>
+        /// Initializes a horizontal slider without a label.<br/>
+        /// 라벨이 없는 가로 슬라이더를 초기화합니다.
+        /// </summary>
+        public RuniMinMaxSlider() : this(null) { }
+
+        /// <summary>
+        /// Initializes a slider.<br/>
+        /// 슬라이더를 초기화합니다.
+        /// </summary>
+        /// <param name="label">
+        /// The label, or <see langword="null"/> for none.<br/>
+        /// 라벨이며, 없으면 <see langword="null"/>입니다.
+        /// </param>
+        /// <param name="minValue">
+        /// The low end of the range.<br/>
+        /// 범위의 낮은 쪽 끝입니다.
+        /// </param>
+        /// <param name="maxValue">
+        /// The high end of the range.<br/>
+        /// 범위의 높은 쪽 끝입니다.
+        /// </param>
+        /// <param name="lowLimit">
+        /// The lowest value the range can reach.<br/>
+        /// 범위가 닿을 수 있는 가장 낮은 값입니다.
+        /// </param>
+        /// <param name="highLimit">
+        /// The highest value the range can reach.<br/>
+        /// 범위가 닿을 수 있는 가장 높은 값입니다.
+        /// </param>
+        /// <param name="direction">
+        /// The direction of the slider.<br/>
+        /// 슬라이더의 방향입니다.
+        /// </param>
+        public RuniMinMaxSlider(string? label, float minValue = 0, float maxValue = defaultHighValue, float lowLimit = 0, float highLimit = defaultHighValue, SliderDirection direction = SliderDirection.Horizontal) : this(label, new VisualElement())
+        {
+            _lowLimit = lowLimit;
+            _highLimit = highLimit;
+            SetValueWithoutNotify(new Vector2(minValue, maxValue));
+            this.direction = direction;
+        }
+
+        // BaseField does not expose the input it was given, so it is made by the public constructor and kept here.
+        RuniMinMaxSlider(string? label, VisualElement input) : base(label, input)
+        {
+            this.AddManipulator(new DefaultStyleManipulator(UIElementsUtility.rosControlStyle, UIElementsUtility.rosEditorTheme));
+            AddToClassList(ussClassName);
+            labelElement.AddToClassList(labelUssClassName);
+
+            this.input = input;
+            input.AddToClassList(inputUssClassName);
+
+            VisualElement tracker = new() { name = "tracker" };
+            tracker.AddToClassList(trackerUssClassName);
+            input.Add(tracker);
+
+            dragger = new VisualElement { name = "dragger" };
+            dragger.AddToClassList(draggerUssClassName);
+            input.Add(dragger);
+
+            minThumb = new VisualElement { name = "min-thumb" };
+            minThumb.AddToClassList(minThumbUssClassName);
+            dragger.Add(minThumb);
+
+            maxThumb = new VisualElement { name = "max-thumb" };
+            maxThumb.AddToClassList(maxThumbUssClassName);
+            dragger.Add(maxThumb);
+
+            // The positions depend on the length of the input and the sizes of the thumbs.
+            input.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
+            minThumb.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
+            maxThumb.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
+            RegisterCallback<CustomStyleResolvedEvent>(OnCustomStyleResolved);
+
+            input.RegisterCallback<PointerDownEvent>(OnPointerDown);
+            input.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            input.RegisterCallback<PointerUpEvent>(OnPointerUp);
+            input.RegisterCallback<PointerCaptureOutEvent>(OnPointerCaptureOut);
+        }
+
+        /// <summary>
+        /// Gets or sets the low end of the range. It is kept between <see cref="lowLimit"/> and <see cref="maxValue"/>.<br/>
+        /// 범위의 낮은 쪽 끝을 가져오거나 설정합니다. <see cref="lowLimit"/>와 <see cref="maxValue"/> 사이로 유지됩니다.
+        /// </summary>
+        public float minValue
+        {
+            get => value.x;
+            set => this.value = new Vector2(value, rawValue.y);
+        }
+
+        /// <summary>
+        /// Gets or sets the high end of the range. It is kept between <see cref="minValue"/> and <see cref="highLimit"/>.<br/>
+        /// 범위의 높은 쪽 끝을 가져오거나 설정합니다. <see cref="minValue"/>와 <see cref="highLimit"/> 사이로 유지됩니다.
+        /// </summary>
+        public float maxValue
+        {
+            get => value.y;
+            set => this.value = new Vector2(rawValue.x, value);
+        }
+
+        /// <summary>
+        /// Gets or sets the range, where <see cref="Vector2.x"/> is the low end and <see cref="Vector2.y"/> is the high end. It is kept between <see cref="lowLimit"/> and <see cref="highLimit"/>.<br/>
+        /// <see cref="Vector2.x"/>가 낮은 쪽 끝, <see cref="Vector2.y"/>가 높은 쪽 끝인 범위를 가져오거나 설정합니다. <see cref="lowLimit"/>와 <see cref="highLimit"/> 사이로 유지됩니다.
+        /// </summary>
+        public override Vector2 value
+        {
+            get => base.value;
+            set => base.value = ClampValues(value);
+        }
+
+        /// <inheritdoc/>
+        public override void SetValueWithoutNotify(Vector2 newValue)
+        {
+            base.SetValueWithoutNotify(ClampValues(newValue));
+            UpdateDragElementPosition();
+        }
+
+        /// <summary>
+        /// Gets the distance between <see cref="lowLimit"/> and <see cref="highLimit"/>.<br/>
+        /// <see cref="lowLimit"/>와 <see cref="highLimit"/> 사이의 거리를 가져옵니다.
+        /// </summary>
+        public float range => (highLimit - lowLimit).Abs();
+
+        /// <summary>
+        /// Gets or sets the lowest value the range can reach. Setting it clamps <see cref="value"/> and reports the change.<br/>
+        /// 범위가 닿을 수 있는 가장 낮은 값을 가져오거나 설정합니다. 설정하면 <see cref="value"/>를 제한하고 변경을 알립니다.
+        /// </summary>
+        /// <exception cref="ArgumentException">
+        /// The value is greater than <see cref="highLimit"/>.<br/>
+        /// 값이 <see cref="highLimit"/>보다 큽니다.
+        /// </exception>
+        [UxmlAttribute]
+        public float lowLimit
+        {
+            get => _lowLimit;
+            set
+            {
+                if (_lowLimit.Approximately(value))
+                    return;
+                if (value > _highLimit)
+                    throw new ArgumentException("lowLimit is greater than highLimit");
+
+                _lowLimit = value;
+                this.value = rawValue;
+                UpdateDragElementPosition();
+            }
+        }
+        float _lowLimit;
+
+        /// <summary>
+        /// Gets or sets the highest value the range can reach. Setting it clamps <see cref="value"/> and reports the change.<br/>
+        /// 범위가 닿을 수 있는 가장 높은 값을 가져오거나 설정합니다. 설정하면 <see cref="value"/>를 제한하고 변경을 알립니다.
+        /// </summary>
+        /// <exception cref="ArgumentException">
+        /// The value is less than <see cref="lowLimit"/>.<br/>
+        /// 값이 <see cref="lowLimit"/>보다 작습니다.
+        /// </exception>
+        [UxmlAttribute]
+        public float highLimit
+        {
+            get => _highLimit;
+            set
+            {
+                if (_highLimit.Approximately(value))
+                    return;
+                if (value < _lowLimit)
+                    throw new ArgumentException("highLimit is smaller than lowLimit");
+
+                _highLimit = value;
+                this.value = rawValue;
+                UpdateDragElementPosition();
+            }
+        }
+        float _highLimit = defaultHighValue;
+
+        /// <summary>
+        /// Gets or sets whether the slider is laid out horizontally or vertically.<br/>
+        /// 슬라이더를 가로로 배치할지 세로로 배치할지 가져오거나 설정합니다.
+        /// </summary>
+        [UxmlAttribute]
+        public SliderDirection direction
+        {
+            get;
+            set
+            {
+                field = value;
+                EnableInClassList(horizontalUssClassName, value == SliderDirection.Horizontal);
+                EnableInClassList(verticalUssClassName, value == SliderDirection.Vertical);
+
+                // The positions of the previous direction were set inline, so they are cleared for the USS of the new one to apply.
+                dragger.style.left = StyleKeyword.Null;
+                dragger.style.top = StyleKeyword.Null;
+                dragger.style.width = StyleKeyword.Null;
+                dragger.style.height = StyleKeyword.Null;
+                minThumb.style.left = StyleKeyword.Null;
+                minThumb.style.top = StyleKeyword.Null;
+                maxThumb.style.right = StyleKeyword.Null;
+                maxThumb.style.bottom = StyleKeyword.Null;
+                UpdateDragElementPosition();
+            }
+        }
+
+        bool vertical => direction == SliderDirection.Vertical;
+
+        Vector2 ClampValues(Vector2 value)
+        {
+            float y = value.y.Clamp(_lowLimit, _highLimit);
+            float x = value.x.Clamp(_lowLimit, y);
+            return new Vector2(x, y);
+        }
+
+        void OnGeometryChanged(GeometryChangedEvent evt)
+        {
+            // Only sizes move the parts. Their positions are set here, so reacting to those would only repeat the work.
+            if (evt.oldRect.size != evt.newRect.size)
+                UpdateDragElementPosition();
+        }
+
+        void OnCustomStyleResolved(CustomStyleResolvedEvent evt)
+        {
+            minimumDraggerLength = evt.customStyle.TryGetValue(minimumDraggerLengthProperty, out float length) ? length : 0;
+            UpdateDragElementPosition();
+        }
+
+        /// <summary>
+        /// Gets where the limits are drawn along the input.<br/>
+        /// <paramref name="start"/> is where <see cref="lowLimit"/> is drawn, <paramref name="length"/> is how many pixels the whole limits take, and <paramref name="extra"/> is how much further the high end is drawn to keep the minimum length of the middle.
+        /// </summary>
+        void GetTrack(out float start, out float length, out float extra)
+        {
+            // The margins of the thumbs along the slider are kept, unlike MinMaxSlider which ignores them.
+            IResolvedStyle draggerStyle = dragger.resolvedStyle;
+            IResolvedStyle minStyle = minThumb.resolvedStyle;
+            IResolvedStyle maxStyle = maxThumb.resolvedStyle;
+            bool isVertical = vertical;
+
+            float minThumbMargin = isVertical ? minStyle.marginTop + minStyle.marginBottom : minStyle.marginLeft + minStyle.marginRight;
+            float maxThumbMargin = isVertical ? maxStyle.marginTop + maxStyle.marginBottom : maxStyle.marginLeft + maxStyle.marginRight;
+            float startOffset = (isVertical ? draggerStyle.borderTopWidth + draggerStyle.marginTop : draggerStyle.borderLeftWidth + draggerStyle.marginLeft) + minThumbMargin;
+            float endOffset = (isVertical ? draggerStyle.borderBottomWidth + draggerStyle.marginBottom : draggerStyle.borderRightWidth + draggerStyle.marginRight) + maxThumbMargin;
+            float inputLength = isVertical ? input.layout.height : input.layout.width;
+
+            start = (isVertical ? minStyle.height : minStyle.width) + minThumbMargin;
+            float end = inputLength - startOffset - endOffset - (isVertical ? maxStyle.height : maxStyle.width) + minThumbMargin;
+            float full = end - start;
+
+            // The minimum length is dropped while the track is not longer than it. The length is NaN before the first layout, which also drops it.
+            extra = full > minimumDraggerLength ? minimumDraggerLength : 0;
+            length = full - extra;
+        }
+
+        // Without limits to span, every value is drawn at the low end instead of dividing by zero.
+        float Normalize(float value)
+        {
+            float span = _highLimit - _lowLimit;
+            return span != 0 ? (value - _lowLimit) / span : 0;
+        }
+
+        void UpdateDragElementPosition()
+        {
+            // Nothing is laid out without a panel. The geometry callbacks run once it is.
+            if (panel == null)
+                return;
+
+            GetTrack(out float start, out float length, out float extra);
+            float position = start + (Normalize(minValue) * length);
+            float end = start + extra + (Normalize(maxValue) * length);
+
+            IResolvedStyle draggerStyle = dragger.resolvedStyle;
+            IResolvedStyle minStyle = minThumb.resolvedStyle;
+            IResolvedStyle maxStyle = maxThumb.resolvedStyle;
+            if (vertical)
+            {
+                float startOffset = draggerStyle.borderTopWidth + draggerStyle.marginTop + minStyle.marginTop + minStyle.marginBottom;
+                float endOffset = draggerStyle.borderBottomWidth + draggerStyle.marginBottom + maxStyle.marginTop + maxStyle.marginBottom;
+                dragger.style.top = position;
+                dragger.style.height = end - position;
+                minThumb.style.top = -minStyle.height - startOffset;
+                maxThumb.style.bottom = -maxStyle.height - endOffset;
+            }
+            else
+            {
+                float startOffset = draggerStyle.borderLeftWidth + draggerStyle.marginLeft + minStyle.marginLeft + minStyle.marginRight;
+                float endOffset = draggerStyle.borderRightWidth + draggerStyle.marginRight + maxStyle.marginLeft + maxStyle.marginRight;
+                dragger.style.left = position;
+                dragger.style.width = end - position;
+                minThumb.style.left = -minStyle.width - startOffset;
+                maxThumb.style.right = -maxStyle.width - endOffset;
+            }
+        }
+
+        float GetPosition(Vector2 panelPosition)
+        {
+            Vector2 local = input.WorldToLocal(panelPosition);
+            return vertical ? local.y : local.x;
+        }
+
+        // Converts a position along the input to a value. The high end is drawn further by the minimum length, so that length is taken off for it.
+        float ToValue(float position, bool highEnd)
+        {
+            GetTrack(out float start, out float length, out float extra);
+            if (highEnd)
+                position -= extra;
+
+            return length > 0 ? _lowLimit + ((position - start) / length * (_highLimit - _lowLimit)) : _lowLimit;
+        }
+
+        void SetActive(int target)
+        {
+            minThumb.EnableInClassList(activeUssClassName, target is dragMin or dragMiddle);
+            maxThumb.EnableInClassList(activeUssClassName, target is dragMax or dragMiddle);
+            dragger.EnableInClassList(activeUssClassName, target == dragMiddle);
+        }
+
+        void OnPointerDown(PointerDownEvent evt)
+        {
+            if (pointerId >= 0 || evt.button != (int)MouseButton.LeftMouse)
+                return;
+
+            Vector2 panelPosition = evt.position;
+            float position = GetPosition(panelPosition);
+            if (minThumb.worldBound.Contains(panelPosition))
+                dragTarget = dragMin;
+            else if (maxThumb.worldBound.Contains(panelPosition))
+                dragTarget = dragMax;
+            else
+            {
+                Rect rect = dragger.layout;
+                float draggerStart = vertical ? rect.yMin : rect.xMin;
+                float draggerEnd = vertical ? rect.yMax : rect.xMax;
+                if (position > draggerStart && position < draggerEnd)
+                    dragTarget = dragMiddle;
+                else if (position <= draggerStart)
+                {
+                    // Outside the range, the nearer end jumps to the pointer and is then dragged.
+                    dragTarget = dragMin;
+                    minValue = ToValue(position, false);
+                }
+                else
+                {
+                    dragTarget = dragMax;
+                    maxValue = ToValue(position, true);
+                }
+            }
+
+            pointerId = evt.pointerId;
+            dragStartPosition = position;
+            dragStartValue = value;
+            SetActive(dragTarget);
+            input.CapturePointer(pointerId);
+            evt.StopPropagation();
+        }
+
+        void OnPointerMove(PointerMoveEvent evt)
+        {
+            if (evt.pointerId != pointerId)
+                return;
+
+            GetTrack(out _, out float length, out _);
+            float delta = length > 0 ? (GetPosition(evt.position) - dragStartPosition) / length * (_highLimit - _lowLimit) : 0;
+
+            Vector2 start = dragStartValue;
+            switch (dragTarget)
+            {
+                case dragMiddle:
+                {
+                    // The range keeps its length and stops at the limits.
+                    float rangeLength = start.y - start.x;
+                    float low = start.x + delta;
+                    if (low < _lowLimit)
+                        low = _lowLimit;
+                    else if (low + rangeLength > _highLimit)
+                        low = _highLimit - rangeLength;
+
+                    value = new Vector2(low, low + rangeLength);
+                    break;
+                }
+                case dragMin:
+                    value = new Vector2((start.x + delta).Clamp(_lowLimit, maxValue), maxValue);
+                    break;
+                case dragMax:
+                    value = new Vector2(minValue, (start.y + delta).Clamp(minValue, _highLimit));
+                    break;
+            }
+
+            evt.StopPropagation();
+        }
+
+        void OnPointerUp(PointerUpEvent evt)
+        {
+            if (evt.pointerId != pointerId)
+                return;
+
+            EndDrag();
+            evt.StopPropagation();
+        }
+
+        void OnPointerCaptureOut(PointerCaptureOutEvent evt) => EndDrag();
+
+        void EndDrag()
+        {
+            if (pointerId < 0)
+                return;
+
+            int id = pointerId;
+            pointerId = -1;
+            dragTarget = dragNone;
+            SetActive(dragNone);
+            if (input.HasPointerCapture(id))
+                input.ReleasePointer(id);
+        }
+
+        /// <inheritdoc/>
+        protected override void UpdateMixedValueContent() { }
+    }
+}
