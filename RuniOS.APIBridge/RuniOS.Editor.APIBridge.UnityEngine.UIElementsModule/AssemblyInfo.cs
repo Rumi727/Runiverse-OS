@@ -2,7 +2,7 @@ using RuniOS.APIBridge;
 using UnityEngine.UIElements;
 
 [assembly: APIBridgeNamespace("RuniOS.Editor.APIBridge")]
-[assembly: GenerateAPIBridgeForAssembly("UnityEngine.UIElementsModule")]
+[assembly: GenerateAPIBridgeForAssembly("UnityEngine.UIElementsModule", "UnityEngine.UIElementsControlsModule")]
 //[assembly: GenerateAPIBridgeForType(typeof(VisualElement), excludeMember = ["m_RunningAnimations", "s_TypeData"], onlyByMyself = true)]
 //[assembly: GenerateAPIBridgeForType(typeof(PseudoStates))]
 [assembly: GenerateAPIBridgeForType(typeof(BaseField<>), includeMember = [""], onlyByMyself = true)]

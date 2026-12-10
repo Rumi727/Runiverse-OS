@@ -29,6 +29,9 @@
         <Reference Include="UnityEngine.UIElementsModule" Publicize="true">
             <HintPath>..\dlls\UnityEngine.UIElementsModule.dll</HintPath>
         </Reference>
+        <Reference Include="UnityEngine.UIElementsControlsModule" Publicize="true">
+            <HintPath>..\dlls\UnityEngine.UIElementsControlsModule.dll</HintPath>
+        </Reference>
         <Reference Include="UnityEditor.UIElementsModule" Publicize="true">
             <HintPath>..\dlls\UnityEditor.UIElementsModule.dll</HintPath>
         </Reference>

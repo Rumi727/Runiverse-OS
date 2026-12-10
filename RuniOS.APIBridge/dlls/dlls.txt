@@ -10,4 +10,5 @@ UnityEngine.InputLegacyModule.dll
 UnityEngine.PropertiesModule.dll
 UnityEngine.TextRenderingModule.dll
 UnityEngine.UI.dll
+UnityEngine.UIElementsControlsModule.dll
 UnityEngine.UIElementsModule.dll

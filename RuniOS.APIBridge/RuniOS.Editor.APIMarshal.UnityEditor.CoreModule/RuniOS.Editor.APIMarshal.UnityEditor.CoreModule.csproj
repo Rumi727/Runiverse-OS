@@ -25,6 +25,9 @@
         <Reference Include="UnityEngine.UIElementsModule">
           <HintPath>..\dlls\UnityEngine.UIElementsModule.dll</HintPath>
         </Reference>
+        <Reference Include="UnityEngine.UIElementsControlsModule">
+          <HintPath>..\dlls\UnityEngine.UIElementsControlsModule.dll</HintPath>
+        </Reference>
     </ItemGroup>
 
     <Target Name="PostBuild" AfterTargets="PostBuildEvent">
