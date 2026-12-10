@@ -74,7 +74,7 @@ core에는 `Main` 같은 시작점이 없습니다. 각 클래스가 Unity의 �
 - `BeforeSceneLoad`의 [`BootLoader.Boot`](02-bootloader.md)는 Play 모드에 들어갈 때마다 다시 돌고, 남아 있는 마일스톤 메서드를 다시 부릅니다. 코드 리로드가 꺼진 상태에서도 `RuntimeInitializeOnLoadMethod`가 Play 모드 진입마다 불린다는 전제이며, 이 문서에서 직접 확인하지는 않았습니다.
 - 정적 필드는 다음 Play 세션까지 값이 남습니다. 저장소에서 `[AutoStaticsCleanup]`이 붙은 곳은 [`DisposeQueue.shutdownStarted`](../../Runtime/Resource/DisposeQueue.cs#L19) 하나뿐입니다. 나머지 정적 상태는 위 훅에서 직접 구독을 풀거나 상태를 돌립니다.
 
-core의 [`csc.rsp`](../../Runtime/csc.rsp)는 `-nowarn:UAL0010,UAL0013`으로 두 경고를 끕니다.
+core의 [`RuniOS.csproj`](../../Runtime/RuniOS.csproj)는 `<NoWarn>`에 `UAL0010;UAL0013`을 더해 두 경고를 끕니다.
 
 ## 1.4 확인하지 않은 것
 

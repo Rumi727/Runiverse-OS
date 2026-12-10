@@ -70,4 +70,4 @@ flowchart TB
 | 마일스톤 (생성·분석) | `RuniOS.CodeAnalysis/Generators/Milestones/MilestoneGenerator`, `Analyzers/MilestoneMethodAnalyzer`, `Diagnostics/MilestoneDiagnostics` |
 | 커널 | `Runtime/Kernel`, `Runtime/Kernel.Time` |
 | 서비스 | `Runtime/Services/IService`, `ServiceRegistry` |
-| 설정 | `Runtime/csc.rsp`, `ProjectSettings/EditorSettings.asset` |
+| 설정 | `Runtime/RuniOS.csproj`, `ProjectSettings/EditorSettings.asset` |
