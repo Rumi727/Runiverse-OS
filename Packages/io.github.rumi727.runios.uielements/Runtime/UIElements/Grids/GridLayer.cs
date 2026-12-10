@@ -101,6 +101,16 @@ namespace RuniOS.UIElements.Grids
         public double maximumReach { get; private set; }
 
         /// <summary>
+        /// Gets the axis range from the start of the first item to the farthest end of any item at the current zoom, or <see langword="null"/> while the layer has no items, as of the last refresh.<br/>
+        /// 마지막 갱신 시점에, 첫 아이템의 시작부터 현재 확대 수준에서 가장 멀리 닿는 아이템의 끝까지의 축 범위를 가져옵니다. 레이어에 아이템이 없으면 <see langword="null"/>입니다.
+        /// </summary>
+        /// <remarks>
+        /// Computed with <see cref="maximumReach"/>.<br/>
+        /// <see cref="maximumReach"/>와 함께 계산됩니다.
+        /// </remarks>
+        public GridRange? itemRange { get; private set; }
+
+        /// <summary>
         /// Gets whether the visible items are drawn as rectangles instead of elements, as of the last refresh.<br/>
         /// 마지막 갱신 시점에 보이는 아이템을 요소 대신 사각형으로 그리고 있는지 여부를 가져옵니다.
         /// </summary>
@@ -569,8 +579,16 @@ namespace RuniOS.UIElements.Grids
             if (dirty || zoomChanged)
             {
                 maximumReach = 0;
+                double end = double.NegativeInfinity;
                 for (int i = 0; i < sorted.Count; i++)
-                    maximumReach = Math.Max(maximumReach, GetItemWidth(sorted[i], axis) / axis.pixelsPerUnit);
+                {
+                    GridItem item = sorted[i];
+                    double reach = GetItemWidth(item, axis) / axis.pixelsPerUnit;
+                    maximumReach = Math.Max(maximumReach, reach);
+                    end = Math.Max(end, item.start + reach);
+                }
+
+                itemRange = sorted.Count > 0 ? new GridRange(sorted[0].start, end) : null;
             }
 
             bool verticalScaleChanged = !gridView.verticalScale.Approximately(arrangedVerticalScale);

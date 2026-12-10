@@ -170,7 +170,6 @@ namespace RuniOS.UIElements.Grids
             selectionPopup = new GridPopup();
 
             axis.changed += ScheduleRefresh;
-            axis.changed += UpdateHorizontalRangeSlider;
             verticalOffsetChanged += UpdateVerticalRangeSlider;
             verticalScaleChanged += UpdateVerticalRangeSlider;
             selection.changed += OnSelectionChanged;
@@ -505,6 +504,8 @@ namespace RuniOS.UIElements.Grids
                 if (popupLayer[i] is GridPopup popup)
                     popup.UpdatePosition();
             }
+
+            UpdateHorizontalRangeSlider();
         }
 
         // Any layer can hold the items that joined or left the selection, so every layer is refreshed, but not the rulers.
