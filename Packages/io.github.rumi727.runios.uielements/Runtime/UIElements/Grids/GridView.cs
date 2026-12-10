@@ -5,10 +5,10 @@ using UnityEngine.UIElements;
 namespace RuniOS.UIElements.Grids
 {
     /// <summary>
-    /// An interactive grid that runs horizontally, made of rulers at the top, a header column on the left, tracks that scroll vertically, an overlay, popups, and a horizontal range slider.<br/>
+    /// An interactive grid that runs horizontally, made of rulers at the top, a header column on the left, tracks that scroll vertically, an overlay, popups, and horizontal and vertical range sliders.<br/>
     /// The horizontal unit is not fixed; <see cref="axis"/> maps any <see cref="double"/> position to pixels.
     /// <br/><br/>
-    /// 가로로 진행하는 상호작용 그리드입니다. 위쪽 눈금자, 왼쪽 헤더 열, 세로로 스크롤되는 트랙, 오버레이, 팝업, 가로 범위 슬라이더로 이루어집니다.<br/>
+    /// 가로로 진행하는 상호작용 그리드입니다. 위쪽 눈금자, 왼쪽 헤더 열, 세로로 스크롤되는 트랙, 오버레이, 팝업, 가로·세로 범위 슬라이더로 이루어집니다.<br/>
     /// 가로 단위는 정해져 있지 않으며, <see cref="axis"/>가 임의의 <see cref="double"/> 위치를 픽셀로 바꿉니다.
     /// </summary>
     /// <remarks>
@@ -68,6 +68,12 @@ namespace RuniOS.UIElements.Grids
         public const string trackContainerUssClassName = ussClassName + "__track-container";
 
         /// <summary>
+        /// The USS class name of the row that holds <see cref="viewport"/> and <see cref="verticalRangeSlider"/>.<br/>
+        /// <see cref="viewport"/>와 <see cref="verticalRangeSlider"/>를 담는 줄의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string bodyUssClassName = ussClassName + "__body";
+
+        /// <summary>
         /// The USS class name of <see cref="overlay"/>.<br/>
         /// <see cref="overlay"/>의 USS 클래스 이름입니다.
         /// </summary>
@@ -110,12 +116,17 @@ namespace RuniOS.UIElements.Grids
 
             refreshAction = ApplyChanges;
 
+            VisualElement body = new() { name = "body" };
+            body.AddToClassList(bodyUssClassName);
+            hierarchy.Add(body);
+
             viewport = new VisualElement { name = "viewport", focusable = true };
             viewport.AddToClassList(viewportUssClassName);
-            hierarchy.Add(viewport);
+            body.Add(viewport);
 
-            VisualElement top = new() { name = "top" };
+            top = new VisualElement { name = "top" };
             top.AddToClassList(topUssClassName);
+            top.RegisterCallback<GeometryChangedEvent>(_ => UpdateLayout());
             viewport.Add(top);
 
             corner = new VisualElement { name = "corner" };
@@ -145,7 +156,10 @@ namespace RuniOS.UIElements.Grids
             marquee.AddToClassList(marqueeUssClassName);
             viewport.Add(marquee);
 
-            // Outside the viewport, so presses on it do not reach the manipulators and the overlay does not cover it.
+            // The range sliders are outside the viewport, so presses on them do not reach the manipulators and the overlay does not cover them.
+            verticalRangeSlider = CreateVerticalRangeSlider();
+            body.Add(verticalRangeSlider);
+
             horizontalRangeSlider = CreateHorizontalRangeSlider();
             hierarchy.Add(horizontalRangeSlider);
 
@@ -157,6 +171,8 @@ namespace RuniOS.UIElements.Grids
 
             axis.changed += ScheduleRefresh;
             axis.changed += UpdateHorizontalRangeSlider;
+            verticalOffsetChanged += UpdateVerticalRangeSlider;
+            verticalScaleChanged += UpdateVerticalRangeSlider;
             selection.changed += OnSelectionChanged;
             viewport.RegisterCallback<GeometryChangedEvent>(_ => UpdateLayout());
             viewport.RegisterCallback<PointerMoveEvent>(evt => pointer = CreatePointerArgs(evt.position, -1, 0, evt.modifiers, evt.actionKey), TrickleDown.TrickleDown);
@@ -198,6 +214,9 @@ namespace RuniOS.UIElements.Grids
         /// 눈금자를 위에서 아래로 담는 요소를 가져옵니다.
         /// </summary>
         public VisualElement rulerContainer { get; }
+
+        // The row of the corner and the rulers. The vertical range slider starts below it.
+        readonly VisualElement top;
 
         /// <summary>
         /// Gets the element that clips the tracks to the area below the rulers.<br/>
@@ -516,6 +535,14 @@ namespace RuniOS.UIElements.Grids
         {
             overlay.style.left = headerWidth;
             horizontalRangeSlider.style.marginLeft = headerWidth;
+
+            // The range sliders line up with the tracks: the vertical one starts below the rulers, and the horizontal one ends before the vertical one.
+            // Both lengths are NaN before the first layout, which leaves the margins at 0.
+            float topHeight = top.layout.height;
+            verticalRangeSlider.style.marginTop = float.IsNaN(topHeight) ? 0 : topHeight;
+
+            float sliderWidth = verticalRangeSlider.resolvedStyle.display == DisplayStyle.Flex ? verticalRangeSlider.layout.width + verticalRangeSlider.resolvedStyle.marginLeft + verticalRangeSlider.resolvedStyle.marginRight : 0;
+            horizontalRangeSlider.style.marginRight = float.IsNaN(sliderWidth) ? 0 : sliderWidth;
 
             float width = viewport.layout.width;
             if (!float.IsNaN(width))

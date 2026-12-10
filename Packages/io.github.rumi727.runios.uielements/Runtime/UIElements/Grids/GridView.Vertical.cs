@@ -135,11 +135,12 @@ namespace RuniOS.UIElements.Grids
 
         void ApplyVerticalOffset() => trackContainer.style.translate = new Translate(0, -(_verticalOffset * _verticalScale).ClampToFloat());
 
-        // The tracks or the space for them changed size, so the offset is limited again.
+        // The tracks or the space for them changed size, so the offset is limited again and the vertical slider follows.
         void OnTrackGeometryChanged(GeometryChangedEvent evt)
         {
             contentLength = trackContainer.layout.height / _verticalScale;
             SetVerticalOffset(ClampVerticalOffset(_verticalOffset));
+            UpdateVerticalRangeSlider();
         }
     }
 }

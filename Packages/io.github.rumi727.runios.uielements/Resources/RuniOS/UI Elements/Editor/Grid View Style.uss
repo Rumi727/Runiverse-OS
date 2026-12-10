@@ -94,6 +94,7 @@
 }
 
 /* 가운데 부분이 이 길이(픽셀)보다 짧아지지 않습니다. */
-.runios-grid-view__horizontal-range-slider {
+.runios-grid-view__horizontal-range-slider,
+.runios-grid-view__vertical-range-slider {
     --runios-min-max-slider-minimum-dragger-length: 16;
 }

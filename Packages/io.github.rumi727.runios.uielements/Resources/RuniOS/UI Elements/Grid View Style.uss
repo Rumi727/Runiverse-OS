@@ -3,6 +3,11 @@
     overflow: hidden;
 }
 
+.runios-grid-view__body {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
 .runios-grid-view__viewport {
     flex-grow: 1;
     flex-direction: column;
@@ -35,6 +40,10 @@
 }
 
 .runios-grid-view__horizontal-range-slider {
+    flex-shrink: 0;
+}
+
+.runios-grid-view__vertical-range-slider {
     flex-shrink: 0;
 }
 
