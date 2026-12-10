@@ -135,12 +135,7 @@
             이 브릿지의 타겟 타입입니다.
             </summary>
         </member>
-        <member name="M:RuniOS.Editor.APIBridge.UnityEditor.UI.SpriteDrawUtilityBridge.__CreateInstanceNonPublic">
-            <summary>
-            타겟 타입을 만들고 브릿지로 생성합니다.
-            </summary>
-        </member>
-        <member name="M:RuniOS.Editor.APIBridge.UnityEditor.UI.SpriteDrawUtilityBridge.__GetInstanceFrom(System.Object)">
+        <member name="M:RuniOS.Editor.APIBridge.UnityEditor.UI.SpriteDrawUtilityBridge.__GetInstanceFrom(UnityEditor.UI.SpriteDrawUtility)">
             <summary>
             타겟 타입의 인스턴스로 브릿지를 생성합니다.
             </summary>
