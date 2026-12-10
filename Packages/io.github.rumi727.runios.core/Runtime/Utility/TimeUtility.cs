@@ -111,8 +111,8 @@ namespace RuniOS.Utility
                 sb.Append('-');
 
             long totalMinutes = totalSeconds / secondPerMinute;
-            long totalHours = totalMinutes / secondPerHour;
-            long totalDays = totalHours / secondPerDay;
+            long totalHours = totalSeconds / secondPerHour;
+            long totalDays = totalSeconds / secondPerDay;
 
             bool hasAppendedUnit = false;
 
