@@ -21,7 +21,7 @@ namespace RuniOS.UIElements.Grids
         /// 가운데를 끌면 트랙을 스크롤하고, 한쪽 끝을 끌면 보이는 부분의 그쪽 끝만 옮기므로 반대쪽 끝을 고정한 채 <see cref="ZoomVertical"/>로 트랙을 세로 확대·축소합니다.<br/>
         /// 값은 <see cref="verticalOffset"/>과 같은 단위이므로 트랙을 확대·축소해도 그대로 있습니다. 높은 한계가 보이는 부분을 포함하도록 늘어나므로, 트랙이 <see cref="trackViewport"/>보다 짧으면 썸이 가장자리에 머뭅니다.
         /// </summary>
-        public RuniMinMaxSlider verticalRangeSlider { get; }
+        public UnclampedMinMaxSlider verticalRangeSlider { get; }
 
         /// <summary>
         /// Gets or sets when <see cref="verticalRangeSlider"/> is shown. <see cref="ScrollerVisibility.Auto"/>, the default, shows it only while the tracks are taller than <see cref="trackViewport"/>.<br/>
@@ -39,9 +39,9 @@ namespace RuniOS.UIElements.Grids
         }
         ScrollerVisibility _verticalRangeSliderVisibility = ScrollerVisibility.Auto;
 
-        RuniMinMaxSlider CreateVerticalRangeSlider()
+        UnclampedMinMaxSlider CreateVerticalRangeSlider()
         {
-            RuniMinMaxSlider slider = new(null, direction: SliderDirection.Vertical) { name = "vertical-range-slider" };
+            UnclampedMinMaxSlider slider = new(null, direction: SliderDirection.Vertical) { name = "vertical-range-slider" };
             slider.AddToClassList(verticalRangeSliderUssClassName);
             slider.style.display = DisplayStyle.None;
             slider.RegisterValueChangedCallback(OnVerticalRangeChanged);

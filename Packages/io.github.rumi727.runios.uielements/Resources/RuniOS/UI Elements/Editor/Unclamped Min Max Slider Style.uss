@@ -1,31 +1,31 @@
 /* 그리드 범위 슬라이더에 쓰던 MinMaxSlider 모양입니다. 트래커, 드래거, 썸을 슬라이더 두께의 가운데에 맞춥니다. 색은 Unity 기본 테마의 MinMaxSlider 변수를 씁니다. */
-.runios-min-max-slider--horizontal {
+.runios-unclamped-min-max-slider--horizontal {
     height: 16px;
 }
 
-.runios-min-max-slider--vertical {
+.runios-unclamped-min-max-slider--vertical {
     width: 16px;
 }
 
-.runios-min-max-slider__tracker {
+.runios-unclamped-min-max-slider__tracker {
     background-color: var(--unity-colors-min_max_slider_groove-background);
 }
 
-.runios-min-max-slider__input:hover .runios-min-max-slider__tracker {
+.runios-unclamped-min-max-slider__input:hover .runios-unclamped-min-max-slider__tracker {
     background-color: var(--unity-colors-min_max_slider_groove-background-hover);
 }
 
-.runios-min-max-slider--horizontal .runios-min-max-slider__tracker {
+.runios-unclamped-min-max-slider--horizontal .runios-unclamped-min-max-slider__tracker {
     top: 7px;
     height: 2px;
 }
 
-.runios-min-max-slider--vertical .runios-min-max-slider__tracker {
+.runios-unclamped-min-max-slider--vertical .runios-unclamped-min-max-slider__tracker {
     left: 7px;
     width: 2px;
 }
 
-.runios-min-max-slider__dragger {
+.runios-unclamped-min-max-slider__dragger {
     background-color: var(--unity-colors-min_max_slider_dragger-background);
     border-top-color: var(--unity-colors-min_max_slider_dragger-border);
     border-right-color: var(--unity-colors-min_max_slider_dragger-border);
@@ -33,30 +33,30 @@
     border-left-color: var(--unity-colors-min_max_slider_dragger-border);
 }
 
-.runios-min-max-slider__dragger:hover {
+.runios-unclamped-min-max-slider__dragger:hover {
     background-color: var(--unity-colors-min_max_slider_dragger-background-hover);
 }
 
-.runios-min-max-slider__dragger.runios-min-max-slider--active {
+.runios-unclamped-min-max-slider__dragger.runios-unclamped-min-max-slider--active {
     background-color: var(--unity-colors-min_max_slider_dragger-background-focus);
 }
 
-.runios-min-max-slider--horizontal .runios-min-max-slider__dragger {
+.runios-unclamped-min-max-slider--horizontal .runios-unclamped-min-max-slider__dragger {
     top: 3px;
     height: 10px;
     border-top-width: 1px;
     border-bottom-width: 1px;
 }
 
-.runios-min-max-slider--vertical .runios-min-max-slider__dragger {
+.runios-unclamped-min-max-slider--vertical .runios-unclamped-min-max-slider__dragger {
     left: 3px;
     width: 10px;
     border-left-width: 1px;
     border-right-width: 1px;
 }
 
-.runios-min-max-slider__min-thumb,
-.runios-min-max-slider__max-thumb {
+.runios-unclamped-min-max-slider__min-thumb,
+.runios-unclamped-min-max-slider__max-thumb {
     background-color: var(--unity-colors-min_max_slider_thumb-background);
     border-top-color: var(--unity-colors-min_max_slider_thumb-border);
     border-right-color: var(--unity-colors-min_max_slider_thumb-border);
@@ -64,13 +64,13 @@
     border-left-color: var(--unity-colors-min_max_slider_thumb-border);
 }
 
-.runios-min-max-slider__min-thumb:hover,
-.runios-min-max-slider__max-thumb:hover {
+.runios-unclamped-min-max-slider__min-thumb:hover,
+.runios-unclamped-min-max-slider__max-thumb:hover {
     background-color: var(--unity-colors-min_max_slider_thumb-background-hover);
 }
 
 /* 썸은 가운데 쪽 면에만 테두리가 있고, 끄는 동안에는 네 면 모두에 테두리가 생깁니다. */
-.runios-min-max-slider--horizontal .runios-min-max-slider__min-thumb {
+.runios-unclamped-min-max-slider--horizontal .runios-unclamped-min-max-slider__min-thumb {
     top: -1px;
     width: 7px;
     height: 10px;
@@ -79,7 +79,7 @@
     border-bottom-left-radius: 5px;
 }
 
-.runios-min-max-slider--horizontal .runios-min-max-slider__max-thumb {
+.runios-unclamped-min-max-slider--horizontal .runios-unclamped-min-max-slider__max-thumb {
     top: -1px;
     width: 7px;
     height: 10px;
@@ -88,7 +88,7 @@
     border-bottom-right-radius: 5px;
 }
 
-.runios-min-max-slider--vertical .runios-min-max-slider__min-thumb {
+.runios-unclamped-min-max-slider--vertical .runios-unclamped-min-max-slider__min-thumb {
     left: -1px;
     width: 10px;
     height: 7px;
@@ -97,7 +97,7 @@
     border-top-right-radius: 5px;
 }
 
-.runios-min-max-slider--vertical .runios-min-max-slider__max-thumb {
+.runios-unclamped-min-max-slider--vertical .runios-unclamped-min-max-slider__max-thumb {
     left: -1px;
     width: 10px;
     height: 7px;
@@ -106,8 +106,8 @@
     border-bottom-right-radius: 5px;
 }
 
-.runios-min-max-slider__min-thumb.runios-min-max-slider--active,
-.runios-min-max-slider__max-thumb.runios-min-max-slider--active {
+.runios-unclamped-min-max-slider__min-thumb.runios-unclamped-min-max-slider--active,
+.runios-unclamped-min-max-slider__max-thumb.runios-unclamped-min-max-slider--active {
     background-color: var(--unity-colors-min_max_slider_thumb-background-focus);
     border-top-color: var(--unity-colors-min_max_slider_thumb-border-focus);
     border-right-color: var(--unity-colors-min_max_slider_thumb-border-focus);

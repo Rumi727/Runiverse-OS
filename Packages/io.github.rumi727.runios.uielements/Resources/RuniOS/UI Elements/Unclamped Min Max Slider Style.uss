@@ -1,0 +1,21 @@
+.runios-unclamped-min-max-slider__input {
+    flex-grow: 1;
+}
+
+/* UnclampedMinMaxSlider가 슬라이더 방향의 위치와 길이를 인라인 스타일로 정합니다. */
+.runios-unclamped-min-max-slider__tracker,
+.runios-unclamped-min-max-slider__dragger,
+.runios-unclamped-min-max-slider__min-thumb,
+.runios-unclamped-min-max-slider__max-thumb {
+    position: absolute;
+}
+
+.runios-unclamped-min-max-slider--horizontal .runios-unclamped-min-max-slider__tracker {
+    left: 0;
+    right: 0;
+}
+
+.runios-unclamped-min-max-slider--vertical .runios-unclamped-min-max-slider__tracker {
+    top: 0;
+    bottom: 0;
+}

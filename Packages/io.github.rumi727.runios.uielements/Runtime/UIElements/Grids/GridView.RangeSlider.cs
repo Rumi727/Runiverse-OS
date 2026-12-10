@@ -21,11 +21,11 @@ namespace RuniOS.UIElements.Grids
         /// 가운데를 끌면 축을 이동하고, 한쪽 끝을 끌면 보이는 범위의 그쪽 끝만 옮기므로 반대쪽 끝을 고정한 채 축을 확대·축소합니다.<br/>
         /// 한계가 보이는 범위를 포함하도록 늘어나므로, 뷰가 그 범위를 벗어나면 썸이 가장자리에 머뭅니다.
         /// </summary>
-        public RuniMinMaxSlider horizontalRangeSlider { get; }
+        public UnclampedMinMaxSlider horizontalRangeSlider { get; }
 
-        RuniMinMaxSlider CreateHorizontalRangeSlider()
+        UnclampedMinMaxSlider CreateHorizontalRangeSlider()
         {
-            RuniMinMaxSlider slider = new() { name = "horizontal-range-slider" };
+            UnclampedMinMaxSlider slider = new() { name = "horizontal-range-slider" };
             slider.AddToClassList(horizontalRangeSliderUssClassName);
             slider.style.display = DisplayStyle.None;
             slider.RegisterValueChangedCallback(OnHorizontalRangeChanged);
@@ -76,7 +76,7 @@ namespace RuniOS.UIElements.Grids
             return result;
         }
 
-        static void SetRangeSliderWithoutNotify(RuniMinMaxSlider slider, float low, float high, Vector2 value)
+        static void SetRangeSliderWithoutNotify(UnclampedMinMaxSlider slider, float low, float high, Vector2 value)
         {
             // A low limit above the high limit throws, so the limit that moves away from the other one is set first.
             if (low > slider.highLimit)

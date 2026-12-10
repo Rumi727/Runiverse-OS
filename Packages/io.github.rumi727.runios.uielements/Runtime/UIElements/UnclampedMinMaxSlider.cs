@@ -15,25 +15,25 @@ namespace RuniOS.UIElements
     /// <para>
     /// The values are not limited to <see cref="lowLimit"/> and <see cref="highLimit"/>; an end outside them is drawn at the nearer limit, and <see cref="outOfLowUssClassName"/> or <see cref="outOfHighUssClassName"/> is added so that USS can show it. Only dragging keeps the ends within the limits. To keep the values themselves from going past a bound, set <see cref="logicalLowLimit"/> or <see cref="logicalHighLimit"/>.<br/>
     /// The margins of the thumbs along the slider are kept, so the thumbs can be spaced from the middle with USS.<br/>
-    /// The middle is kept at least as long as the <c>--runios-min-max-slider-minimum-dragger-length</c> custom style property, in pixels. The track is shortened by that length and the high end is shown that much further, so the length of the middle still follows the length of the range linearly.<br/>
+    /// The middle is kept at least as long as the <c>--runios-unclamped-min-max-slider-minimum-dragger-length</c> custom style property, in pixels. The track is shortened by that length and the high end is shown that much further, so the length of the middle still follows the length of the range linearly.<br/>
     /// While vertical, the low limit is at the top.
     /// </para>
     /// <br/><br/>
     /// <para>
     /// 값은 <see cref="lowLimit"/>와 <see cref="highLimit"/>로 제한되지 않습니다. 그 밖에 있는 끝은 가까운 한계에 그려지고, USS로 보여 줄 수 있도록 <see cref="outOfLowUssClassName"/>이나 <see cref="outOfHighUssClassName"/>이 추가됩니다. 끌 때만 끝을 한계 안으로 유지합니다. 값 자체가 어떤 경계를 넘지 않게 하려면 <see cref="logicalLowLimit"/>나 <see cref="logicalHighLimit"/>를 설정하세요.<br/>
     /// 슬라이더 방향의 썸 여백이 유지되므로, USS로 썸과 가운데 사이를 띄울 수 있습니다.<br/>
-    /// 가운데의 길이를 <c>--runios-min-max-slider-minimum-dragger-length</c> 사용자 정의 스타일 속성의 픽셀 값 이상으로 유지합니다. 트랙을 그 길이만큼 줄이고 높은 쪽 끝을 그만큼 더 뒤에 보여 주므로, 가운데의 길이는 여전히 범위의 길이를 선형으로 따릅니다.<br/>
+    /// 가운데의 길이를 <c>--runios-unclamped-min-max-slider-minimum-dragger-length</c> 사용자 정의 스타일 속성의 픽셀 값 이상으로 유지합니다. 트랙을 그 길이만큼 줄이고 높은 쪽 끝을 그만큼 더 뒤에 보여 주므로, 가운데의 길이는 여전히 범위의 길이를 선형으로 따릅니다.<br/>
     /// 세로일 때는 낮은 한계가 위쪽입니다.
     /// </para>
     /// </remarks>
     [UxmlElement]
-    public partial class RuniMinMaxSlider : BaseField<Vector2>
+    public partial class UnclampedMinMaxSlider : BaseField<Vector2>
     {
         /// <summary>
         /// The USS class name of min-max sliders.<br/>
         /// 최소·최대 슬라이더의 USS 클래스 이름입니다.
         /// </summary>
-        public new const string ussClassName = "runios-min-max-slider";
+        public new const string ussClassName = "runios-unclamped-min-max-slider";
 
         /// <summary>
         /// The USS class name of the label.<br/>
@@ -109,7 +109,7 @@ namespace RuniOS.UIElements
 
         const float defaultHighValue = 10;
 
-        static readonly CustomStyleProperty<float> minimumDraggerLengthProperty = new("--runios-min-max-slider-minimum-dragger-length");
+        static readonly CustomStyleProperty<float> minimumDraggerLengthProperty = new("--runios-unclamped-min-max-slider-minimum-dragger-length");
 
         const int dragNone = 0;
         const int dragMin = 1;
@@ -132,7 +132,7 @@ namespace RuniOS.UIElements
         /// Initializes a horizontal slider without a label.<br/>
         /// 라벨이 없는 가로 슬라이더를 초기화합니다.
         /// </summary>
-        public RuniMinMaxSlider() : this(null) { }
+        public UnclampedMinMaxSlider() : this(null) { }
 
         /// <summary>
         /// Initializes a slider.<br/>
@@ -162,7 +162,7 @@ namespace RuniOS.UIElements
         /// The direction of the slider.<br/>
         /// 슬라이더의 방향입니다.
         /// </param>
-        public RuniMinMaxSlider(string? label, float minValue = 0, float maxValue = defaultHighValue, float lowLimit = 0, float highLimit = defaultHighValue, SliderDirection direction = SliderDirection.Horizontal) : this(label, new VisualElement())
+        public UnclampedMinMaxSlider(string? label, float minValue = 0, float maxValue = defaultHighValue, float lowLimit = 0, float highLimit = defaultHighValue, SliderDirection direction = SliderDirection.Horizontal) : this(label, new VisualElement())
         {
             _lowLimit = lowLimit;
             _highLimit = highLimit;
@@ -173,7 +173,7 @@ namespace RuniOS.UIElements
         }
 
         // BaseField does not expose the input it was given, so it is made by the public constructor and kept here.
-        RuniMinMaxSlider(string? label, VisualElement input) : base(label, input)
+        UnclampedMinMaxSlider(string? label, VisualElement input) : base(label, input)
         {
             this.AddManipulator(new DefaultStyleManipulator(UIElementsUtility.rosControlStyle, UIElementsUtility.rosEditorTheme));
             AddToClassList(ussClassName);
