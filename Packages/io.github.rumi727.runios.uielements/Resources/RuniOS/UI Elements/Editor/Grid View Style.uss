@@ -93,6 +93,11 @@
     border-bottom-left-radius: 4px;
 }
 
+/* 가운데 부분이 이 폭(픽셀)보다 좁아지지 않습니다. */
+.runios-grid-view__horizontal-range-slider {
+    --runios-grid-view-range-slider-minimum-dragger-width: 16;
+}
+
 /* Unity 7의 MinMaxSlider 모양을 Unity 6 모양으로 되돌립니다. 색은 Unity 7 기본값을 그대로 씁니다. */
 .runios-grid-view__horizontal-range-slider .unity-min-max-slider__tracker {
     top: 6px;
