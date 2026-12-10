@@ -78,13 +78,19 @@ namespace RuniOS.UIElements.Grids
 
         static void SetRangeSliderWithoutNotify(RuniMinMaxSlider slider, float low, float high, Vector2 value)
         {
-            // Setting a limit clamps the value and reports it as changed, which would move the view, and a low limit above the high limit throws.
-            // The limits are widened first, then the value is set, then the limits are narrowed around it.
-            slider.highLimit = Max(slider.highLimit, high);
-            slider.lowLimit = Min(slider.lowLimit, low);
+            // A low limit above the high limit throws, so the limit that moves away from the other one is set first.
+            if (low > slider.highLimit)
+            {
+                slider.highLimit = high;
+                slider.lowLimit = low;
+            }
+            else
+            {
+                slider.lowLimit = low;
+                slider.highLimit = high;
+            }
+
             slider.SetValueWithoutNotify(value);
-            slider.lowLimit = low;
-            slider.highLimit = high;
         }
     }
 }

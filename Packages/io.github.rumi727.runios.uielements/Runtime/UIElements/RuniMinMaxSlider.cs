@@ -13,12 +13,14 @@ namespace RuniOS.UIElements
     /// </summary>
     /// <remarks>
     /// <para>
+    /// The values are not limited to <see cref="lowLimit"/> and <see cref="highLimit"/>; an end outside them is drawn at the nearer limit, and <see cref="outOfLowUssClassName"/> or <see cref="outOfHighUssClassName"/> is added so that USS can show it. Only dragging keeps the ends within the limits.<br/>
     /// The margins of the thumbs along the slider are kept, so the thumbs can be spaced from the middle with USS.<br/>
     /// The middle is kept at least as long as the <c>--runios-min-max-slider-minimum-dragger-length</c> custom style property, in pixels. The track is shortened by that length and the high end is shown that much further, so the length of the middle still follows the length of the range linearly.<br/>
     /// While vertical, the low limit is at the top.
     /// </para>
     /// <br/><br/>
     /// <para>
+    /// 값은 <see cref="lowLimit"/>와 <see cref="highLimit"/>로 제한되지 않습니다. 그 밖에 있는 끝은 가까운 한계에 그려지고, USS로 보여 줄 수 있도록 <see cref="outOfLowUssClassName"/>이나 <see cref="outOfHighUssClassName"/>이 추가됩니다. 끌 때만 끝을 한계 안으로 유지합니다.<br/>
     /// 슬라이더 방향의 썸 여백이 유지되므로, USS로 썸과 가운데 사이를 띄울 수 있습니다.<br/>
     /// 가운데의 길이를 <c>--runios-min-max-slider-minimum-dragger-length</c> 사용자 정의 스타일 속성의 픽셀 값 이상으로 유지합니다. 트랙을 그 길이만큼 줄이고 높은 쪽 끝을 그만큼 더 뒤에 보여 주므로, 가운데의 길이는 여전히 범위의 길이를 선형으로 따릅니다.<br/>
     /// 세로일 때는 낮은 한계가 위쪽입니다.
@@ -87,6 +89,24 @@ namespace RuniOS.UIElements
         /// </summary>
         public const string activeUssClassName = ussClassName + "--active";
 
+        /// <summary>
+        /// The USS class name added to the slider while either end of the range is outside the limits.<br/>
+        /// 범위의 어느 한쪽 끝이라도 한계 밖에 있는 동안 슬라이더에 추가되는 USS 클래스 이름입니다.
+        /// </summary>
+        public const string outOfRangeUssClassName = ussClassName + "--out-of-range";
+
+        /// <summary>
+        /// The USS class name added to the slider while <see cref="minValue"/> is less than <see cref="lowLimit"/>.<br/>
+        /// <see cref="minValue"/>가 <see cref="lowLimit"/>보다 작은 동안 슬라이더에 추가되는 USS 클래스 이름입니다.
+        /// </summary>
+        public const string outOfLowUssClassName = ussClassName + "--out-of-low";
+
+        /// <summary>
+        /// The USS class name added to the slider while <see cref="maxValue"/> is greater than <see cref="highLimit"/>.<br/>
+        /// <see cref="maxValue"/>가 <see cref="highLimit"/>보다 큰 동안 슬라이더에 추가되는 USS 클래스 이름입니다.
+        /// </summary>
+        public const string outOfHighUssClassName = ussClassName + "--out-of-high";
+
         const float defaultHighValue = 10;
 
         static readonly CustomStyleProperty<float> minimumDraggerLengthProperty = new("--runios-min-max-slider-minimum-dragger-length");
@@ -146,7 +166,9 @@ namespace RuniOS.UIElements
         {
             _lowLimit = lowLimit;
             _highLimit = highLimit;
-            SetValueWithoutNotify(new Vector2(minValue, maxValue));
+            rawValue = new Vector2(minValue, maxValue);
+
+            // Setting the direction draws the parts.
             this.direction = direction;
         }
 
@@ -189,8 +211,8 @@ namespace RuniOS.UIElements
         }
 
         /// <summary>
-        /// Gets or sets the low end of the range. It is kept between <see cref="lowLimit"/> and <see cref="maxValue"/>.<br/>
-        /// 범위의 낮은 쪽 끝을 가져오거나 설정합니다. <see cref="lowLimit"/>와 <see cref="maxValue"/> 사이로 유지됩니다.
+        /// Gets or sets the low end of the range.<br/>
+        /// 범위의 낮은 쪽 끝을 가져오거나 설정합니다.
         /// </summary>
         public float minValue
         {
@@ -199,8 +221,8 @@ namespace RuniOS.UIElements
         }
 
         /// <summary>
-        /// Gets or sets the high end of the range. It is kept between <see cref="minValue"/> and <see cref="highLimit"/>.<br/>
-        /// 범위의 높은 쪽 끝을 가져오거나 설정합니다. <see cref="minValue"/>와 <see cref="highLimit"/> 사이로 유지됩니다.
+        /// Gets or sets the high end of the range.<br/>
+        /// 범위의 높은 쪽 끝을 가져오거나 설정합니다.
         /// </summary>
         public float maxValue
         {
@@ -208,20 +230,10 @@ namespace RuniOS.UIElements
             set => this.value = new Vector2(rawValue.x, value);
         }
 
-        /// <summary>
-        /// Gets or sets the range, where <see cref="Vector2.x"/> is the low end and <see cref="Vector2.y"/> is the high end. It is kept between <see cref="lowLimit"/> and <see cref="highLimit"/>.<br/>
-        /// <see cref="Vector2.x"/>가 낮은 쪽 끝, <see cref="Vector2.y"/>가 높은 쪽 끝인 범위를 가져오거나 설정합니다. <see cref="lowLimit"/>와 <see cref="highLimit"/> 사이로 유지됩니다.
-        /// </summary>
-        public override Vector2 value
-        {
-            get => base.value;
-            set => base.value = ClampValues(value);
-        }
-
         /// <inheritdoc/>
         public override void SetValueWithoutNotify(Vector2 newValue)
         {
-            base.SetValueWithoutNotify(ClampValues(newValue));
+            base.SetValueWithoutNotify(newValue);
             UpdateDragElementPosition();
         }
 
@@ -232,8 +244,8 @@ namespace RuniOS.UIElements
         public float range => (highLimit - lowLimit).Abs();
 
         /// <summary>
-        /// Gets or sets the lowest value the range can reach. Setting it clamps <see cref="value"/> and reports the change.<br/>
-        /// 범위가 닿을 수 있는 가장 낮은 값을 가져오거나 설정합니다. 설정하면 <see cref="value"/>를 제한하고 변경을 알립니다.
+        /// Gets or sets the value drawn at the low end of the slider. Setting it does not change <see cref="value"/>.<br/>
+        /// 슬라이더의 낮은 쪽 끝에 그려지는 값을 가져오거나 설정합니다. 설정해도 <see cref="value"/>는 바뀌지 않습니다.
         /// </summary>
         /// <exception cref="ArgumentException">
         /// The value is greater than <see cref="highLimit"/>.<br/>
@@ -251,15 +263,14 @@ namespace RuniOS.UIElements
                     throw new ArgumentException("lowLimit is greater than highLimit");
 
                 _lowLimit = value;
-                this.value = rawValue;
                 UpdateDragElementPosition();
             }
         }
         float _lowLimit;
 
         /// <summary>
-        /// Gets or sets the highest value the range can reach. Setting it clamps <see cref="value"/> and reports the change.<br/>
-        /// 범위가 닿을 수 있는 가장 높은 값을 가져오거나 설정합니다. 설정하면 <see cref="value"/>를 제한하고 변경을 알립니다.
+        /// Gets or sets the value drawn at the high end of the slider. Setting it does not change <see cref="value"/>.<br/>
+        /// 슬라이더의 높은 쪽 끝에 그려지는 값을 가져오거나 설정합니다. 설정해도 <see cref="value"/>는 바뀌지 않습니다.
         /// </summary>
         /// <exception cref="ArgumentException">
         /// The value is less than <see cref="lowLimit"/>.<br/>
@@ -277,7 +288,6 @@ namespace RuniOS.UIElements
                     throw new ArgumentException("highLimit is smaller than lowLimit");
 
                 _highLimit = value;
-                this.value = rawValue;
                 UpdateDragElementPosition();
             }
         }
@@ -311,13 +321,6 @@ namespace RuniOS.UIElements
         }
 
         bool vertical => direction == SliderDirection.Vertical;
-
-        Vector2 ClampValues(Vector2 value)
-        {
-            float y = value.y.Clamp(_lowLimit, _highLimit);
-            float x = value.x.Clamp(_lowLimit, y);
-            return new Vector2(x, y);
-        }
 
         void OnGeometryChanged(GeometryChangedEvent evt)
         {
@@ -368,13 +371,21 @@ namespace RuniOS.UIElements
 
         void UpdateDragElementPosition()
         {
+            Vector2 range = rawValue;
+            bool outOfLow = range.x < _lowLimit;
+            bool outOfHigh = range.y > _highLimit;
+            EnableInClassList(outOfRangeUssClassName, outOfLow || outOfHigh);
+            EnableInClassList(outOfLowUssClassName, outOfLow);
+            EnableInClassList(outOfHighUssClassName, outOfHigh);
+
             // Nothing is laid out without a panel. The geometry callbacks run once it is.
             if (panel == null)
                 return;
 
+            // An end outside the limits is drawn at the nearer limit.
             GetTrack(out float start, out float length, out float extra);
-            float position = start + (Normalize(minValue) * length);
-            float end = start + extra + (Normalize(maxValue) * length);
+            float position = start + (Normalize(range.x).Clamp01() * length);
+            float end = start + extra + (Normalize(range.y).Clamp01() * length);
 
             IResolvedStyle draggerStyle = dragger.resolvedStyle;
             IResolvedStyle minStyle = minThumb.resolvedStyle;
@@ -442,14 +453,14 @@ namespace RuniOS.UIElements
                     dragTarget = dragMiddle;
                 else if (position <= draggerStart)
                 {
-                    // Outside the range, the nearer end jumps to the pointer and is then dragged.
+                    // Outside the range, the nearer end jumps to the pointer and is then dragged. Like dragging, this keeps the end within the limits.
                     dragTarget = dragMin;
-                    minValue = ToValue(position, false);
+                    minValue = ToValue(position, false).Clamp(_lowLimit, maxValue);
                 }
                 else
                 {
                     dragTarget = dragMax;
-                    maxValue = ToValue(position, true);
+                    maxValue = ToValue(position, true).Clamp(minValue, _highLimit);
                 }
             }
 
