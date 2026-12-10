@@ -4,15 +4,18 @@ using RuniOS.UIElements.Grids;
 namespace RuniOS.UIElements.NBS
 {
     /// <summary>
-    /// Places grid lines on whole NBS ticks like Note Block Studio: every tick, every beat of four ticks, and every bar.<br/>
-    /// Lines that would be closer than <see cref="minimumSpacing"/> are left out, and bars are thinned out by powers of two when zoomed out.
+    /// Places grid lines on whole NBS ticks like Note Block Studio: every tick, every beat of four ticks, and every bar of <see cref="timeSignature"/> beats.<br/>
+    /// Zoomed out further, every <see cref="timeSignature"/> bars make a group, and every <see cref="timeSignature"/> of those groups make a larger one.
     /// <br/><br/>
-    /// Note Block Studio처럼 NBS의 정수 틱 위치에 격자선을 배치합니다. 틱마다, 네 틱인 박마다, 마디마다 선을 둡니다.<br/>
-    /// <see cref="minimumSpacing"/>보다 좁아지는 선은 생략하고, 축소하면 마디 선을 2의 거듭제곱 간격으로 솎아냅니다.
+    /// Note Block Studio처럼 NBS의 정수 틱 위치에 격자선을 배치합니다. 틱마다, 네 틱인 박마다, <see cref="timeSignature"/> 박인 마디마다 선을 둡니다.<br/>
+    /// 더 축소하면 <see cref="timeSignature"/> 마디가 한 묶음이 되고, 그 묶음 <see cref="timeSignature"/>개가 다시 더 큰 묶음이 됩니다.
     /// </summary>
     /// <remarks>
-    /// Bars are level 0 and labeled with their tick, beats are level 1, and ticks are level 2.<br/>
-    /// 마디는 단계 0이며 틱 번호를 라벨로 가지고, 박은 단계 1, 틱은 단계 2입니다.
+    /// The finest step whose lines are at least <see cref="minimumSpacing"/> apart is level 2, the next step is level 1, and the one after it is level 0.<br/>
+    /// Labels show the tick on the finest step of a bar or larger whose lines are at least <see cref="minimumLabelSpacing"/> apart.
+    /// <br/><br/>
+    /// 선 사이가 <see cref="minimumSpacing"/> 이상인 가장 촘촘한 단위가 단계 2, 그다음 단위가 단계 1, 그다음 단위가 단계 0입니다.<br/>
+    /// 라벨은 마디 이상의 단위 중 선 사이가 <see cref="minimumLabelSpacing"/> 이상인 가장 촘촘한 단위에 틱 번호를 표시합니다.
     /// </remarks>
     public sealed class NBSTickGridScale : GridScale
     {
@@ -22,8 +25,8 @@ namespace RuniOS.UIElements.NBS
         const long maximumLineCount = 100_000;
 
         /// <summary>
-        /// Gets or sets the number of beats in a bar. Values below 1 are treated as 1.<br/>
-        /// 한 마디의 박 수를 가져오거나 설정합니다. 1보다 작은 값은 1로 취급합니다.
+        /// Gets or sets the number of beats in a bar, which is also how many lines of one step make the next step past bars. Values below 2 are treated as 2.<br/>
+        /// 한 마디의 박 수를 가져오거나 설정합니다. 마디보다 큰 단위에서 한 단위를 이루는 아래 단위의 개수이기도 합니다. 2보다 작은 값은 2로 취급합니다.
         /// </summary>
         public int timeSignature { get; set; } = 4;
 
@@ -45,15 +48,18 @@ namespace RuniOS.UIElements.NBS
             if (!(pixelsPerUnit > 0))
                 return;
 
-            long barStep = Math.Max(1, timeSignature) * ticksPerBeat;
-            while (barStep * pixelsPerUnit < minimumSpacing)
-                barStep *= 2;
+            int group = Math.Max(2, timeSignature);
 
-            long labelStep = barStep;
+            long lineStep = 1;
+            while (lineStep * pixelsPerUnit < minimumSpacing)
+                lineStep = GetNextStep(lineStep, group);
+
+            long regularStep = GetNextStep(lineStep, group);
+            long majorStep = GetNextStep(regularStep, group);
+
+            long labelStep = Math.Max(lineStep, (long)group * ticksPerBeat);
             while (labelStep * pixelsPerUnit < minimumLabelSpacing)
-                labelStep *= 2;
-
-            long lineStep = pixelsPerUnit >= minimumSpacing ? 1 : ticksPerBeat * pixelsPerUnit >= minimumSpacing ? ticksPerBeat : barStep;
+                labelStep = GetNextStep(labelStep, group);
 
             double first = Math.Ceiling(Math.Max(0, range.start) / lineStep);
             double last = Math.Floor(range.end / lineStep);
@@ -63,12 +69,13 @@ namespace RuniOS.UIElements.NBS
             for (long i = (long)first; i <= (long)last; i++)
             {
                 long tick = i * lineStep;
-                if (tick % barStep == 0)
-                    lines.Add(new GridLine(tick, 0, includeLabels && tick % labelStep == 0 ? tick.ToString() : null));
-                else
-                    lines.Add(new GridLine(tick, tick % ticksPerBeat == 0 ? 1 : 2));
+                int level = tick % majorStep == 0 ? 0 : tick % regularStep == 0 ? 1 : 2;
+                lines.Add(new GridLine(tick, level, includeLabels && tick % labelStep == 0 ? tick.ToString() : null));
             }
         }
+
+        // Steps go tick, beat, bar, then groups of `group` of the previous step.
+        static long GetNextStep(long step, int group) => step < ticksPerBeat ? ticksPerBeat : step * group;
 
         /// <inheritdoc/>
         public override double Snap(double position, double pixelsPerUnit) => Math.Round(position);
