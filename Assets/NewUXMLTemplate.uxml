@@ -1,4 +1,4 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" editor-extension-mode="True" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd">
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" authoring-id="-394968157" editor-extension-mode="True" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd">
     <Style src="project://database/Packages/io.github.rumi727.runios.uielements/Resources/RuniOS/UI%20Elements/ROS%20Control%20Style.tss?fileID=-4733365628477956816&amp;guid=1759254cfcc4cd4d1948338cdaff2624&amp;type=3#ROS Control Style"/>
     <ui:ScrollView enabled="true" mode="Vertical" name="ScrollView" vertical-scroller-visibility="AlwaysVisible" class="runios-background-element" style="width: 480px; height: 100%;">
         <ui:VisualElement style="padding-top: 10px; padding-right: 20px; padding-bottom: 10px; padding-left: 20px; margin-top: 0; margin-right: 0; margin-bottom: 0; margin-left: 0; overflow: hidden; flex-grow: 1;">
@@ -36,11 +36,14 @@
             <ui:TextField label="Text Field" multiline="true" placeholder-text="filler text" vertical-scroller-visibility="Auto" style="height: 100px;"/>
             <ui:Foldout text="Foldout">
                 <ui:Slider fill="true" high-value="100" label="Slider" show-input-field="true" value="42"/>
+                <RuniOS.UIElements.UnclampedSlider fill="true" high-value="100" label="Unclamped Slider" logical-low-value="-100" show-input-field="true" value="42"/>
                 <ui:Slider direction="Vertical" fill="true" high-value="100" label="Slider" value="43" style="height: 160px;"/>
+                <RuniOS.UIElements.UnclampedSlider direction="Vertical" fill="true" high-value="100" inverted="true" logical-low-value="-100" show-input-field="true" value="42" style="height: 160px;"/>
                 <ui:SliderInt high-value="100" label="SliderInt" show-input-field="false" value="42"/>
                 <RuniOS.UIElements.UnclampedSlider fill="true" label="Label" show-input-field="true"/>
             </ui:Foldout>
             <ui:MinMaxSlider high-limit="100" label="Min/Max Slider" low-limit="0" value="30,40"/>
+            <RuniOS.UIElements.UnclampedMinMaxSlider high-limit="100" label="Unclamped Min Max Slider" logical-low-limit="-100" value="-42,42"/>
             <ui:ProgressBar value="50"/>
             <RuniOS.UIElements.RuniProgressBar inverted="true" value="50"/>
             <ui:DropdownField choices="asdf,asdf2,asdf3" index="0" label="Dropdown"/>
