@@ -10,9 +10,7 @@ namespace RuniOS.Editor.APIMarshal.UnityEngine.UIElements
         
         protected new TextInputBaseMarshal textInputBase => (TextInputBaseMarshal)base.textInputBase;
 
-        protected abstract class TextInputBaseMarshal : TextInputBase
-        {
-            public new TextElement textElement => base.textElement;
-        }
+        // TextInputBase의 생성자가 internal이라 외부 어셈블리에서 상속할 수 없으므로, 생성자 접근만 중계합니다.
+        protected abstract class TextInputBaseMarshal : TextInputBase { }
     }
 }
