@@ -39,10 +39,10 @@
     <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <UnityDefineConstraint Include="RUNIOS_INSTALLER_CORE_INTEGRATION" />
+    <UnityDefineConstraint Include="RUNIOS_INSTALLER_CORE_INTEGRATION" Visible="False" />
   </ItemGroup>
   <ItemGroup>
-    <UnityVersionDefine Include="io.github.rumi727.runios.core.editor">
+    <UnityVersionDefine Include="io.github.rumi727.runios.core.editor" Visible="False">
       <Expression></Expression>
       <Define>RUNIOS_INSTALLER_CORE_INTEGRATION</Define>
     </UnityVersionDefine>

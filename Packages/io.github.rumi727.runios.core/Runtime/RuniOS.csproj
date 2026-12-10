@@ -46,7 +46,7 @@
     <Reference Include="R3.dll" />
   </ItemGroup>
   <ItemGroup>
-    <UnityVersionDefine Include="com.unity.ide.rider">
+    <UnityVersionDefine Include="com.unity.ide.rider" Visible="False">
       <Expression></Expression>
       <Define>ENABLE_IDE_RIDER</Define>
     </UnityVersionDefine>
