@@ -1,0 +1,5 @@
+/* 값이 범위 밖에 있으면 드래거를 숨깁니다. 드래거 위치와 채우기는 UnclampedSlider가 가까운 끝의 값일 때처럼 그립니다. */
+.runios-unclamped-slider--out-of-range .unity-base-slider__dragger,
+.runios-unclamped-slider--out-of-range .unity-base-slider__dragger-border {
+    visibility: hidden;
+}
