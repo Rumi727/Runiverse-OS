@@ -84,6 +84,24 @@
 - Do not use C# null-check syntax on `UnityEngine.Object`-derived objects (`?.`, `??`, `??=`, `is null`, `is not null`, `is { }`, and similar patterns). They bypass Unity's overloaded `==`/`!=` and its destroyed-object ("fake null") semantics. Use an explicit `if` or a ternary operator with `== null` / `!= null` (or an implicit `bool` conversion) instead.
 - Do not look up assets by name with `Find`-style APIs such as `Shader.Find`. They only find assets that something else already pulled into the build, so they can silently return `null` in player builds. Put the asset in the package's `Resources/RuniOS/...` folder and load it with `Resources.Load`, or reference it from a serialized field. Follow existing loaders such as `WaveformRenderer`. Unity's built-in shaders (for example `Hidden/Internal-Colored`) are the exception: they cannot be placed in `Resources`, so `Shader.Find` is allowed for them.
 
+## C# Member Layout
+
+- Order members by kind: constants, then static properties and fields, then instance properties and fields, then constructors, then methods.
+- Constructors go either before all the properties and fields or after all of them; a type never splits its properties and fields around its constructors. After them is the default. Some types, mostly value-holding types such as records and structs, read better with constructors first. Choose the order that fits each type best.
+- Keep a member next to what depends on it when the dependency is strong. A backing field used by a property goes directly below that property with no blank line, as in `HexColor.value` and `_value`. A field or helper used only by one method goes next to that method. Fields that are not tied to one member go below all the properties.
+- Group related members, and separate the groups with blank lines by topic, for example:
+
+  ```csharp
+  public SerializableNullable<float> logicalLowValue { get; set; }
+  public SerializableNullable<float> logicalHighValue { get; set; }
+
+  public float lowValue { get; set; }
+  public float highValue { get; set; }
+  ```
+
+- Use more blank lines for higher-level boundaries. Members tied as a pair (such as `operator ==` and `operator !=`) have no blank line between them, members within a group have one, and larger sections of a type (constructors, properties, interface implementations, overrides, operators, parsing methods) are separated by three blank lines. Follow `Identifier`, `HexColor`, and `RuniBaseCompositeField<TValueType>` as references.
+- In a small type, or one with only a few members per section, separate the sections with one blank line instead of three. Three blank lines there only make the file look empty. Follow `UnclampedSliderDragger` as a reference.
+
 ## No Python-Style Code and Heap Allocation
 
 - Do not write Python-style C#: code that reaches for a convenient temporary collection instead of the straightforward algorithm. Examples are a `new List<T>()` or `new HashSet<T>()` inside a method only to collect, deduplicate, or reorder values, or removing duplicates by converting a list to a set and back. Write the direct, conventional loop, binary search, in-place operation, or existing collection API instead.
