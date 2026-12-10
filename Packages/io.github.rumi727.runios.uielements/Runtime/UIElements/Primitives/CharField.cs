@@ -13,7 +13,6 @@ namespace RuniOS.UIElements.Primitives
         public new const string inputUssClassName = ussClassName + "__input";
 
         protected TextInput textInput => (TextInput)textInputBase;
-        protected TextElement textElement => textInput.textElement;
 
         public bool isFocused { get; private set; }
 
@@ -25,20 +24,31 @@ namespace RuniOS.UIElements.Primitives
             labelElement.AddToClassList(labelUssClassName);
             textInput.AddToClassList(inputUssClassName);
             
-            textInput.RegisterCallback<FocusInEvent>(_ =>
-            {
-                isFocused = true;
-                textElement.SetValueWithoutNotify(ValueToString(rawValue));
-            });
-
-            textInput.RegisterCallback<FocusOutEvent>(_ =>
-            {
-                isFocused = false;
-                textElement.SetValueWithoutNotify(ValueToString(rawValue));
-            });
+            textInput.RegisterCallback<FocusInEvent>(_ => isFocused = true);
+            textInput.RegisterCallback<FocusOutEvent>(_ => isFocused = false);
 
             // ReSharper disable once VirtualMemberCallInConstructor
-            textElement.SetValueWithoutNotify(ValueToString(rawValue));
+            text = ValueToString(rawValue);
+        }
+
+        public override void SetValueWithoutNotify(char newValue)
+        {
+            base.SetValueWithoutNotify(newValue);
+
+            // 입력 중에는 텍스트를 사용자 소유로 두고, 포커스가 빠질 때 정리합니다.
+            if (focusController?.focusedElement != this)
+                text = ValueToString(rawValue);
+        }
+
+        [EventInterest(typeof(FocusOutEvent))]
+        protected override void HandleEventBubbleUp(EventBase evt)
+        {
+            base.HandleEventBubbleUp(evt);
+            if (evt.eventTypeId != FocusOutEvent.TypeId() || (showMixedValue && string.IsNullOrEmpty(text)))
+                return;
+
+            value = StringToValue(text);
+            text = ValueToString(rawValue);
         }
 
         protected override string ValueToString(char value)

@@ -14,7 +14,6 @@ namespace RuniOS.UIElements.IO
         public const string extensionSeparatorUssClassName = ussClassName + "__extension-separator";
 
         protected TextInput textInput => (TextInput)textInputBase;
-        protected TextElement textElement => textInput.textElement;
         
         public TextElement extensionSeparatorTextElement { get; }
 
@@ -34,7 +33,6 @@ namespace RuniOS.UIElements.IO
             textInput.hierarchy.Insert(0, extensionSeparatorTextElement);
             
             textInput.RegisterCallback<FocusInEvent>(_ => UpdateExtensionSeparator(true));
-            textInput.RegisterCallback<FocusOutEvent>(_ => UpdateExtensionSeparator(false));
         }
         
         void UpdateExtensionSeparator(bool isFocused)
@@ -49,13 +47,29 @@ namespace RuniOS.UIElements.IO
         {
             base.SetValueWithoutNotify(newValue);
 
-            string inputValue = newValue.value.TrimStart(FileExtension.extensionSeparatorChar);
-            int indexDifference = (inputValue.Length - textElement.text.Length);
-            textElement.SetValueWithoutNotify(inputValue);
-            cursorIndex += indexDifference;
-            selectIndex += indexDifference;
+            // 입력 중에는 텍스트를 사용자 소유로 두고, 포커스가 빠질 때 정리합니다.
+            bool isFocused = focusController?.focusedElement == this;
+            if (!isFocused)
+                text = ValueToString(rawValue);
 
-            UpdateExtensionSeparator(focusController?.focusedElement == this);
+            UpdateExtensionSeparator(isFocused);
+        }
+
+        [EventInterest(typeof(FocusOutEvent))]
+        protected override void HandleEventBubbleUp(EventBase evt)
+        {
+            base.HandleEventBubbleUp(evt);
+            if (evt.eventTypeId != FocusOutEvent.TypeId())
+                return;
+
+            if (!showMixedValue || !string.IsNullOrEmpty(text))
+            {
+                value = StringToValue(text);
+                text = ValueToString(rawValue);
+            }
+
+            // 지연 입력이면 위에서 값이 확정된 뒤에 판단해야 하므로, 포커스 아웃 처리를 여기서 합니다.
+            UpdateExtensionSeparator(false);
         }
 
         protected override string ValueToString(FileExtension value) => value.value.TrimStart(FileExtension.extensionSeparatorChar);
@@ -65,14 +79,6 @@ namespace RuniOS.UIElements.IO
             if (value.value.Length <= 1)
                 value = FileExtension.empty;
 
-            if (str.Contains(FileExtension.extensionSeparatorChar))
-            {
-                string inputValue = value.value.TrimStart(FileExtension.extensionSeparatorChar);
-                textElement.SetValueWithoutNotify(inputValue);
-                cursorIndex = 0;
-                selectIndex = 0;
-            }
-            
             return value;
         }
 

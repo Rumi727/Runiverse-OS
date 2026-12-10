@@ -1,7 +1,6 @@
 #nullable enable
 using RuniOS.Editor.APIMarshal.UnityEngine.UIElements;
 using RuniOS.IO;
-using System.IO;
 using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.IO
@@ -14,7 +13,6 @@ namespace RuniOS.UIElements.IO
         public new const string inputUssClassName = ussClassName + "__input";
 
         protected TextInput textInput => (TextInput)textInputBase;
-        protected TextElement textElement => textInput.textElement;
 
         public PhysicalPathField() : this(string.Empty) { }
         public PhysicalPathField(string label) : base(label, -1, '*', new TextInput())
@@ -25,16 +23,9 @@ namespace RuniOS.UIElements.IO
             labelElement.AddToClassList(labelUssClassName);
             
             textInput.AddToClassList(inputUssClassName);
-            textInput.RegisterCallback<FocusOutEvent>(FocusOutEventCallback);
 
             // ReSharper disable once VirtualMemberCallInConstructor
-            textElement.SetValueWithoutNotify(ValueToString(rawValue));
-        }
-
-        void FocusOutEventCallback(FocusOutEvent evt)
-        {
-            if (!isDelayed)
-                textElement.SetValueWithoutNotify(rawValue.value);
+            text = ValueToString(rawValue);
         }
 
 
@@ -42,17 +33,21 @@ namespace RuniOS.UIElements.IO
         public override void SetValueWithoutNotify(PhysicalPath newValue)
         {
             base.SetValueWithoutNotify(newValue);
-            if (isDelayed)
-            {
-                textElement.SetValueWithoutNotify(newValue.value);
+
+            // 입력 중에는 텍스트를 사용자 소유로 두고, 포커스가 빠질 때 정리합니다.
+            if (focusController?.focusedElement != this)
+                text = ValueToString(rawValue);
+        }
+
+        [EventInterest(typeof(FocusOutEvent))]
+        protected override void HandleEventBubbleUp(EventBase evt)
+        {
+            base.HandleEventBubbleUp(evt);
+            if (evt.eventTypeId != FocusOutEvent.TypeId() || (showMixedValue && string.IsNullOrEmpty(text)))
                 return;
-            }
             
-            string inputValue = newValue.value;
-            if (textElement.text.Length > 0 && textElement.text[^1] == Path.DirectorySeparatorChar)
-                inputValue += Path.DirectorySeparatorChar;
-            
-            textElement.SetValueWithoutNotify(inputValue);
+            value = StringToValue(text);
+            text = ValueToString(rawValue);
         }
 
         protected override string ValueToString(PhysicalPath value) => value.value;
