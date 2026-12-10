@@ -37,7 +37,7 @@ namespace RuniOS.UIElements.NBS
         string[] labels = [];
 
         /// <inheritdoc/>
-        public override void GetLines(GridRange range, double pixelsPerUnit, bool includeLabels, List<GridLine> lines)
+        public override void GetLines(GridRange range, double pixelsPerUnit, Func<string, float>? measureLabel, List<GridLine> lines)
         {
             if (tempo == null)
                 return;
@@ -56,8 +56,19 @@ namespace RuniOS.UIElements.NBS
                     high = middle;
             }
 
+            // Tempo changes can be closer together than their labels are wide, so a label that would overlap the last shown one is left out.
+            double nextLabelTick = double.NegativeInfinity;
             for (int i = low; i < changes.Length && changes[i].tick <= range.end; i++)
-                lines.Add(new GridLine(changes[i].tick, 1, labels[i]));
+            {
+                string? label = null;
+                if (measureLabel != null && changes[i].tick >= nextLabelTick)
+                {
+                    label = labels[i];
+                    nextLabelTick = changes[i].tick + (measureLabel(label) / pixelsPerUnit);
+                }
+
+                lines.Add(new GridLine(changes[i].tick, 1, label));
+            }
         }
     }
 }

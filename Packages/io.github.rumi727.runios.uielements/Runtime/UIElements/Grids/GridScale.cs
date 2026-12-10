@@ -32,15 +32,17 @@ namespace RuniOS.UIElements.Grids
         /// How many pixels one axis unit currently takes. Use it to keep lines from getting too dense.<br/>
         /// 현재 축 1단위가 차지하는 픽셀 수입니다. 선이 너무 촘촘해지지 않게 하는 데 사용합니다.
         /// </param>
-        /// <param name="includeLabels">
-        /// Whether <see cref="GridLine.label"/> is used. <see cref="GridRuler"/> passes <see langword="true"/>; layers pass <see langword="false"/> because they draw only the lines, so labels need not be made.<br/>
-        /// <see cref="GridLine.label"/>을 쓰는지 여부입니다. <see cref="GridRuler"/>는 <see langword="true"/>를 넘기고, 레이어는 선만 그리므로 <see langword="false"/>를 넘깁니다. 이때는 라벨을 만들 필요가 없습니다.
+        /// <param name="measureLabel">
+        /// A function that returns how many pixels a label takes from its line, including the gap before the next label, or <see langword="null"/> when <see cref="GridLine.label"/> is not used.<br/>
+        /// <see cref="GridRuler"/> passes one so that labels can be spaced to not overlap; layers pass <see langword="null"/> because they draw only the lines, so labels need not be made.<br/>
+        /// 라벨이 자기 선부터 다음 라벨 전까지의 여백을 포함해 몇 픽셀을 차지하는지 반환하는 함수이며, <see cref="GridLine.label"/>을 쓰지 않으면 <see langword="null"/>입니다.<br/>
+        /// <see cref="GridRuler"/>는 라벨끼리 겹치지 않게 간격을 잡을 수 있도록 이 함수를 넘기고, 레이어는 선만 그리므로 <see langword="null"/>을 넘깁니다. 이때는 라벨을 만들 필요가 없습니다.
         /// </param>
         /// <param name="lines">
         /// The list to add to. It is not cleared by this method.<br/>
         /// 추가할 목록입니다. 이 메서드는 목록을 비우지 않습니다.
         /// </param>
-        public abstract void GetLines(GridRange range, double pixelsPerUnit, bool includeLabels, List<GridLine> lines);
+        public abstract void GetLines(GridRange range, double pixelsPerUnit, Func<string, float>? measureLabel, List<GridLine> lines);
 
         /// <summary>
         /// Moves <paramref name="position"/> to the nearest position this scale snaps to. The default returns it unchanged.<br/>

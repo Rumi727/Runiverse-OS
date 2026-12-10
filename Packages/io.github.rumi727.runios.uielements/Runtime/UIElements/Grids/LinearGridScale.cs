@@ -45,8 +45,8 @@ namespace RuniOS.UIElements.Grids
         public double minimumSpacing { get; set; } = 8;
 
         /// <summary>
-        /// Gets or sets the smallest pixel distance between labels.<br/>
-        /// 라벨 사이의 최소 픽셀 거리를 가져오거나 설정합니다.
+        /// Gets or sets the smallest pixel distance between labels. When labels are wider than this, they are spaced further apart so that they do not overlap.<br/>
+        /// 라벨 사이의 최소 픽셀 거리를 가져오거나 설정합니다. 라벨이 이보다 넓으면 겹치지 않도록 더 띄웁니다.
         /// </summary>
         public double minimumLabelSpacing { get; set; } = 55;
 
@@ -74,7 +74,7 @@ namespace RuniOS.UIElements.Grids
         double GetExponent(double spacing, double pixelsPerUnit) => Math.Ceiling(Math.Log(spacing / (unit * pixelsPerUnit), Math.Max(2, groupSize)));
 
         /// <inheritdoc/>
-        public override void GetLines(GridRange range, double pixelsPerUnit, bool includeLabels, List<GridLine> lines)
+        public override void GetLines(GridRange range, double pixelsPerUnit, Func<string, float>? measureLabel, List<GridLine> lines)
         {
             int group = Math.Max(2, groupSize);
             double exponent = GetExponent(minimumSpacing, pixelsPerUnit);
@@ -96,21 +96,32 @@ namespace RuniOS.UIElements.Grids
             for (double e = exponent; e < labelExponent && labelEvery <= maximumLineCount; e++)
                 labelEvery *= group;
 
+            // Long labels need more room than minimumLabelSpacing. The widest labels are at the ends of the range, where the numbers are largest.
+            while (measureLabel != null && labelEvery <= maximumLineCount)
+            {
+                double labelPixels = step * labelEvery * pixelsPerUnit;
+                double firstLabel = origin + (Math.Ceiling(first / labelEvery) * labelEvery * step);
+                double lastLabel = origin + (Math.Floor(last / labelEvery) * labelEvery * step);
+                if (labelPixels >= measureLabel(GetLabel(firstLabel)) && labelPixels >= measureLabel(GetLabel(lastLabel)))
+                    break;
+
+                labelEvery *= group;
+            }
+
             long regularEvery = group;
             long majorEvery = (long)group * group;
             for (long i = (long)first; i <= (long)last; i++)
             {
                 double position = origin + (i * step);
                 int level = i % majorEvery == 0 ? 0 : i % regularEvery == 0 ? 1 : 2;
-                if (!includeLabels || i % labelEvery != 0)
-                {
-                    lines.Add(new GridLine(position, level));
-                    continue;
-                }
-
-                double steps = (position - origin) / unit;
-                lines.Add(new GridLine(position, level, labelFormatter?.Invoke(steps) ?? steps.ToString("0.###")));
+                lines.Add(new GridLine(position, level, measureLabel != null && i % labelEvery == 0 ? GetLabel(position) : null));
             }
+        }
+
+        string GetLabel(double position)
+        {
+            double steps = (position - origin) / unit;
+            return labelFormatter?.Invoke(steps) ?? steps.ToString("0.###");
         }
 
         /// <summary>

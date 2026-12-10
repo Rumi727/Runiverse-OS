@@ -9,11 +9,11 @@ namespace RuniOS.UIElements.NBS
     /// <see cref="tempo"/>의 재생 시간으로 틱 축에 라벨을 붙입니다. 템포가 바뀌므로 라벨은 틱 기준으로 고르게 놓이지 않습니다.
     /// </summary>
     /// <remarks>
-    /// The interval is the smallest of a fixed set of second values whose average pixel distance in the visible range reaches <see cref="minimumSpacing"/>.<br/>
+    /// The interval is the smallest of a fixed set of second values whose average pixel distance in the visible range reaches <see cref="minimumSpacing"/> and the width of the labels.<br/>
     /// When even the largest one is too close, it is doubled until it reaches it.<br/>
     /// It does not draw lines on layers by default.
     /// <br/><br/>
-    /// 간격은 정해진 초 값 중, 보이는 구간의 평균 픽셀 거리가 <see cref="minimumSpacing"/> 이상인 가장 작은 값입니다.<br/>
+    /// 간격은 정해진 초 값 중, 보이는 구간의 평균 픽셀 거리가 <see cref="minimumSpacing"/>과 라벨 폭 이상인 가장 작은 값입니다.<br/>
     /// 가장 큰 값으로도 좁으면 닿을 때까지 2배씩 늘립니다.<br/>
     /// 기본적으로 레이어에는 선을 그리지 않습니다.
     /// </remarks>
@@ -42,7 +42,7 @@ namespace RuniOS.UIElements.NBS
         public double minimumSpacing { get; set; } = 70;
 
         /// <inheritdoc/>
-        public override void GetLines(GridRange range, double pixelsPerUnit, bool includeLabels, List<GridLine> lines)
+        public override void GetLines(GridRange range, double pixelsPerUnit, Func<string, float>? measureLabel, List<GridLine> lines)
         {
             if (tempo == null)
                 return;
@@ -63,7 +63,7 @@ namespace RuniOS.UIElements.NBS
             double interval = intervals[^1];
             foreach (double candidate in intervals)
             {
-                if (candidate * pixelsPerSecond >= minimumSpacing)
+                if (Fits(candidate))
                 {
                     interval = candidate;
                     break;
@@ -71,7 +71,7 @@ namespace RuniOS.UIElements.NBS
             }
 
             // Past the last fixed value, keep doubling so labels never crowd together however far it is zoomed out.
-            while (interval * pixelsPerSecond < minimumSpacing)
+            while (!Fits(interval))
                 interval *= 2;
 
             double first = Math.Ceiling(startTime / interval);
@@ -79,12 +79,21 @@ namespace RuniOS.UIElements.NBS
             if (!(last - first < maximumLineCount))
                 return;
 
-            int decimalPlaces = interval < 1 ? 1 : 0;
             for (long i = (long)first; i <= (long)last; i++)
             {
                 double time = i * interval;
-                lines.Add(new GridLine(tempo.TimeToTick(time), 1, includeLabels ? TimeUtility.ToTimeString(time, AlwayShowTimeUnit.minute, decimalPlaces) : null));
+                lines.Add(new GridLine(tempo.TimeToTick(time), 1, measureLabel != null ? GetLabel(time, interval) : null));
+            }
+
+            // Labels wider than minimumSpacing need more room. The widest label is the last one, which has the largest time.
+            bool Fits(double candidate)
+            {
+                double pixels = candidate * pixelsPerSecond;
+                return pixels >= minimumSpacing
+                    && (measureLabel == null || pixels >= measureLabel(GetLabel(Math.Floor(endTime / candidate) * candidate, candidate)));
             }
         }
+
+        static string GetLabel(double time, double interval) => TimeUtility.ToTimeString(time, AlwayShowTimeUnit.minute, interval < 1 ? 1 : 0);
     }
 }

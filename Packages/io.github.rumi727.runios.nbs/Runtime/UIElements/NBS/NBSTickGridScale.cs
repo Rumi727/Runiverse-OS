@@ -37,13 +37,13 @@ namespace RuniOS.UIElements.NBS
         public double minimumSpacing { get; set; } = 6;
 
         /// <summary>
-        /// Gets or sets the smallest pixel distance between labels.<br/>
-        /// 라벨 사이의 최소 픽셀 거리를 가져오거나 설정합니다.
+        /// Gets or sets the smallest pixel distance between labels. When labels are wider than this, they are spaced further apart so that they do not overlap.<br/>
+        /// 라벨 사이의 최소 픽셀 거리를 가져오거나 설정합니다. 라벨이 이보다 넓으면 겹치지 않도록 더 띄웁니다.
         /// </summary>
         public double minimumLabelSpacing { get; set; } = 60;
 
         /// <inheritdoc/>
-        public override void GetLines(GridRange range, double pixelsPerUnit, bool includeLabels, List<GridLine> lines)
+        public override void GetLines(GridRange range, double pixelsPerUnit, Func<string, float>? measureLabel, List<GridLine> lines)
         {
             if (!(pixelsPerUnit > 0))
                 return;
@@ -58,7 +58,9 @@ namespace RuniOS.UIElements.NBS
             long majorStep = GetNextStep(regularStep, group);
 
             long labelStep = Math.Max(lineStep, (long)group * ticksPerBeat);
-            while (labelStep * pixelsPerUnit < minimumLabelSpacing)
+            // The widest label is the last one, which has the largest tick.
+            while (labelStep * pixelsPerUnit < minimumLabelSpacing
+                || (measureLabel != null && labelStep * pixelsPerUnit < measureLabel(((long)Math.Floor(range.end / labelStep) * labelStep).ToString())))
                 labelStep = GetNextStep(labelStep, group);
 
             double first = Math.Ceiling(Math.Max(0, range.start) / lineStep);
@@ -70,7 +72,7 @@ namespace RuniOS.UIElements.NBS
             {
                 long tick = i * lineStep;
                 int level = tick % majorStep == 0 ? 0 : tick % regularStep == 0 ? 1 : 2;
-                lines.Add(new GridLine(tick, level, includeLabels && tick % labelStep == 0 ? tick.ToString() : null));
+                lines.Add(new GridLine(tick, level, measureLabel != null && tick % labelStep == 0 ? tick.ToString() : null));
             }
         }
 

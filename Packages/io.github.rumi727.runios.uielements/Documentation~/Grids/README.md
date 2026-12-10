@@ -94,7 +94,7 @@ classDiagram
     class GridScale {
         <<abstract>>
         +bool drawLines
-        +GetLines(range, ppu, labels, list)
+        +GetLines(range, ppu, measureLabel, list)
         +Snap(position, ppu)
     }
     class LinearGridScale
@@ -269,13 +269,13 @@ flowchart TD
 
 ## 7. 스케일과 눈금자
 
-- [`GridScale`](../../Runtime/UIElements/Grids/GridScale.cs): `GetLines(range, ppu, includeLabels, list)`와 `Snap(position, ppu)`를 구현하는 추상 클래스입니다. `GridLine(position, level, label?)`의 `level`은 0=강한 선(마디), 1=기본, 2=보조입니다.
+- [`GridScale`](../../Runtime/UIElements/Grids/GridScale.cs): `GetLines(range, ppu, measureLabel, list)`와 `Snap(position, ppu)`를 구현하는 추상 클래스입니다. `measureLabel`은 라벨이 자기 선부터 다음 라벨 전까지 차지하는 픽셀 폭을 재는 함수이며, 눈금자만 넘기고 레이어는 `null`을 넘깁니다. 스케일은 이 폭으로 라벨끼리 겹치지 않게 간격을 잡습니다. `GridLine(position, level, label?)`의 `level`은 0=강한 선(마디), 1=기본, 2=보조입니다.
 - `axis.scales`에 넣은 스케일이 **레이어의 선과 스냅**을 정합니다. 스냅은 `axis.snap` 함수가 있으면 그것을, 없으면 첫 스케일을 씁니다. `GridView.Snap`은 `snapBypassModifier`(기본 Shift)를 누르면 스냅을 건너뜁니다.
 - [`LinearGridScale`](../../Runtime/UIElements/Grids/LinearGridScale.cs)은 등간격입니다. 선 사이가 `minimumSpacing` 픽셀 이상이 되도록 간격을 **`groupSize`의 거듭제곱 배**로 고릅니다.
 
   `step = unit · n^⌈logₙ(minimumSpacing / (unit · ppu))⌉` (n = `groupSize`)
 
-  선 n개가 다음 단위의 선 하나가 됩니다. 가장 촘촘한 단위가 2단계, `step · n`이 1단계, `step · n²`이 0단계라서 축소해도 단계 구조가 유지됩니다. 라벨은 선 사이가 `minimumLabelSpacing` 이상인 가장 촘촘한 단위에 붙습니다.
+  선 n개가 다음 단위의 선 하나가 됩니다. 가장 촘촘한 단위가 2단계, `step · n`이 1단계, `step · n²`이 0단계라서 축소해도 단계 구조가 유지됩니다. 라벨은 선 사이가 `minimumLabelSpacing`과 범위 양 끝 라벨의 폭 이상인 가장 촘촘한 단위에 붙습니다.
 
 - [`GridRuler`](../../Runtime/UIElements/Grids/GridRuler.cs)는 스케일 하나의 선(0단계 전체 높이, 1단계 절반, 2단계 4분의 1)과 라벨을 위쪽 띠에 그립니다. 축의 스케일과 무관하게 여러 개를 둘 수 있습니다(예: 초 + 마디).
 
