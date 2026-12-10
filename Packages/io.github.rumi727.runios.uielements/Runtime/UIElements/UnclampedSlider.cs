@@ -586,6 +586,7 @@ namespace RuniOS.UIElements
         }
 
         // Unlike Slider, which lays the fill out in percentages of the whole tracker, the fill is laid out in the content box of the tracker so that its padding can line the fill up with the dragger.
+        // Like the dragger, the margins of the fill along the slider shorten how far its end moves, so they are kept at both ends.
         void UpdateFill(float normalizedValue)
         {
             if (!fill)
@@ -595,15 +596,19 @@ namespace RuniOS.UIElements
             {
                 fillElement = new VisualElement { name = "unity-fill", usageHints = UsageHints.DynamicColor };
                 fillElement.AddToClassList(BaseSlider<float>.fillUssClassName);
+
+                // The margins of the fill are resolved only after its first layout.
+                fillElement.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
                 trackElement.Add(fillElement);
             }
 
             float inverseNormalizedValue = 1 - normalizedValue;
             Rect content = trackElement.contentRect;
             IResolvedStyle trackStyle = trackElement.resolvedStyle;
+            IResolvedStyle fillStyle = fillElement.resolvedStyle;
             if (direction == SliderDirection.Vertical)
             {
-                float length = (content.height * inverseNormalizedValue) + (inverted ? trackStyle.paddingBottom : trackStyle.paddingTop);
+                float length = ((content.height - fillStyle.marginTop - fillStyle.marginBottom) * inverseNormalizedValue) + (inverted ? trackStyle.paddingBottom : trackStyle.paddingTop);
                 fillElement.style.right = 0;
                 fillElement.style.left = 0;
                 fillElement.style.bottom = inverted ? length : 0;
@@ -611,7 +616,7 @@ namespace RuniOS.UIElements
             }
             else
             {
-                float length = (content.width * inverseNormalizedValue) + (inverted ? trackStyle.paddingLeft : trackStyle.paddingRight);
+                float length = ((content.width - fillStyle.marginLeft - fillStyle.marginRight) * inverseNormalizedValue) + (inverted ? trackStyle.paddingLeft : trackStyle.paddingRight);
                 fillElement.style.top = 0;
                 fillElement.style.bottom = 0;
                 fillElement.style.left = inverted ? length : 0;
