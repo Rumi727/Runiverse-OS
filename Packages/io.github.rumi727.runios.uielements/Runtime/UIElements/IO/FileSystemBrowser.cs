@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.IO
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class FileSystemBrowser : IOBrowser
     {
         public new const string ussClassName = "runios-file-system-browser";

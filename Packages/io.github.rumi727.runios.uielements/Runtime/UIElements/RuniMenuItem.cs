@@ -8,7 +8,7 @@ namespace RuniOS.UIElements
     /// <br/>
     /// 클릭하거나 Submit하면 <see cref="clicked"/>를 호출하고, <see cref="closeOnClick"/>이면 메뉴를 모두 닫습니다.
     /// </summary>
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class RuniMenuItem : VisualElement
     {
         public const string ussClassName = "runios-menu-item";

@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class Separator : VisualElement
     {
         public const string ussClassName = "runios-separator";

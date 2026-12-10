@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Nullables
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class NullableDecimalField : NullableField<decimal>
     {
         public NullableDecimalField() : this(string.Empty) { }

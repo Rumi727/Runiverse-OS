@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Nullables
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class NullableToggleField : NullableField<bool>
     {
         public NullableToggleField() : this(string.Empty) { }

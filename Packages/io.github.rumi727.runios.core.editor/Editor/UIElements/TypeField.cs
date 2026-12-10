@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class TypeField : BaseField<SerializableType>
     {
         public new const string ussClassName = "runios-type-field";

@@ -23,7 +23,7 @@ namespace RuniOS.UIElements
     /// <see cref="Slider"/>와 달리 슬라이더 방향의 드래거 여백이 두 방향 모두에서 유지되고, 채우기는 트래커의 콘텐츠 영역 안에 배치되므로 트래커의 안쪽 여백으로 드래거와 맞출 수 있습니다.
     /// </para>
     /// </remarks>
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class UnclampedSlider : BaseField<float>, IValueField<float>
     {
         /// <summary>

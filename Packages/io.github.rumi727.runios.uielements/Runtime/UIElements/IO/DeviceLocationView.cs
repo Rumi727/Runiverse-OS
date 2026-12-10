@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.IO
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class DeviceLocationView : VisualElement
     {
         public const string ussClassName = "runios-device-location-view";

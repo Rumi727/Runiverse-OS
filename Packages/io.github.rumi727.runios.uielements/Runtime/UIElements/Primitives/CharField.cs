@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Primitives
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class CharField : TextInputBaseFieldMarshal<char>
     {
         public new const string ussClassName = "runios-char-field";

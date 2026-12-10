@@ -26,7 +26,7 @@ namespace RuniOS.UIElements
     /// 세로일 때는 낮은 한계가 위쪽입니다.
     /// </para>
     /// </remarks>
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class UnclampedMinMaxSlider : BaseField<Vector2>
     {
         /// <summary>

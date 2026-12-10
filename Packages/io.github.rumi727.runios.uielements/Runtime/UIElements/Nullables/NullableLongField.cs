@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Nullables
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class NullableLongField : NullableField<long>
     {
         public NullableLongField() : this(string.Empty) { }

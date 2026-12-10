@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     [Icon("UIToolkit/Icons/VisualElement.png")]
     public sealed partial class FlexibleSpace : VisualElement
     {

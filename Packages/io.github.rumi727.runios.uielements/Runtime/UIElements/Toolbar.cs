@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     [Icon("UIToolkit/Icons/Toolbar.png")]
     public partial class Toolbar : VisualElement
     {

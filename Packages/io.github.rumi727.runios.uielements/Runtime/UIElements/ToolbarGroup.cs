@@ -8,7 +8,7 @@ namespace RuniOS.UIElements
     /// ToolbarGroup groups related controls within a Toolbar.<br/>
     /// It does not impose any particular child control type or interaction behavior.
     /// </summary>
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     [Icon("UIToolkit/Icons/Toolbar.png")]
     public partial class ToolbarGroup : VisualElement
     {

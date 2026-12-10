@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class VersionField : RuniBaseCompositeField<Version>
     {
         public new const string ussClassName = "runios-version-field";

@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Primitives
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class NativeIntegerField : TextValueField<IntPtr>
     {
         public new const string ussClassName = "runios-native-integer-field";

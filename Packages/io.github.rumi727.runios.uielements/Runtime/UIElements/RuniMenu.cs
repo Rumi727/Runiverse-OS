@@ -17,7 +17,7 @@ namespace RuniOS.UIElements
     /// 페이드 같은 전환은 <see cref="popupFloatingUssClassName"/>에 transition을 선언하고 <see cref="popupOpenUssClassName"/>에 목표 값을 두면 됩니다.
     /// 팝업은 전환이 끝난 뒤에 원래 자리로 돌아옵니다.
     /// </summary>
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class RuniMenu : VisualElement
     {
         public const string ussClassName = "runios-menu";

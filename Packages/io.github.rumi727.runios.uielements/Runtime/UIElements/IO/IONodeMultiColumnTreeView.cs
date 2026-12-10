@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.IO
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class IONodeMultiColumnTreeView : VisualElement, IIODragSource, IIODropTarget
     {
         public const string ussClassName = "runios-io-node-tree-view";

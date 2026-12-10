@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.IO
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class IOBrowserPlaceGroup : VisualElement
     {
         public const string ussClassName = "runios-io-browser-place-group";

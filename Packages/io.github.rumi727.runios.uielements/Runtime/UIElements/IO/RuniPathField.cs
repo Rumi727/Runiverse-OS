@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.IO
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class RuniPathField : TextInputBaseFieldMarshal<RuniPath>
     {
         public new const string ussClassName = "runios-file-path-field";

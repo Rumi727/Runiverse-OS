@@ -22,7 +22,7 @@ namespace RuniOS.UIElements.Grids
     /// 축, 아이템, 선택의 변경은 다음 프레임에 한꺼번에 반영됩니다.
     /// </para>
     /// </remarks>
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class GridView : VisualElement
     {
         /// <summary>

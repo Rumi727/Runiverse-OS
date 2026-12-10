@@ -2,7 +2,7 @@
 
 namespace RuniOS.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class LabelField : BaseField<string>
     {
         public new const string ussClassName = "runios-label-field";

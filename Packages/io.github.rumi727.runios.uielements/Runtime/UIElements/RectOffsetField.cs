@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class RectOffsetField : RuniBaseCompositeField<RectOffset>
     {
         public new const string ussClassName = "runios-rect-offset-field";

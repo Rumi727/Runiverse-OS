@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Resource
 {
-    [UxmlElement]
+    [UxmlElement(visibility = LibraryVisibility.Visible)]
     public partial class IdentifierField : RuniBaseCompositeField<Identifier>
     {
         public new const string ussClassName = "runios-identifier-field";
