@@ -426,8 +426,3 @@ dlls/*
 
 # Custom Ignore
 .idea
-
-# This directory contains a tracked .NET project inside the Unity repository.
-# Override the Unity root's generated-project rules for project files here.
-!*.csproj
-!*.sln
