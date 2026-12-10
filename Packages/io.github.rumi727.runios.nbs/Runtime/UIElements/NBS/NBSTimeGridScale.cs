@@ -10,9 +10,11 @@ namespace RuniOS.UIElements.NBS
     /// </summary>
     /// <remarks>
     /// The interval is the smallest of a fixed set of second values whose average pixel distance in the visible range reaches <see cref="minimumSpacing"/>.<br/>
+    /// When even the largest one is too close, it is doubled until it reaches it.<br/>
     /// It does not draw lines on layers by default.
     /// <br/><br/>
     /// 간격은 정해진 초 값 중, 보이는 구간의 평균 픽셀 거리가 <see cref="minimumSpacing"/> 이상인 가장 작은 값입니다.<br/>
+    /// 가장 큰 값으로도 좁으면 닿을 때까지 2배씩 늘립니다.<br/>
     /// 기본적으로 레이어에는 선을 그리지 않습니다.
     /// </remarks>
     public sealed class NBSTimeGridScale : GridScale
@@ -55,6 +57,8 @@ namespace RuniOS.UIElements.NBS
                 return;
 
             double pixelsPerSecond = ((range.end - startTick) * pixelsPerUnit) / (endTime - startTime);
+            if (!(pixelsPerSecond > 0))
+                return;
 
             double interval = intervals[^1];
             foreach (double candidate in intervals)
@@ -65,6 +69,10 @@ namespace RuniOS.UIElements.NBS
                     break;
                 }
             }
+
+            // Past the last fixed value, keep doubling so labels never crowd together however far it is zoomed out.
+            while (interval * pixelsPerSecond < minimumSpacing)
+                interval *= 2;
 
             double first = Math.Ceiling(startTime / interval);
             double last = Math.Floor(endTime / interval);
