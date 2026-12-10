@@ -56,10 +56,16 @@ namespace RuniOS.UIElements.Grids
         public const string rulersUssClassName = ussClassName + "__rulers";
 
         /// <summary>
-        /// The USS class name of <see cref="scrollView"/>.<br/>
-        /// <see cref="scrollView"/>의 USS 클래스 이름입니다.
+        /// The USS class name of <see cref="trackViewport"/>.<br/>
+        /// <see cref="trackViewport"/>의 USS 클래스 이름입니다.
         /// </summary>
-        public const string scrollViewUssClassName = ussClassName + "__scroll-view";
+        public const string trackViewportUssClassName = ussClassName + "__track-viewport";
+
+        /// <summary>
+        /// The USS class name of <see cref="trackContainer"/>.<br/>
+        /// <see cref="trackContainer"/>의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string trackContainerUssClassName = ussClassName + "__track-container";
 
         /// <summary>
         /// The USS class name of <see cref="overlay"/>.<br/>
@@ -121,11 +127,15 @@ namespace RuniOS.UIElements.Grids
             rulerContainer.AddToClassList(rulersUssClassName);
             top.Add(rulerContainer);
 
-            scrollView = new ScrollView(ScrollViewMode.Vertical) { name = "scroll-view", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            scrollView.AddToClassList(scrollViewUssClassName);
-            scrollView.verticalScroller.valueChanged += _ => ScheduleTrackLayersRefresh();
-            scrollView.contentContainer.RegisterCallback<GeometryChangedEvent>(OnContentGeometryChanged);
-            viewport.Add(scrollView);
+            trackViewport = new VisualElement { name = "track-viewport" };
+            trackViewport.AddToClassList(trackViewportUssClassName);
+            trackViewport.RegisterCallback<GeometryChangedEvent>(OnTrackGeometryChanged);
+            viewport.Add(trackViewport);
+
+            trackContainer = new VisualElement { name = "track-container" };
+            trackContainer.AddToClassList(trackContainerUssClassName);
+            trackContainer.RegisterCallback<GeometryChangedEvent>(OnTrackGeometryChanged);
+            trackViewport.Add(trackContainer);
 
             overlay = new SpanGridLayer { name = "overlay", pickingMode = PickingMode.Ignore, drawScaleLines = false };
             overlay.AddToClassList(overlayUssClassName);
@@ -190,10 +200,16 @@ namespace RuniOS.UIElements.Grids
         public VisualElement rulerContainer { get; }
 
         /// <summary>
-        /// Gets the vertical scroll view that holds the tracks.<br/>
-        /// 트랙을 담는 세로 스크롤 뷰를 가져옵니다.
+        /// Gets the element that clips the tracks to the area below the rulers.<br/>
+        /// 트랙을 눈금자 아래 영역으로 잘라 보여 주는 요소를 가져옵니다.
         /// </summary>
-        public ScrollView scrollView { get; }
+        public VisualElement trackViewport { get; }
+
+        /// <summary>
+        /// Gets the element that holds the tracks from top to bottom. It is moved up by <see cref="verticalOffset"/> times <see cref="verticalScale"/> pixels inside <see cref="trackViewport"/>.<br/>
+        /// 트랙을 위에서 아래로 담는 요소를 가져옵니다. <see cref="trackViewport"/> 안에서 <see cref="verticalOffset"/>에 <see cref="verticalScale"/>을 곱한 픽셀만큼 위로 옮겨집니다.
+        /// </summary>
+        public VisualElement trackContainer { get; }
 
         /// <summary>
         /// Gets the layer drawn over all tracks and rulers, for things such as a playhead or loop range. It does not receive pointer input.<br/>
@@ -241,7 +257,7 @@ namespace RuniOS.UIElements.Grids
         /// Gets the tracks, from top to bottom.<br/>
         /// 트랙을 위에서 아래 순서로 가져옵니다.
         /// </summary>
-        public IEnumerable<GridTrack> tracks => scrollView.contentContainer.Children().OfType<GridTrack>();
+        public IEnumerable<GridTrack> tracks => trackContainer.Children().OfType<GridTrack>();
 
         /// <summary>
         /// Gets the rulers, from top to bottom.<br/>
@@ -256,7 +272,7 @@ namespace RuniOS.UIElements.Grids
         public IEnumerable<GridLayer> layers => tracks.Select(static x => x.layer).Prepend(overlay);
 
         /// <inheritdoc/>
-        public override VisualElement contentContainer => scrollView.contentContainer;
+        public override VisualElement contentContainer => trackContainer;
 
         /// <summary>
         /// Gets or sets whether editing is blocked. Moving items, popups, deleting, and pasting are blocked; zooming, panning, selecting, and pointer events still work.<br/>
@@ -440,7 +456,6 @@ namespace RuniOS.UIElements.Grids
             if (all || overlay.refreshPending)
                 overlay.Refresh();
 
-            VisualElement trackContainer = scrollView.contentContainer;
             for (int i = 0; i < trackContainer.childCount; i++)
             {
                 if (trackContainer[i] is GridTrack track && (all || track.layer.refreshPending))
@@ -490,7 +505,6 @@ namespace RuniOS.UIElements.Grids
         // Vertical scrolling moves the tracks without changing their geometry, so the layers do not notice it by themselves.
         void ScheduleTrackLayersRefresh()
         {
-            VisualElement trackContainer = scrollView.contentContainer;
             for (int i = 0; i < trackContainer.childCount; i++)
             {
                 if (trackContainer[i] is GridTrack track)

@@ -24,8 +24,14 @@
     overflow: hidden;
 }
 
-.runios-grid-view__scroll-view {
+/* 트랙 컨테이너는 내용 높이를 그대로 가지며, GridView가 style.translate로 verticalOffset만큼 올립니다. */
+.runios-grid-view__track-viewport {
     flex-grow: 1;
+    overflow: hidden;
+}
+
+.runios-grid-view__track-container {
+    flex-shrink: 0;
 }
 
 .runios-grid-view__horizontal-range-slider {

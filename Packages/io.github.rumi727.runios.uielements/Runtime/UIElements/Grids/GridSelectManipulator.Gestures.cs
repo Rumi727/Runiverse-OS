@@ -97,7 +97,7 @@ namespace RuniOS.UIElements.Grids
             marqueeItems.Clear();
             marqueeItems.AddRange(marqueeBase);
             // This runs on every pointer move, so the tracks are walked by index instead of through GridView.tracks.
-            VisualElement content = view.scrollView.contentContainer;
+            VisualElement content = view.trackContainer;
             for (int i = 0; i < content.childCount; i++)
             {
                 if (content[i] is not GridTrack track)

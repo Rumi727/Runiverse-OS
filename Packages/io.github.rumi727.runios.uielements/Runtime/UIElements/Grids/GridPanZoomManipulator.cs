@@ -148,16 +148,16 @@ namespace RuniOS.UIElements.Grids
             {
                 // Shift can turn the wheel into a horizontal wheel on some platforms, so both directions count, as they do for panning.
                 float verticalZoomTicks = ticks + (delta.x / WheelEvent.scrollDeltaPerTick);
-                view.ZoomVertical(Math.Pow(zoomFactor, -verticalZoomTicks), view.scrollView.contentViewport.WorldToLocal(evt.mousePosition).y);
+                view.ZoomVertical(Math.Pow(zoomFactor, -verticalZoomTicks), view.trackViewport.WorldToLocal(evt.mousePosition).y);
             }
             else if (action == verticalAction)
-                view.scrollView.scrollOffset += new Vector2(0, ticks * scrollDistance);
+                view.PanVertical(-ticks * scrollDistance);
             else if (action == horizontalAction)
                 view.axis.Pan(-(ticks + (delta.x / WheelEvent.scrollDeltaPerTick)) * scrollDistance);
             else if (delta.x != 0)
                 view.axis.Pan(-(delta.x / WheelEvent.scrollDeltaPerTick) * scrollDistance);
             else if (zoomModifier != EventModifiers.None)
-                view.scrollView.scrollOffset += new Vector2(0, ticks * scrollDistance);
+                view.PanVertical(-ticks * scrollDistance);
             else
                 view.axis.Zoom(Math.Pow(zoomFactor, -ticks), view.GetAxisPixel(evt.mousePosition));
 
@@ -206,7 +206,7 @@ namespace RuniOS.UIElements.Grids
             lastPosition = position;
 
             view.axis.Pan(delta.x);
-            view.scrollView.scrollOffset -= new Vector2(0, delta.y);
+            view.PanVertical(delta.y);
             evt.StopPropagation();
         }
 

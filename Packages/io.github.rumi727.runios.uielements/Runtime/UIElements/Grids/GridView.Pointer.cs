@@ -70,12 +70,11 @@ namespace RuniOS.UIElements.Grids
             GridLayer? layer = null;
             GridItem? item = null;
             double verticalPosition = 0;
-            if (ruler == null && scrollView.contentViewport.worldBound.Contains(panelPosition))
+            if (ruler == null && trackViewport.worldBound.Contains(panelPosition))
             {
-                VisualElement content = scrollView.contentContainer;
-                for (int i = 0; i < content.childCount; i++)
+                for (int i = 0; i < trackContainer.childCount; i++)
                 {
-                    if (content[i] is not GridTrack candidate || !candidate.worldBound.Contains(panelPosition))
+                    if (trackContainer[i] is not GridTrack candidate || !candidate.worldBound.Contains(panelPosition))
                         continue;
 
                     track = candidate;
