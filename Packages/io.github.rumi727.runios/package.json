@@ -9,5 +9,5 @@
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
-  "unity": "6000.7"
+  "unity": "7000.0"
 }
