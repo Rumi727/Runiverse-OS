@@ -10,10 +10,11 @@ namespace RuniOS.UIElements.Grids
     /// </summary>
     /// <remarks>
     /// <list type="bullet">
-    /// <item><description>Wheel: zooms horizontally around the pointer. When <see cref="zoomModifier"/> is set, <see cref="zoomModifier"/> + wheel zooms and the wheel alone scrolls the tracks vertically.</description></item>
-    /// <item><description><see cref="verticalZoomModifier"/> + wheel: zooms the tracks vertically around the pointer with <see cref="GridView.ZoomVertical"/>. It is off by default.</description></item>
+    /// <item><description>Wheel: scrolls the tracks vertically. When <see cref="zoomModifier"/> is <see cref="EventModifiers.None"/>, the wheel alone zooms horizontally around the pointer instead.</description></item>
+    /// <item><description><see cref="zoomModifier"/> + wheel: zooms horizontally around the pointer.</description></item>
+    /// <item><description><see cref="verticalZoomModifier"/> + wheel: zooms the tracks vertically around the pointer with <see cref="GridView.ZoomVertical"/>.</description></item>
     /// <item><description><see cref="horizontalModifier"/> + wheel, or a horizontal wheel: pans horizontally.</description></item>
-    /// <item><description><see cref="verticalModifier"/> + wheel: scrolls the tracks vertically.</description></item>
+    /// <item><description><see cref="verticalModifier"/> + wheel: scrolls the tracks vertically. It is off by default, as the wheel alone already does it.</description></item>
     /// <item><description>Middle drag, or <see cref="dragModifier"/> + left drag: pans in both directions.</description></item>
     /// </list>
     /// <para>
@@ -22,10 +23,11 @@ namespace RuniOS.UIElements.Grids
     /// </para>
     /// <br/><br/>
     /// <list type="bullet">
-    /// <item><description>휠: 포인터를 기준으로 가로 확대·축소합니다. <see cref="zoomModifier"/>가 설정되어 있으면 <see cref="zoomModifier"/> + 휠이 확대·축소하고, 휠만 쓰면 트랙을 세로로 스크롤합니다.</description></item>
-    /// <item><description><see cref="verticalZoomModifier"/> + 휠: <see cref="GridView.ZoomVertical"/>로 포인터를 기준으로 트랙을 세로 확대·축소합니다. 기본값은 꺼져 있습니다.</description></item>
+    /// <item><description>휠: 트랙을 세로로 스크롤합니다. <see cref="zoomModifier"/>가 <see cref="EventModifiers.None"/>이면 대신 휠만으로 포인터를 기준으로 가로 확대·축소합니다.</description></item>
+    /// <item><description><see cref="zoomModifier"/> + 휠: 포인터를 기준으로 가로 확대·축소합니다.</description></item>
+    /// <item><description><see cref="verticalZoomModifier"/> + 휠: <see cref="GridView.ZoomVertical"/>로 포인터를 기준으로 트랙을 세로 확대·축소합니다.</description></item>
     /// <item><description><see cref="horizontalModifier"/> + 휠, 또는 가로 휠: 가로로 이동합니다.</description></item>
-    /// <item><description><see cref="verticalModifier"/> + 휠: 트랙을 세로로 스크롤합니다.</description></item>
+    /// <item><description><see cref="verticalModifier"/> + 휠: 트랙을 세로로 스크롤합니다. 휠만으로 이미 그렇게 하므로 기본값은 꺼져 있습니다.</description></item>
     /// <item><description>가운데 끌기, 또는 <see cref="dragModifier"/> + 왼쪽 끌기: 양방향으로 이동합니다.</description></item>
     /// </list>
     /// <para>
@@ -69,19 +71,19 @@ namespace RuniOS.UIElements.Grids
         /// Gets or sets the modifier key that makes the wheel scroll vertically.<br/>
         /// 휠로 세로 스크롤하게 하는 보조 키를 가져오거나 설정합니다.
         /// </summary>
-        public EventModifiers verticalModifier { get; set; } = EventModifiers.Control;
+        public EventModifiers verticalModifier { get; set; } = EventModifiers.None;
 
         /// <summary>
         /// Gets or sets the modifier key that makes the wheel zoom. With <see cref="EventModifiers.None"/>, the wheel alone zooms; otherwise the wheel alone scrolls the tracks vertically.<br/>
         /// 휠로 확대·축소하게 하는 보조 키를 가져오거나 설정합니다. <see cref="EventModifiers.None"/>이면 휠만으로 확대·축소하고, 그렇지 않으면 휠만 쓸 때 트랙을 세로로 스크롤합니다.
         /// </summary>
-        public EventModifiers zoomModifier { get; set; } = EventModifiers.None;
+        public EventModifiers zoomModifier { get; set; } = EventModifiers.Control;
 
         /// <summary>
-        /// Gets or sets the modifier keys that make the wheel zoom the tracks vertically. The default, <see cref="EventModifiers.None"/>, turns vertical zooming off.<br/>
-        /// 휠로 트랙을 세로 확대·축소하게 하는 보조 키를 가져오거나 설정합니다. 기본값인 <see cref="EventModifiers.None"/>이면 세로 확대·축소를 끕니다.
+        /// Gets or sets the modifier keys that make the wheel zoom the tracks vertically. <see cref="EventModifiers.None"/> turns vertical zooming off.<br/>
+        /// 휠로 트랙을 세로 확대·축소하게 하는 보조 키를 가져오거나 설정합니다. <see cref="EventModifiers.None"/>이면 세로 확대·축소를 끕니다.
         /// </summary>
-        public EventModifiers verticalZoomModifier { get; set; } = EventModifiers.None;
+        public EventModifiers verticalZoomModifier { get; set; } = EventModifiers.Control | EventModifiers.Shift;
 
         /// <summary>
         /// Gets or sets the modifier key that makes a left drag pan.<br/>

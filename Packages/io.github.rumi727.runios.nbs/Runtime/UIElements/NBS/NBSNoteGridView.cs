@@ -100,9 +100,6 @@ namespace RuniOS.UIElements.NBS
 
             grid = new GridView { name = "grid", readOnly = true, headerWidth = 120 };
             grid.AddToClassList(gridUssClassName);
-            grid.panZoom.zoomModifier = EventModifiers.Control;
-            grid.panZoom.verticalModifier = EventModifiers.None;
-            grid.panZoom.verticalZoomModifier = EventModifiers.Control | EventModifiers.Shift;
 
             // Layers can only get lower than cellSize, as the blocks can only get narrower, and stay at least one pixel high.
             grid.maximumVerticalScale = 1;
