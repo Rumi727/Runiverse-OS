@@ -1,0 +1,38 @@
+<Project Sdk="Unity.Sdk">
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <EnableUnityEngineReferences>false</EnableUnityEngineReferences>
+    <AssemblyName>RuniOS.PackageManagement</AssemblyName>
+    <RootNamespace>RuniOS.PackageManagement</RootNamespace>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    <NoWarn>$(NoWarn);UAL0010;UAL0013</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup>
+    <UnityPlatformInclude>Editor</UnityPlatformInclude>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="Unity/**;**/.*" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
+    <None Include="**/*.uxml" Exclude="Unity/**" />
+    <None Include="**/*.uss" Exclude="Unity/**" />
+    <None Include="**/*.shader" Exclude="Unity/**" />
+    <None Include="**/*.compute" Exclude="Unity/**" />
+    <None Include="**/*.cginc" Exclude="Unity/**" />
+    <None Include="**/*.hlsl" Exclude="Unity/**" />
+    <None Include="**/*.glslinc" Exclude="Unity/**" />
+    <None Include="**/*.template" Exclude="Unity/**" />
+    <None Include="**/*.raytrace" Exclude="Unity/**" />
+    <None Include="**/*.urtshader" Exclude="Unity/**" />
+    <None Include="**/*.asmdef" Exclude="Unity/**" />
+    <None Include="**/*.txt" Exclude="Unity/**" />
+    <None Include="**/*.xml" Exclude="Unity/**" />
+    <None Include="**/*.fnt" Exclude="Unity/**" />
+    <None Include="**/*.cd" Exclude="Unity/**" />
+    <None Include="**/*.rsp" Exclude="Unity/**" />
+    <None Include="**/*.asmref" Exclude="Unity/**" />
+  </ItemGroup>
+</Project>

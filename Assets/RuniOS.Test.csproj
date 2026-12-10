@@ -1,0 +1,50 @@
+<Project Sdk="Unity.Sdk">
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <EnableUnityEngineReferences>true</EnableUnityEngineReferences>
+    <AssemblyName>RuniOS.Test</AssemblyName>
+    <RootNamespace></RootNamespace>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**;**/.*" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
+    <None Include="**/*.uxml" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.uss" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.shader" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.compute" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.cginc" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.hlsl" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.glslinc" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.template" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.raytrace" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.urtshader" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.asmdef" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.txt" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.xml" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.fnt" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.cd" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.rsp" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+    <None Include="**/*.asmref" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <UpmProjectReference Include="RuniOS.csproj" />
+    <UpmProjectReference Include="Unity.TextMeshPro.gen.csproj" />
+    <UpmProjectReference Include="RuniOS.UIElements.csproj" />
+    <UpmProjectReference Include="UniTask.gen.csproj" />
+    <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
+    <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Interop.ComInterfaceGenerator.resources.dll" />
+    <Reference Include="Microsoft.Interop.SourceGeneration.resources.dll" />
+    <Reference Include="Unity.Collections.LowLevel.ILSupport.dll" />
+    <Reference Include="System.Text.RegularExpressions.Generator.resources.dll" />
+    <Reference Include="R3.dll" />
+    <Reference Include="Microsoft.Interop.LibraryImportGenerator.resources.dll" />
+    <Reference Include="System.Text.Json.SourceGeneration.resources.dll" />
+    <Reference Include="Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

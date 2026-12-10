@@ -1,0 +1,54 @@
+<Project Sdk="Unity.Sdk">
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <EnableUnityEngineReferences>true</EnableUnityEngineReferences>
+    <AssemblyName>RuniOS</AssemblyName>
+    <RootNamespace>RuniOS</RootNamespace>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    <NoWarn>$(NoWarn);UAL0010;UAL0013</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**;**/.*" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
+    <None Include="**/*.uxml" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.uss" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.shader" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.compute" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.cginc" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.hlsl" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.glslinc" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.template" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.raytrace" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.urtshader" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.asmdef" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.txt" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.xml" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.fnt" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.cd" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.rsp" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+    <None Include="**/*.asmref" Exclude="IO/StreamingAssets/Player/**;IO/StreamingAssets/Android/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <UpmProjectReference Include="RuniOS.Unsafe.csproj" />
+    <UpmProjectReference Include="UniTask.gen.csproj" />
+    <UpmProjectReference Include="UniTask.Linq.gen.csproj" />
+    <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
+    <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="RuniOS.APIBridge.UnityEngine.CoreModule.dll" />
+    <Reference Include="ExtendedNumerics.BigDecimal.dll" />
+    <Reference Include="Newtonsoft.Json.dll" />
+    <Reference Include="R3.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <UnityVersionDefine Include="com.unity.ide.rider">
+      <Expression></Expression>
+      <Define>ENABLE_IDE_RIDER</Define>
+    </UnityVersionDefine>
+  </ItemGroup>
+</Project>
