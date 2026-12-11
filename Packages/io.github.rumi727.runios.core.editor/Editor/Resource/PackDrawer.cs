@@ -1,8 +1,9 @@
 ﻿#nullable enable
 using Cysharp.Threading.Tasks;
 using RuniOS.IO;
+using RuniOS.Resource;
+using RuniOS.Spans;
 using System.Collections.Immutable;
-using System.Text.RegularExpressions;
 using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.Resource
@@ -11,8 +12,6 @@ namespace RuniOS.Editor.Resource
     {
         public ImmutableArray<IONode> targets { get; } = targets;
         public IONode? target { get; } = targets.Length == 1 ? targets[0] : null;
-
-        public bool isEnabled { get; internal set; } = false;
 
         public virtual string? targetTitle => null;
         public abstract string targetTypeName { get; }
@@ -143,10 +142,59 @@ namespace RuniOS.Editor.Resource
 
         protected static bool IsMatch(RuniPath path, string folderName, IPatternMatcher matcher)
         {
-            if (!Regex.IsMatch(path.value, $"^assets/.*/{folderName}/.*", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture))
-                return false;
+            int index = 0;
+            foreach (var span in path.value.AsSpan().SplitSpans('/'))
+            {
+                switch (index)
+                {
+                    case 0:
+                    {
+                        if (!span.SequenceEqual(ResourcePack.assetsFolderName))
+                            return false;
 
-            return matcher.IsMatch(path);
+                        break;
+                    }
+                    case 1:
+                        break;
+                    case 2:
+                    {
+                        if (!span.SequenceEqual(folderName))
+                            return false;
+
+                        break;
+                    }
+                    case 3:
+                        return matcher.IsMatch(path);
+                    default:
+                        return false;
+                }
+
+                index++;
+            }
+
+            return false;
+        }
+
+        protected static string GetNamespace(RuniPath path)
+        {
+            int index = 0;
+            foreach (var span in path.value.AsSpan().SplitSpans('/'))
+            {
+                switch (index)
+                {
+                    case 0 when !span.SequenceEqual(ResourcePack.assetsFolderName):
+                        throw new InvalidOperationException();
+                    case 1:
+                        return span.ToString();
+                    default:
+                    {
+                        index++;
+                        break;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException();
         }
 
         public void Repaint() => repaintAction?.Invoke();
