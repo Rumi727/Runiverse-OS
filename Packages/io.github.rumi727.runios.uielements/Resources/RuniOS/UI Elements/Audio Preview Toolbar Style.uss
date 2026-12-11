@@ -1,0 +1,11 @@
+.runios-audio-preview-toolbar {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.runios-audio-preview-toolbar__button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}

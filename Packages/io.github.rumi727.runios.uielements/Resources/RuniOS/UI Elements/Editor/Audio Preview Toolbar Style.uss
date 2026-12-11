@@ -1,0 +1,10 @@
+.runios-audio-preview-toolbar__icon {
+    width: 16px;
+    height: 16px;
+}
+
+.runios-audio-preview-toolbar__volume {
+    width: 75px;
+    margin-left: 4px;
+    margin-right: 4px;
+}

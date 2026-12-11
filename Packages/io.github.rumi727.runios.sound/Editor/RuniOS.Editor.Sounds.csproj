@@ -38,6 +38,7 @@
   <ItemGroup>
     <UpmProjectReference Include="RuniOS.csproj" />
     <UpmProjectReference Include="RuniOS.Sounds.csproj" />
+    <UpmProjectReference Include="RuniOS.UIElements.csproj" />
     <UpmProjectReference Include="RuniOS.Editor.csproj" />
     <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />

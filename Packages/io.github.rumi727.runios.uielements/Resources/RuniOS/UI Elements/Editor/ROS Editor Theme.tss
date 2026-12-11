@@ -19,6 +19,8 @@
 @import url("project://database/Packages/io.github.rumi727.runios.uielements/Resources/RuniOS/UI%20Elements/Editor/NBS%20Note%20Grid%20View%20Style.uss?fileID=7433441132597879392&guid=5453dc969aec4378a27405c0bc43f18c&type=3#NBS Note Grid View Style");
 @import url("project://database/Packages/io.github.rumi727.runios.uielements/Resources/RuniOS/UI%20Elements/Editor/Unclamped%20Min%20Max%20Slider%20Style.uss?fileID=7433441132597879392&guid=8e69a1b3ca7245ca8d421ea52c60b5cc&type=3#Unclamped Min Max Slider Style");
 @import url("project://database/Packages/io.github.rumi727.runios.uielements/Resources/RuniOS/UI%20Elements/Editor/Unclamped%20Slider%20Style.uss?fileID=7433441132597879392&guid=b6b8e01aec944820afe0e240b0faf6ed&type=3#Unclamped Slider Style");
+@import url("project://database/Packages/io.github.rumi727.runios.uielements/Resources/RuniOS/UI%20Elements/Editor/Audio%20Preview%20Toolbar%20Style.uss?fileID=7433441132597879392&guid=1daf5a5736056b209bfc16be78f540ad&type=3#Audio Preview Toolbar Style");
+
 
 
 
