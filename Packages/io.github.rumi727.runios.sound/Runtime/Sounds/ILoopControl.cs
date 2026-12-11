@@ -1,8 +1,7 @@
 namespace RuniOS.Sounds
 {
-    public interface ILoopControl : IAudioPlayer
+    public interface ILoopControl : ILoopable
     {
-        public bool loop { get; set; }
         public double loopStart { get; set; }
         public double loopEnd { get; set; }
     }
