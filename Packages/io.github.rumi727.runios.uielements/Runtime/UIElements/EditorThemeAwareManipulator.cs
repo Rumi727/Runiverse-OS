@@ -1,5 +1,4 @@
 #nullable enable
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements
@@ -15,11 +14,12 @@ namespace RuniOS.UIElements
         public event Action<EditorTheme>? onThemeChanged;
 
 #if UNITY_EDITOR
-        const string uiBuilderThemePropertyName = "__unity-ui-builder-linked-active-theme-stylesheet";
+        // Editor panels, including the UI Builder canvas sub-panel, put one of these common theme style sheets on an ancestor.
         const string editorDarkStyleSheetNamePrefix = "DefaultCommonDark";
+        const string editorLightStyleSheetNamePrefix = "DefaultCommonLight";
 
-        IVisualElementScheduledItem? updateItem;
-        object? lastBuilderTheme;
+        VisualElement? watchedRoot;
+        EditorTheme? lastTheme;
 #endif
 
         protected override void RegisterCallbacksOnTarget()
@@ -29,7 +29,7 @@ namespace RuniOS.UIElements
             target.RegisterCallback<DetachFromPanelEvent>(OnDetachedFromPanel);
 
             if (target.panel != null)
-                UpdateTheme(true);
+                Attach(target.panel);
 #endif
         }
 
@@ -44,58 +44,57 @@ namespace RuniOS.UIElements
         }
 
 #if UNITY_EDITOR
-        void OnAttachedToPanel(AttachToPanelEvent evt) => UpdateTheme(true);
+        void OnAttachedToPanel(AttachToPanelEvent evt) => Attach(evt.destinationPanel);
 
         void OnDetachedFromPanel(DetachFromPanelEvent evt) => Detach();
 
-        void Detach()
+        void Attach(IPanel panel)
         {
-            updateItem?.Pause();
-            lastBuilderTheme = null;
+            // A theme swap (such as the UI Builder canvas theme) restyles the panel root, whose :root variables send this event.
+            watchedRoot = panel.visualTree;
+            watchedRoot.RegisterCallback<CustomStyleResolvedEvent>(OnRootStyleResolved);
+
+            UpdateTheme();
         }
 
-        void UpdateTheme(bool initialize = false)
+        void Detach()
         {
-            object? theme = null;
-            bool hasBuilderThemeProperty = false;
+            watchedRoot?.UnregisterCallback<CustomStyleResolvedEvent>(OnRootStyleResolved);
+            watchedRoot = null;
+            lastTheme = null;
+        }
 
-            PropertyName propertyName = new(uiBuilderThemePropertyName);
-            for (VisualElement? element = target; element != null; element = element.parent)
-            {
-                var bridge =
-                    APIBridge.UnityEngine.UIElements.VisualElementBridge.__GetInstanceFrom(element);
+        void OnRootStyleResolved(CustomStyleResolvedEvent evt) => UpdateTheme();
 
-                if (!bridge.HasProperty(propertyName))
-                    continue;
-
-                theme = bridge.GetProperty(propertyName);
-                hasBuilderThemeProperty = true;
-                break;
-            }
-
-            if (!initialize && hasBuilderThemeProperty && theme == lastBuilderTheme)
-                return;
-
-            lastBuilderTheme = theme;
-
+        void UpdateTheme()
+        {
             EditorTheme editorTheme = EditorTheme.none;
             if (target.panel?.contextType == ContextType.Editor)
-            {
-                if (!hasBuilderThemeProperty)
-                    editorTheme = UnityEditor.EditorGUIUtility.isProSkin ? EditorTheme.dark : EditorTheme.light;
-                else if (theme is StyleSheet styleSheet && theme is not ThemeStyleSheet)
-                    editorTheme = styleSheet.name.StartsWith(editorDarkStyleSheetNamePrefix, StringComparison.Ordinal) ? EditorTheme.dark : EditorTheme.light;
-            }
+                editorTheme = FindStyleSheetTheme() ?? (UnityEditor.EditorGUIUtility.isProSkin ? EditorTheme.dark : EditorTheme.light);
 
+            if (lastTheme == editorTheme)
+                return;
+
+            lastTheme = editorTheme;
             OnThemeChanged(editorTheme);
+        }
 
-            if (hasBuilderThemeProperty)
+        EditorTheme? FindStyleSheetTheme()
+        {
+            for (VisualElement? element = target; element != null; element = element.hierarchy.parent)
             {
-                updateItem ??= target.schedule.Execute(() => UpdateTheme()).Every(100);
-                updateItem.Resume();
+                VisualElementStyleSheetSet styleSheets = element.styleSheets;
+                for (int i = 0; i < styleSheets.count; i++)
+                {
+                    string name = styleSheets[i].name;
+                    if (name.StartsWith(editorDarkStyleSheetNamePrefix, StringComparison.Ordinal))
+                        return EditorTheme.dark;
+                    if (name.StartsWith(editorLightStyleSheetNamePrefix, StringComparison.Ordinal))
+                        return EditorTheme.light;
+                }
             }
-            else
-                updateItem?.Pause();
+
+            return null;
         }
 #endif
 
