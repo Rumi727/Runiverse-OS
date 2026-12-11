@@ -1,14 +1,18 @@
 #nullable enable
 using Cysharp.Threading.Tasks;
 using RuniOS.Resource;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RuniOS.Editor
 {
-    sealed class ResourceReloadPostprocessor : AssetPostprocessor
+    sealed partial class ResourceReloadPostprocessor : AssetPostprocessor
     {
-        static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths, bool didDomainReload)
+        [OnCodeInitializing]
+        static void OnCodeInitializing() => EditorApplication.delayCall += () => ResourceManager.Reload().Forget();
+
+        static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
         {
-            if (didDomainReload || importedAssets
+            if (importedAssets
                     .Concat(deletedAssets)
                     .Concat(movedAssets)
                     .Any(x => x.Contains("StreamingAssets", StringComparison.OrdinalIgnoreCase)))
