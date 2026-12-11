@@ -1,5 +1,4 @@
 #nullable enable
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RuniOS.UIElements.Grids
@@ -122,7 +121,7 @@ namespace RuniOS.UIElements.Grids
 
         void SetVerticalOffset(double value)
         {
-            if (_verticalOffset == value)
+            if (_verticalOffset.Approximately(value))
                 return;
 
             _verticalOffset = value;
