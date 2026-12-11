@@ -2,6 +2,7 @@
 using Cysharp.Threading.Tasks;
 using RuniOS.IO;
 using Unity.Scripting.LifecycleManagement;
+using UnityEngine.Scripting;
 using UnityEngine.UIElements;
 
 namespace RuniOS.Resource.VectorImages
@@ -20,9 +21,11 @@ namespace RuniOS.Resource.VectorImages
         /// <inheritdoc/>
         public override IPatternMatcher assetMatcher { get; } = new ExtensionMatcher(".svg");
 
+        [Preserve]
         [OnCodeLoaded]
         static void OnCodeLoaded() => AssetRegistryManager.Register<VectorImageAssetRegistry>();
 
+        [Preserve]
         [OnCodeUnloading]
         static void OnCodeUnloading() => AssetRegistryManager.Unregister<VectorImageAssetRegistry>();
 

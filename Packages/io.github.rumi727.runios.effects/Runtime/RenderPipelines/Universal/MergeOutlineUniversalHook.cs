@@ -2,6 +2,7 @@
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.Scripting;
 
 namespace RuniOS.Effects
 {
@@ -13,9 +14,11 @@ namespace RuniOS.Effects
     {
         static readonly MergeOutlinePass pass = new();
 
+        [Preserve]
         [OnAssemblyLoaded]
         static void OnAssemblyLoaded() => RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
 
+        [Preserve]
         [OnAssemblyUnloading]
         static void OnAssemblyUnloading() => RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
 

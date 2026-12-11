@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using RuniOS.IO;
 using RuniOS.Resource.Textures;
 using Unity.Scripting.LifecycleManagement;
+using UnityEngine.Scripting;
 
 namespace RuniOS.Resource.Sprites
 {
@@ -24,9 +25,11 @@ namespace RuniOS.Resource.Sprites
         public override IPatternMatcher assetMatcher => IPatternMatcher.pictureMatcher;
         public override IPatternMatcher auxiliaryMatcher => IPatternMatcher.jsonMatcher;
 
+        [Preserve]
         [OnCodeLoaded]
         static void OnCodeLoaded() => AssetRegistryManager.Register<SpriteAssetRegistry>();
 
+        [Preserve]
         [OnCodeUnloading]
         static void OnCodeUnloading() => AssetRegistryManager.Unregister<SpriteAssetRegistry>();
 

@@ -55,9 +55,11 @@ namespace RuniOS.IO.Locations.Linux
         IUniTaskAsyncEnumerable<NetworkLocation> INetworkLocationService.EnumerateLocations() => EnumerateLocations().ToUniTaskAsyncEnumerable();
 
 #if UNITY_EDITOR_LINUX || !UNITY_EDITOR
+        [UnityEngine.Scripting.Preserve]
         [Unity.Scripting.LifecycleManagement.OnAssemblyLoaded]
         static void OnAssemblyLoaded() => ServiceRegistry.Register(instance);
 
+        [UnityEngine.Scripting.Preserve]
         [Unity.Scripting.LifecycleManagement.OnAssemblyUnloading]
         static void OnAssemblyUnloading() => ServiceRegistry.Unregister(instance);
 #endif

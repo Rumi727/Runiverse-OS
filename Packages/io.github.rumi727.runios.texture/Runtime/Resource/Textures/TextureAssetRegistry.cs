@@ -2,6 +2,7 @@
 using Cysharp.Threading.Tasks;
 using RuniOS.IO;
 using Unity.Scripting.LifecycleManagement;
+using UnityEngine.Scripting;
 
 namespace RuniOS.Resource.Textures
 {
@@ -20,9 +21,11 @@ namespace RuniOS.Resource.Textures
         public override IPatternMatcher assetMatcher => IPatternMatcher.pictureMatcher;
         public override IPatternMatcher auxiliaryMatcher => IPatternMatcher.jsonMatcher;
 
+        [Preserve]
         [OnCodeLoaded]
         static void OnCodeLoaded() => AssetRegistryManager.Register<TextureAssetRegistry>();
 
+        [Preserve]
         [OnCodeUnloading]
         static void OnCodeUnloading() => AssetRegistryManager.Unregister<TextureAssetRegistry>();
 

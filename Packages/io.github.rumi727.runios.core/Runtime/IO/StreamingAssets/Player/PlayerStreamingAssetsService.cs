@@ -3,6 +3,7 @@ using RuniOS.Resource;
 using RuniOS.Services;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace RuniOS.IO
 {
@@ -32,9 +33,11 @@ namespace RuniOS.IO
         /// <inheritdoc/>
         public IIOProvider provider => _provider ??= new PhysicalIOProvider((PhysicalPath)Application.streamingAssetsPath, SandboxPolicy.Unrestricted);
 
+        [Preserve]
         [OnAssemblyLoaded]
         static void OnAssemblyLoaded() => ServiceRegistry.Register(instance);
 
+        [Preserve]
         [OnAssemblyUnloading]
         static void OnAssemblyUnloading() => ServiceRegistry.Unregister(instance);
     }
