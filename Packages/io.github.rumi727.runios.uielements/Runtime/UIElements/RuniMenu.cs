@@ -86,7 +86,6 @@ namespace RuniOS.UIElements
 
         public VisualElement header { get; }
         public Image icon { get; }
-        public AssetScopeManipulator<VectorImage> iconManipulator { get; }
         public Label label { get; }
         public VisualElement arrow { get; }
 
@@ -147,21 +146,15 @@ namespace RuniOS.UIElements
             header.AddToClassList(headerUssClassName);
             hierarchy.Add(header);
 
-            icon = new Image { name = "icon" };
+            icon = new Image { name = "icon", pickingMode = PickingMode.Ignore };
             icon.AddToClassList(iconUssClassName);
-            iconManipulator = new AssetScopeManipulator<VectorImage>
-            {
-                applyAsset = x => icon.vectorImage = x,
-                clearAsset = () => icon.vectorImage = null
-            };
-            icon.AddManipulator(iconManipulator);
             header.Add(icon);
 
-            label = new Label(text) { name = "label" };
+            label = new Label(text) { name = "label", pickingMode = PickingMode.Ignore };
             label.AddToClassList(labelUssClassName);
             header.Add(label);
 
-            arrow = new VisualElement { name = "arrow" };
+            arrow = new VisualElement { name = "arrow", pickingMode = PickingMode.Ignore };
             arrow.AddToClassList(arrowUssClassName);
             header.Add(arrow);
 

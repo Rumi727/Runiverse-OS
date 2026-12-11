@@ -353,14 +353,14 @@ public sealed class RuniMenuTestWindow : EditorWindow
         };
         menu.Add(swap);
 
-        RuniMenu sub = new("Submenu with icon")
+        RuniMenu sub = new("Submenu with icon");
+        sub.icon.AddManipulator(new AssetScopeManipulator<VectorImage>
         {
-            iconManipulator =
-            {
-                assetRef = folderIcon.icon,
-                editorDarkAssetRef = folderIcon.editorDarkIcon
-            }
-        };
+            assetRef = folderIcon.icon,
+            editorDarkAssetRef = folderIcon.editorDarkIcon,
+            applyAsset = x => sub.icon.vectorImage = x,
+            clearAsset = () => sub.icon.vectorImage = null
+        });
         sub.Add(Item("Inside", new KeyShortcut(KeyCode.I, true), computerIcon));
         menu.Add(sub);
 
