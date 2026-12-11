@@ -18,7 +18,6 @@
       "name": "package.openupm.com",
       "url": "https://package.openupm.com",
       "scopes": [
-        "com.realitystop.linkmerge",
         "com.coffee.softmask-for-ugui",
         "com.cysharp.unitask",
         "com.greenbamboogames.builtinuiresbrowser"
