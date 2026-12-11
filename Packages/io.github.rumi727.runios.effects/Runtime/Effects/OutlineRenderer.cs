@@ -74,7 +74,9 @@ namespace RuniOS.Effects
             {
                 subscribed = true;
                 RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+#if !UNITY_7000_0_OR_NEWER
                 Camera.onPreCull += OnPreCull;
+#endif
             }
         }
 
@@ -88,7 +90,9 @@ namespace RuniOS.Effects
 
             subscribed = false;
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+#if !UNITY_7000_0_OR_NEWER
             Camera.onPreCull -= OnPreCull;
+#endif
         }
 
 #if UNITY_EDITOR
@@ -102,12 +106,14 @@ namespace RuniOS.Effects
 
         static void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera) => Draw(camera);
 
+#if !UNITY_7000_0_OR_NEWER
         static void OnPreCull(Camera camera)
         {
             // Built-in 파이프라인일 때만 (SRP에서는 beginCameraRendering 사용)
             if (GraphicsSettings.currentRenderPipeline == null)
                 Draw(camera);
         }
+#endif
 
         static int MaterialIndex(OutlineVisibility visibility) => visibility switch
         {
