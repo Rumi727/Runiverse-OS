@@ -156,6 +156,9 @@ namespace RuniOS.UIElements.NBS
             get;
             set
             {
+                if (field == value)
+                    return;
+
                 field = value;
                 Rebuild(value != null ? value.map : null);
             }
