@@ -9,6 +9,8 @@ namespace RuniOS.UIElements
         public ThemeStyleSheet baseStyle { get; } = baseStyle;
         public ThemeStyleSheet? editorStyle { get; } = editorStyle;
 
+        readonly StyleAssetScopeManipulator styleAssetScopeManipulator = new();
+
 #if UNITY_EDITOR
         bool editorStyleApplied;
 #endif
@@ -18,6 +20,7 @@ namespace RuniOS.UIElements
             // Rank below every user theme, including the panel theme, regardless of where it is attached.
             StyleSheetBridge.__GetInstanceFrom(baseStyle).priority = StyleSheetPriorityBridge.Builtin;
             target.styleSheets.Add(baseStyle);
+            target.AddManipulator(styleAssetScopeManipulator);
 
             base.RegisterCallbacksOnTarget();
         }
@@ -25,6 +28,8 @@ namespace RuniOS.UIElements
         protected override void UnregisterCallbacksFromTarget()
         {
             base.UnregisterCallbacksFromTarget();
+
+            target.RemoveManipulator(styleAssetScopeManipulator);
 
 #if UNITY_EDITOR
             if (editorStyle != null)
