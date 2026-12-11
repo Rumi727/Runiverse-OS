@@ -39,6 +39,13 @@
             <LogicalName>RuniOS.CodeAnalysis.Diagnostics.IdentifierDiagnostics.ko.resources</LogicalName>
             <DependentUpon>IdentifierDiagnostics.cs</DependentUpon>
         </EmbeddedResource>
+        <EmbeddedResource Update="Diagnostics/LinkerDiagnostics.resx">
+            <LogicalName>RuniOS.CodeAnalysis.Diagnostics.LinkerDiagnostics.resources</LogicalName>
+        </EmbeddedResource>
+        <EmbeddedResource Update="Diagnostics/LinkerDiagnostics.ko.resx">
+            <LogicalName>RuniOS.CodeAnalysis.Diagnostics.LinkerDiagnostics.ko.resources</LogicalName>
+            <DependentUpon>LinkerDiagnostics.cs</DependentUpon>
+        </EmbeddedResource>
     </ItemGroup>
 
     <ItemGroup>

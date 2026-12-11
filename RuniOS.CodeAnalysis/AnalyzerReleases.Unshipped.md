@@ -44,3 +44,4 @@
 | ROS0037 | RuniOS.Identifier   | Error    | invalidNamespace                                 |
 | ROS0038 | RuniOS.Identifier   | Error    | invalidPath                                      |
 | ROS0039 | RuniOS.Identifier   | Warning  | defaultNamespace                                 |
+| ROS0040 | RuniOS.Linker       | Warning  | lifecycleMethodRequiresPreserve                  |
