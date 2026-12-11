@@ -28,7 +28,7 @@ namespace RuniOS.Effects
             public int material;
         }
 
-        const int Stride = 16 * 4 * 2 + 16 * 2;
+        const int Stride = (16 * 4 * 2) + (16 * 2);
 
         static readonly List<SimpleMeshOutline> outlines = new();
         static readonly List<Item> items = new();
@@ -246,14 +246,14 @@ namespace RuniOS.Effects
                         shadowCastingMode = ShadowCastingMode.Off,
                         receiveShadows = false
                     };
-                    Graphics.RenderMeshPrimitives(renderParams, boxMesh, 0, end - start + 1);
+                    Graphics.RenderMeshPrimitives(renderParams, boxMesh, 0, (end - start) + 1);
 
                     if (needRing)
                     {
                         var ringBlock = NextBlock(ref blockIndex);
                         FillBlock(ringBlock, 1, start, sdf);
                         renderParams.matProps = ringBlock;
-                        Graphics.RenderMeshPrimitives(renderParams, ringMesh, 0, end - start + 1);
+                        Graphics.RenderMeshPrimitives(renderParams, ringMesh, 0, (end - start) + 1);
                     }
                 }
 
@@ -303,11 +303,11 @@ namespace RuniOS.Effects
             var indices = new int[RingSegments * 12];
             for (int i = 0; i < RingSegments; i++)
             {
-                float angle = i * pi * 2f / RingSegments;
+                float angle = (i * pi * 2f) / RingSegments;
                 vertices[i * 2] = new Vector3(angle.Cos(), angle.Sin(), 0);
-                vertices[i * 2 + 1] = new Vector3(angle.Cos(), angle.Sin(), 1);
+                vertices[(i * 2) + 1] = new Vector3(angle.Cos(), angle.Sin(), 1);
 
-                int a = i * 2, b = a + 1, c = (i + 1) % RingSegments * 2, d = c + 1;
+                int a = i * 2, b = a + 1, c = ((i + 1) % RingSegments) * 2, d = c + 1;
                 int k = i * 12;
                 indices[k + 0] = a; indices[k + 1] = c; indices[k + 2] = b;
                 indices[k + 3] = b; indices[k + 4] = c; indices[k + 5] = d;
@@ -325,7 +325,7 @@ namespace RuniOS.Effects
         static Bounds GetWorldBounds(SimpleMeshOutline outline, OutlineSdf sdf, Camera camera)
         {
             Matrix4x4 matrix = outline.transform.localToWorldMatrix;
-            Vector3 center = sdf.fineMin + sdf.fineSize * 0.5f;
+            Vector3 center = sdf.fineMin + (sdf.fineSize * 0.5f);
             Vector3 worldCenter = matrix.MultiplyPoint3x4(center);
 
             float scale = (matrix.GetColumn(0).magnitude + matrix.GetColumn(1).magnitude + matrix.GetColumn(2).magnitude) / 3f;
@@ -334,25 +334,25 @@ namespace RuniOS.Effects
             {
                 float worldPerPixel;
                 if (camera.orthographic)
-                    worldPerPixel = camera.orthographicSize * 2f / camera.pixelHeight;
+                    worldPerPixel = (camera.orthographicSize * 2f) / camera.pixelHeight;
                 else
                 {
                     float depth = Max(Vector3.Dot(worldCenter - camera.transform.position, camera.transform.forward), camera.nearClipPlane);
-                    worldPerPixel = depth * 2f * (camera.fieldOfView * 0.5f * deg2Rad).Tan() / camera.pixelHeight;
+                    worldPerPixel = (depth * 2f * (camera.fieldOfView * 0.5f * deg2Rad).Tan()) / camera.pixelHeight;
                 }
                 // 셰이더는 물체 중심 깊이 기준으로 환산하므로 여유를 둠
-                localPerPixel = worldPerPixel / scale * 2f;
+                localPerPixel = (worldPerPixel / scale) * 2f;
             }
 
-            float distance = Max(0f, outline.gap) * (outline.usePixelGap ? localPerPixel : 1f)
-                + Max(0f, outline.width) * (outline.usePixelWidth ? localPerPixel : 1f);
-            Vector3 extents = sdf.fineSize * 0.5f + Vector3.one * distance;
+            float distance = (Max(0f, outline.gap) * (outline.usePixelGap ? localPerPixel : 1f))
+                + (Max(0f, outline.width) * (outline.usePixelWidth ? localPerPixel : 1f));
+            Vector3 extents = (sdf.fineSize * 0.5f) + (Vector3.one * distance);
 
             // 회전/스케일된 박스의 월드 AABB
             Vector3 worldExtents = new Vector3(
-                matrix.m00.Abs() * extents.x + matrix.m01.Abs() * extents.y + matrix.m02.Abs() * extents.z,
-                matrix.m10.Abs() * extents.x + matrix.m11.Abs() * extents.y + matrix.m12.Abs() * extents.z,
-                matrix.m20.Abs() * extents.x + matrix.m21.Abs() * extents.y + matrix.m22.Abs() * extents.z);
+                (matrix.m00.Abs() * extents.x) + (matrix.m01.Abs() * extents.y) + (matrix.m02.Abs() * extents.z),
+                (matrix.m10.Abs() * extents.x) + (matrix.m11.Abs() * extents.y) + (matrix.m12.Abs() * extents.z),
+                (matrix.m20.Abs() * extents.x) + (matrix.m21.Abs() * extents.y) + (matrix.m22.Abs() * extents.z));
             return new Bounds(worldCenter, worldExtents * 2f);
         }
     }

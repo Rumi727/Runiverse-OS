@@ -20,16 +20,16 @@ namespace RuniOS.Effects
             public readonly float3 size => (float3)dims * voxel;
             public readonly int count => dims.x * dims.y * dims.z;
 
-            public readonly float3 Center(int x, int y, int z) => min + (new float3(x, y, z) + 0.5f) * voxel;
+            public readonly float3 Center(int x, int y, int z) => min + ((new float3(x, y, z) + 0.5f) * voxel);
 
             /// <param name="padding">바운드 바깥으로 덮을 여유 (메시의 가장 긴 변 대비 비율)</param>
             public static Layout Create(float3 boundsMin, float3 boundsMax, int resolution, float padding)
             {
                 float3 extent = boundsMax - boundsMin;
                 float longest = math.max(math.cmax(extent), 1e-4f);
-                float voxel = longest * (1 + padding * 2) / resolution;
-                int3 dims = math.max((int3)math.ceil(extent / voxel + resolution - longest / voxel), 2);
-                return new Layout { dims = dims, min = (boundsMin + boundsMax) * 0.5f - (float3)dims * (voxel * 0.5f), voxel = voxel };
+                float voxel = (longest * (1 + (padding * 2))) / resolution;
+                int3 dims = math.max((int3)math.ceil(((extent / voxel) + resolution) - (longest / voxel)), 2);
+                return new Layout { dims = dims, min = ((boundsMin + boundsMax) * 0.5f) - ((float3)dims * (voxel * 0.5f)), voxel = voxel };
             }
         }
 
@@ -63,11 +63,13 @@ namespace RuniOS.Effects
 
             public readonly void Dispose()
             {
+                // ReSharper disable PossiblyImpureMethodCallOnReadonlyVariable
                 best.Dispose();
                 closest.Dispose();
                 facing.Dispose();
                 seeded.Dispose();
                 data.Dispose();
+                // ReSharper restore PossiblyImpureMethodCallOnReadonlyVariable
             }
         }
 
@@ -126,7 +128,7 @@ namespace RuniOS.Effects
                 JobHandle fineHandle = ScheduleVolume(baking.fine, baking.vertices, baking.indices, false);
                 JobHandle coarseHandle = ScheduleVolume(baking.coarse, baking.vertices, baking.indices, true);
 
-                float3 center = baking.fine.layout.min + baking.fine.layout.size * 0.5f;
+                float3 center = baking.fine.layout.min + (baking.fine.layout.size * 0.5f);
                 JobHandle supportHandle = new SupportJob
                 {
                     points = baking.points,
@@ -232,7 +234,7 @@ namespace RuniOS.Effects
                     if (subMesh.topology == MeshTopology.Triangles)
                         indexCount += subMesh.indexCount;
                     else if (subMesh.topology == MeshTopology.Quads)
-                        indexCount += subMesh.indexCount / 4 * 6;
+                        indexCount += (subMesh.indexCount / 4) * 6;
                 }
 
                 indices = new NativeArray<int>(indexCount, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
@@ -253,8 +255,8 @@ namespace RuniOS.Effects
                         // 사각형 인덱스를 앞에 읽어 두고 뒤에서부터 삼각형으로 펼침 (쓰는 위치가 항상 읽는 위치 이상이라 안전)
                         for (int q = quadCount - 1; q >= 0; q--)
                         {
-                            int a = indices[offset + q * 4], b = indices[offset + q * 4 + 1], c = indices[offset + q * 4 + 2], d = indices[offset + q * 4 + 3];
-                            int k = offset + q * 6;
+                            int a = indices[offset + (q * 4)], b = indices[offset + (q * 4) + 1], c = indices[offset + (q * 4) + 2], d = indices[offset + (q * 4) + 3];
+                            int k = offset + (q * 6);
                             indices[k] = a; indices[k + 1] = b; indices[k + 2] = c;
                             indices[k + 3] = a; indices[k + 4] = c; indices[k + 5] = d;
                         }
@@ -347,8 +349,8 @@ namespace RuniOS.Effects
                     float3 a = vertices[indices[t]], b = vertices[indices[t + 1]], c = vertices[indices[t + 2]];
                     float3 tmin = math.min(a, math.min(b, c)) - band;
                     float3 tmax = math.max(a, math.max(b, c)) + band;
-                    int z0 = math.max(0, (int)math.floor((tmin.z - origin.z) / voxel - 0.5f));
-                    int z1 = math.min(layout.dims.z - 1, (int)math.ceil((tmax.z - origin.z) / voxel - 0.5f));
+                    int z0 = math.max(0, (int)math.floor(((tmin.z - origin.z) / voxel) - 0.5f));
+                    int z1 = math.min(layout.dims.z - 1, (int)math.ceil(((tmax.z - origin.z) / voxel) - 0.5f));
                     if (z < z0 || z > z1)
                         continue;
 
@@ -358,10 +360,10 @@ namespace RuniOS.Effects
                     if (hasNormal)
                         normal /= normalLength;
 
-                    int x0 = math.max(0, (int)math.floor((tmin.x - origin.x) / voxel - 0.5f));
-                    int y0 = math.max(0, (int)math.floor((tmin.y - origin.y) / voxel - 0.5f));
-                    int x1 = math.min(nx - 1, (int)math.ceil((tmax.x - origin.x) / voxel - 0.5f));
-                    int y1 = math.min(ny - 1, (int)math.ceil((tmax.y - origin.y) / voxel - 0.5f));
+                    int x0 = math.max(0, (int)math.floor(((tmin.x - origin.x) / voxel) - 0.5f));
+                    int y0 = math.max(0, (int)math.floor(((tmin.y - origin.y) / voxel) - 0.5f));
+                    int x1 = math.min(nx - 1, (int)math.ceil(((tmax.x - origin.x) / voxel) - 0.5f));
+                    int y1 = math.min(ny - 1, (int)math.ceil(((tmax.y - origin.y) / voxel) - 0.5f));
 
                     for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++)
@@ -374,7 +376,7 @@ namespace RuniOS.Effects
                         float3 cp = ClosestPointOnTriangle(p, a, b, c);
                         float3 offset = p - cp;
                         float d2 = math.lengthsq(offset);
-                        int i = (z * ny + y) * nx + x;
+                        int i = (((z * ny) + y) * nx) + x;
 
                         // 거리가 같으면 (모서리/꼭짓점 공유) 점을 가장 정면으로 보는 면의 노멀로 부호를 정함
                         float dist = math.sqrt(d2);
@@ -420,7 +422,7 @@ namespace RuniOS.Effects
             void Propagate(int x, int y, int z, int direction)
             {
                 int nx = layout.dims.x, ny = layout.dims.y, nz = layout.dims.z;
-                int i = (z * ny + y) * nx + x;
+                int i = (((z * ny) + y) * nx) + x;
                 if (seeded[i] != 0)
                     return;
 
@@ -430,7 +432,7 @@ namespace RuniOS.Effects
                 for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++)
                 {
-                    int order = dz * 9 + dy * 3 + dx;
+                    int order = (dz * 9) + (dy * 3) + dx;
                     if (order == 0 || math.sign(order) != direction)
                         continue;
 
@@ -438,7 +440,7 @@ namespace RuniOS.Effects
                     if (sx < 0 || sy < 0 || sz < 0 || sx >= nx || sy >= ny || sz >= nz)
                         continue;
 
-                    int j = (sz * ny + sy) * nx + sx;
+                    int j = (((sz * ny) + sy) * nx) + sx;
                     if (float.IsPositiveInfinity(best[j]))
                         continue;
 
@@ -472,11 +474,11 @@ namespace RuniOS.Effects
                 {
                     // 넓은 볼륨은 정밀 볼륨 바깥에서만 쓰므로 부호 없이 최근접점 벡터 + 거리
                     int nx = layout.dims.x, ny = layout.dims.y;
-                    float3 offset = empty ? float3.zero : closest[i] - layout.Center(i % nx, i / nx % ny, i / (nx * ny));
+                    float3 offset = empty ? float3.zero : closest[i] - layout.Center(i % nx, (i / nx) % ny, i / (nx * ny));
                     data[i * 4] = Half(offset.x);
-                    data[i * 4 + 1] = Half(offset.y);
-                    data[i * 4 + 2] = Half(offset.z);
-                    data[i * 4 + 3] = Half(d);
+                    data[(i * 4) + 1] = Half(offset.y);
+                    data[(i * 4) + 2] = Half(offset.z);
+                    data[(i * 4) + 3] = Half(d);
                 }
                 else
                 {
@@ -502,6 +504,7 @@ namespace RuniOS.Effects
 
             public void Execute(int index)
             {
+                // ReSharper disable once PossibleLossOfFraction
                 float2 uv = (new float2(index % SupportResolution, index / SupportResolution) + 0.5f) / SupportResolution;
                 float3 u = OctDecode(uv);
 
@@ -643,7 +646,7 @@ namespace RuniOS.Effects
 
         static float3 OctDecode(float2 uv)
         {
-            float2 f = uv * 2f - 1f;
+            float2 f = (uv * 2f) - 1f;
             float3 n = new float3(f.x, f.y, 1f - math.abs(f.x) - math.abs(f.y));
             float t = math.saturate(-n.z);
             n.x += n.x >= 0 ? -t : t;
@@ -661,22 +664,22 @@ namespace RuniOS.Effects
             float d3 = math.dot(ab, bp), d4 = math.dot(ac, bp);
             if (d3 >= 0f && d4 <= d3) return b;
 
-            float vc = d1 * d4 - d3 * d2;
-            if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
+            float vc = (d1 * d4) - (d3 * d2);
+            if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + (ab * (d1 / (d1 - d3)));
 
             float3 cp = p - c;
             float d5 = math.dot(ab, cp), d6 = math.dot(ac, cp);
             if (d6 >= 0f && d5 <= d6) return c;
 
-            float vb = d5 * d2 - d1 * d6;
-            if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
+            float vb = (d5 * d2) - (d1 * d6);
+            if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + (ac * (d2 / (d2 - d6)));
 
-            float va = d3 * d6 - d5 * d4;
+            float va = (d3 * d6) - (d5 * d4);
             if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f)
-                return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+                return b + ((c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))));
 
             float denominator = 1f / (va + vb + vc);
-            return a + ab * (vb * denominator) + ac * (vc * denominator);
+            return a + (ab * (vb * denominator)) + (ac * (vc * denominator));
         }
     }
 }

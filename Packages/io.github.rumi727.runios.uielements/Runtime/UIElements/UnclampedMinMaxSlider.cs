@@ -395,7 +395,7 @@ namespace RuniOS.UIElements
             float inputLength = isVertical ? input.layout.height : input.layout.width;
 
             start = (isVertical ? minStyle.height : minStyle.width) + minThumbMargin;
-            float end = inputLength - startOffset - endOffset - (isVertical ? maxStyle.height : maxStyle.width) + minThumbMargin;
+            float end = (inputLength - startOffset - endOffset - (isVertical ? maxStyle.height : maxStyle.width)) + minThumbMargin;
             float full = end - start;
 
             // The minimum length is dropped while the track is not longer than it. The length is NaN before the first layout, which also drops it.
@@ -464,7 +464,7 @@ namespace RuniOS.UIElements
             if (highEnd)
                 position -= extra;
 
-            return length > 0 ? _lowLimit + ((position - start) / length * (_highLimit - _lowLimit)) : _lowLimit;
+            return length > 0 ? _lowLimit + (((position - start) / length) * (_highLimit - _lowLimit)) : _lowLimit;
         }
 
         void SetActive(int target)
@@ -519,7 +519,7 @@ namespace RuniOS.UIElements
                 return;
 
             GetTrack(out _, out float length, out _);
-            float delta = length > 0 ? (GetPosition(evt.position) - dragStartPosition) / length * (_highLimit - _lowLimit) : 0;
+            float delta = length > 0 ? ((GetPosition(evt.position) - dragStartPosition) / length) * (_highLimit - _lowLimit) : 0;
 
             Vector2 start = dragStartValue;
             switch (dragTarget)
