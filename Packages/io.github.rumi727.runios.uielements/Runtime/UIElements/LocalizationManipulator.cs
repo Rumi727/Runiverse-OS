@@ -22,6 +22,9 @@ namespace RuniOS.UIElements
 
             target.RegisterCallback<AttachToPanelEvent>(OnAttach);
             target.RegisterCallback<DetachFromPanelEvent>(OnDetach);
+
+            //if (target != null)
+                //LocalizationUtility.languageChanged -= OnLanguageChanged;
         }
 
         protected override void UnregisterCallbacksFromTarget()

@@ -18,6 +18,12 @@ namespace RuniOS.UIElements
         {
             target.RegisterCallback<AttachToPanelEvent>(OnAttach);
             target.RegisterCallback<DetachFromPanelEvent>(OnDetach);
+
+            if (target.panel != null)
+            {
+                ResourceManager.AttachReloadable(this);
+                Reload().Forget();
+            }
         }
 
         protected override void UnregisterCallbacksFromTarget()
@@ -25,7 +31,8 @@ namespace RuniOS.UIElements
             target.UnregisterCallback<AttachToPanelEvent>(OnAttach);
             target.UnregisterCallback<DetachFromPanelEvent>(OnDetach);
 
-            ResourceManager.DetachReloadable(this);
+            if (target.panel != null)
+                ResourceManager.DetachReloadable(this);
         }
 
         protected virtual void OnAttach(AttachToPanelEvent evt)

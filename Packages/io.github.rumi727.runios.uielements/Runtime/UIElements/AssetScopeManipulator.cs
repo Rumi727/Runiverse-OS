@@ -30,7 +30,8 @@ namespace RuniOS.UIElements
                     return;
 
                 field = value;
-                Reload().Forget();
+                if (target?.panel != null)
+                    Reload().Forget();
             }
         }
 
@@ -46,7 +47,8 @@ namespace RuniOS.UIElements
                     return;
 
                 field = value;
-                Reload().Forget();
+                if (target?.panel != null)
+                    Reload().Forget();
             }
         }
 
@@ -62,7 +64,8 @@ namespace RuniOS.UIElements
                     return;
 
                 field = value;
-                Reload().Forget();
+                if (target?.panel != null)
+                    Reload().Forget();
             }
         }
 
