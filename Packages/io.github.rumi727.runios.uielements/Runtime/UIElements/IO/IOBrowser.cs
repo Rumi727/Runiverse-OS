@@ -168,14 +168,6 @@ namespace RuniOS.UIElements.IO
                     back.AddToClassList(headerButtonUssClassName);
                     back.AddToClassList(navigationButtonUssClassName);
                     back.AddToClassList(backUssClassName);
-                    back.AddManipulator(new AssetScopeManipulator<Texture2D>
-                    {
-                        assetRef = "runios:ui/io_browser/back",
-                        editorAssetRef = "runios-editor:ui/io_browser/back",
-                        editorDarkAssetRef = "runios-editor:ui_dark/io_browser/back",
-                        applyAsset = x => back.iconImage = x,
-                        clearAsset = () => back.iconImage = default
-                    });
                     navigationGroup.Add(back);
 
                     forward = new Button(Forward) { name = "forward" };
@@ -183,28 +175,12 @@ namespace RuniOS.UIElements.IO
                     forward.AddToClassList(headerButtonUssClassName);
                     forward.AddToClassList(navigationButtonUssClassName);
                     forward.AddToClassList(forwardUssClassName);
-                    forward.AddManipulator(new AssetScopeManipulator<Texture2D>
-                    {
-                        assetRef = "runios:ui/io_browser/forward",
-                        editorAssetRef = "runios-editor:ui/io_browser/forward",
-                        editorDarkAssetRef = "runios-editor:ui_dark/io_browser/forward",
-                        applyAsset = x => forward.iconImage = x,
-                        clearAsset = () => forward.iconImage = default
-                    });
                     navigationGroup.Add(forward);
 
                     up = new Button(Up) { name = "up" };
                     up.AddToClassList(headerButtonUssClassName);
                     up.AddToClassList(navigationButtonUssClassName);
                     up.AddToClassList(upUssClassName);
-                    up.AddManipulator(new AssetScopeManipulator<Texture2D>
-                    {
-                        assetRef = "runios:ui/io_browser/up",
-                        editorAssetRef = "runios-editor:ui/io_browser/up",
-                        editorDarkAssetRef = "runios-editor:ui_dark/io_browser/up",
-                        applyAsset = x => up.iconImage = x,
-                        clearAsset = () => up.iconImage = default
-                    });
                     navigationGroup.Add(up);
                 }
                 header.Add(navigationGroup);
@@ -252,14 +228,6 @@ namespace RuniOS.UIElements.IO
                 folderMenu = new Button(FolderMenuDropDown) { name = "folder-menu" };
                 folderMenu.AddToClassList(headerButtonUssClassName);
                 folderMenu.AddToClassList(folderMenuButtonUssClassName);
-                folderMenu.AddManipulator(new AssetScopeManipulator<Texture2D>
-                {
-                    assetRef = "runios:ui/io_browser/menu",
-                    editorAssetRef = "runios-editor:ui/io_browser/menu",
-                    editorDarkAssetRef = "runios-editor:ui_dark/io_browser/menu",
-                    applyAsset = x => folderMenu.iconImage = x,
-                    clearAsset = () => folderMenu.iconImage = default
-                });
                 header.Add(folderMenu);
             }
             hierarchy.Add(header);

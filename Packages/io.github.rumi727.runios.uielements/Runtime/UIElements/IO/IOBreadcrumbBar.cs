@@ -81,14 +81,6 @@ namespace RuniOS.UIElements.IO
 
             editButton = new Button(() => editRequested?.Invoke()) { name = "edit-button" };
             editButton.AddToClassList(editButtonUssClassName);
-            editButton.AddManipulator(new AssetScopeManipulator<Texture2D>
-            {
-                assetRef = "runios:ui/io_browser/edit",
-                editorAssetRef = "runios-editor:ui/io_browser/edit",
-                editorDarkAssetRef = "runios-editor:ui_dark/io_browser/edit",
-                applyAsset = x => editButton.iconImage = x,
-                clearAsset = () => editButton.iconImage = default
-            });
             Add(editButton);
 
             Add(folderMenu);

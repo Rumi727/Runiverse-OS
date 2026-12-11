@@ -56,6 +56,8 @@
     border-top-width: 0;
     border-bottom-width: 0;
     background-color: rgba(0, 0, 0, 0);
+    --ros-editor-icon-image: "runios-editor:ui/io_browser/edit";
+    --ros-editor-dark-icon-image: "runios-editor:ui_dark/io_browser/edit";
 }
 
 .runios-io-breadcrumb-bar__edit-button:hover {

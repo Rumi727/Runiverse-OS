@@ -14,6 +14,26 @@
     height: 16px;
 }
 
+.runios-io-browser__back-button {
+    --ros-editor-icon-image: "runios-editor:ui/io_browser/back";
+    --ros-editor-dark-icon-image: "runios-editor:ui_dark/io_browser/back";
+}
+
+.runios-io-browser__forward-button {
+    --ros-editor-icon-image: "runios-editor:ui/io_browser/forward";
+    --ros-editor-dark-icon-image: "runios-editor:ui_dark/io_browser/forward";
+}
+
+.runios-io-browser__up-button {
+    --ros-editor-icon-image: "runios-editor:ui/io_browser/up";
+    --ros-editor-dark-icon-image: "runios-editor:ui_dark/io_browser/up";
+}
+
+.runios-io-browser__folder-menu {
+    --ros-editor-icon-image: "runios-editor:ui/io_browser/menu";
+    --ros-editor-dark-icon-image: "runios-editor:ui_dark/io_browser/menu";
+}
+
 .runios-io-browser__path-prefix-label {
     padding-left: 0;
     padding-right: 0;
