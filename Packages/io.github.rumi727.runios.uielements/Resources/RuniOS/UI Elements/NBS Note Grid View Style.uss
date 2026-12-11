@@ -113,18 +113,6 @@
     white-space: nowrap;
 }
 
-.runios-nbs-preview-toolbar {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.runios-nbs-preview-toolbar__button {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
 .runios-nbs-note-info__row {
     flex-direction: row;
 }

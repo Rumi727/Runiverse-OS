@@ -164,17 +164,6 @@
     text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
 }
 
-.runios-nbs-preview-toolbar__icon {
-    width: 16px;
-    height: 16px;
-}
-
-.runios-nbs-preview-toolbar__volume {
-    width: 75px;
-    margin-left: 4px;
-    margin-right: 4px;
-}
-
 .runios-nbs-note-info {
     padding: 4px 8px;
 }

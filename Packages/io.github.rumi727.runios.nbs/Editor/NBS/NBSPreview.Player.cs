@@ -70,7 +70,7 @@ namespace RuniOS.Editor.NBS
         /// Playing before the instruments are loaded loads them first, and playback starts once they are loaded.<br/>
         /// 악기가 로드되기 전에 재생하면 먼저 로드하고, 로드되면 재생을 시작합니다.
         /// </remarks>
-        public sealed class Player : IPlayControl, IStoppable, ISeekable
+        public sealed class Player : IPlayControl, IStoppable, ISeekable, ILoopable
         {
             internal Player(NBSPreview preview, NoteBlockClip clip)
             {

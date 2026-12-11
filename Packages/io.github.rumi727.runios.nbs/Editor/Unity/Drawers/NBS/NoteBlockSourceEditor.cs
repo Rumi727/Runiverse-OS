@@ -2,6 +2,7 @@
 using Cysharp.Threading.Tasks;
 using RuniOS.Editor.IMGUI;
 using RuniOS.Editor.IMGUI.NBS;
+using RuniOS.Editor.UIElements.NBS;
 using RuniOS.Editor.Unity.Drawers.Sounds;
 using RuniOS.NBS;
 using RuniOS.Sounds;
@@ -218,17 +219,12 @@ namespace RuniOS.Editor.Unity.Drawers.NBS
         /// </remarks>
         public override VisualElement CreatePreview(VisualElement inspectorPreviewWindow)
         {
-            NoteBlockSource? source = target;
-            NBSNoteGridView grid = new() { clip = source != null ? source.loadedClip : null, player = source };
+            NBSNoteGridView grid = new() { clip = target.loadedClip, player = target };
             inspectorPreviewWindow.Add(grid);
+            inspectorPreviewWindow.Q("toolbar")?.Add(new NBSPreviewToolbar { player = target });
 
             // The clip is loaded asynchronously and may be replaced, so the view follows it by polling.
-            grid.schedule.Execute(() =>
-            {
-                NoteBlockClip? loadedClip = source != null ? source.loadedClip : null;
-                if (grid.clip != loadedClip)
-                    grid.clip = loadedClip;
-            }).Every(100);
+            grid.schedule.Execute(() => grid.clip = target.loadedClip).Every(100);
 
             return grid;
         }

@@ -6,7 +6,6 @@ using RuniOS.Editor.Resource.Sounds;
 using RuniOS.Editor.UIElements.NBS;
 using RuniOS.IO;
 using RuniOS.NBS;
-using RuniOS.Resource;
 using RuniOS.UIElements.NBS;
 using System.Collections.Immutable;
 using System.Linq;
@@ -30,10 +29,10 @@ namespace RuniOS.Editor.Resource.NBS
         readonly Dictionary<IONode, NoteBlockClip> clips = [];
 
         // Created with the drawer, because the inspector can ask for the toolbar before OnEnable runs. Prototypes without a target have none.
-        readonly NBSPreview? preview = targets.Length == 1 ? new NBSPreview(GetNamespace(targets[0])) : null;
+        readonly NBSPreview? preview = targets.Length == 1 ? new NBSPreview(GetNamespace(targets[0].path)) : null;
 
-        NBSNoteGridView? grid;
-        NBSPreviewToolbar? toolbar;
+        public NBSNoteGridView grid => field ??= new NBSNoteGridView();
+        public NBSPreviewToolbar toolbar => field ??= new NBSPreviewToolbar();
 
         // Loading continues after the drawer is disabled, and the clips loaded then are destroyed instead of kept.
         bool isDisabled;
@@ -72,7 +71,10 @@ namespace RuniOS.Editor.Resource.NBS
 
             if (targetClip != null)
             {
-                ShowClip(targetClip);
+                grid.clip = targetClip;
+                grid.player = preview?.GetOrCreatePlayer(targetClip);
+
+                toolbar.player = preview?.GetOrCreatePlayer(targetClip);
 
                 if (NBSPreview.autoPlay)
                     preview!.GetOrCreatePlayer(targetClip).Play();
@@ -106,49 +108,9 @@ namespace RuniOS.Editor.Resource.NBS
         protected override bool HasPreviewGUI() => true;
 
         /// <inheritdoc/>
-        protected override VisualElement? CreatePreview(IONode node)
-        {
-            grid = new NBSNoteGridView();
-            if (targetClip != null)
-                ShowClip(targetClip);
-
-            return grid;
-        }
+        protected override VisualElement CreatePreview(IONode node) => grid;
 
         /// <inheritdoc/>
-        protected override VisualElement? CreatePreviewSettings(IONode node)
-        {
-            if (preview == null)
-                return null;
-
-            toolbar = new NBSPreviewToolbar(preview) { clip = targetClip };
-            return toolbar;
-        }
-
-        /// <inheritdoc/>
-        protected override void OnPreviewGUI(Rect r, IONode node, GUIStyle background)
-        {
-            // Several targets are drawn as a grid of cells, each showing the song name.
-            string name = clips.TryGetValue(node, out NoteBlockClip? clip) && clip.header.name.Length > 0 ? clip.header.name : node.name;
-            EditorGUI.DropShadowLabel(r, name);
-        }
-
-        void ShowClip(NoteBlockClip clip)
-        {
-            if (grid != null)
-            {
-                grid.clip = clip;
-                grid.player = preview?.GetOrCreatePlayer(clip);
-            }
-
-            toolbar?.clip = clip;
-        }
-
-        // A resource path is assets/<namespace>/..., and the custom instruments of a song are in its namespace.
-        static string GetNamespace(IONode node)
-        {
-            string[] parts = node.path.value.Split('/');
-            return parts.Length > 2 && parts[0] == ResourcePack.assetsFolderName ? parts[1] : Identifier.defaultNamespace;
-        }
+        protected override VisualElement CreatePreviewSettings(IONode node) => toolbar;
     }
 }

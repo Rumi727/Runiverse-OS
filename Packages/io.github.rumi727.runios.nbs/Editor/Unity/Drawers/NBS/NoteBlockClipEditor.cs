@@ -6,6 +6,7 @@ using RuniOS.Editor.Unity.Inspectors;
 using RuniOS.NBS;
 using RuniOS.Resource;
 using RuniOS.UIElements.NBS;
+using System.Diagnostics.CodeAnalysis;
 using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.Unity.Drawers.NBS
@@ -21,19 +22,18 @@ namespace RuniOS.Editor.Unity.Drawers.NBS
     [CustomEditor(typeof(NoteBlockClip))]
     public sealed class NoteBlockClipEditor : CustomInspectorBase<NoteBlockClip>
     {
-        NBSPreview preview = null!;
-
-        protected override void OnEnable()
+        [AllowNull]
+        public NBSPreview preview
         {
-            base.OnEnable();
-
-            preview = new NBSPreview(Identifier.defaultNamespace);
-
-            if (NBSPreview.autoPlay && target != null)
-                preview.GetOrCreatePlayer(target).Play();
+            get => field ??= new NBSPreview(Identifier.defaultNamespace);
+            private set;
         }
 
-        protected override void OnDisable() => preview.Dispose();
+        protected override void OnDisable()
+        {
+            preview.Dispose();
+            preview = null;
+        }
 
         /// <inheritdoc/>
         public override void OnInspectorGUI()
@@ -52,10 +52,12 @@ namespace RuniOS.Editor.Unity.Drawers.NBS
         /// </remarks>
         public override VisualElement CreatePreview(VisualElement inspectorPreviewWindow)
         {
-            NBSNoteGridView grid = new() { clip = target, player = target != null ? preview.GetOrCreatePlayer(target) : null };
-            inspectorPreviewWindow.Add(grid);
+            NBSPreview.Player player = preview.GetOrCreatePlayer(target);
+            NBSNoteGridView grid = new() { clip = target, player = player };
 
-            inspectorPreviewWindow.Q("toolbar")?.Add(new NBSPreviewToolbar(preview) { clip = target });
+            inspectorPreviewWindow.Add(grid);
+            inspectorPreviewWindow.Q("toolbar")?.Add(new NBSPreviewToolbar { player = player });
+
             return grid;
         }
     }
