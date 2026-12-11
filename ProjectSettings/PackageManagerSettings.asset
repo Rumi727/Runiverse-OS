@@ -1,4 +1,3 @@
-%UNITY 7.0
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &1
@@ -37,7 +36,6 @@ MonoBehaviour:
     m_Name: package.openupm.com
     m_Url: https://package.openupm.com
     m_Scopes:
-    - com.realitystop.linkmerge
     - com.coffee.softmask-for-ugui
     - com.cysharp.unitask
     - com.greenbamboogames.builtinuiresbrowser
@@ -54,7 +52,7 @@ MonoBehaviour:
     m_Modified: 0
     m_ErrorMessage: 
     m_UserModificationsEntityId:
-      m_rawData: 1099511640380
+      m_rawData: 1099511640994
     m_OriginalEntityId:
-      m_rawData: 1099511640378
+      m_rawData: 1099511640992
   m_LoadAssets: 0
