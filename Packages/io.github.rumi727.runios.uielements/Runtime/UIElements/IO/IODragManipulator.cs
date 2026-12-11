@@ -293,7 +293,7 @@ namespace RuniOS.UIElements.IO
             AddItem(IODropOperation.Copy, copyShortcut, CanCopy(data, location.directory));
             AddItem(IODropOperation.Link, linkShortcut, CanLink(data, location.directory));
             menu.Add(new Separator());
-            menu.Add(new RuniMenuItem(GetText("runios-editor:io_node_tree_view.drop.cancel"), null) { shortcuts = [cancelShortcut] });
+            menu.Add(new RuniMenuItem(GetText("runios-editor:io_node_tree_view.drop.cancel")) { shortcuts = [cancelShortcut] });
 
             menu.DropDown(new Rect(position, Vector2.zero), location.element);
 

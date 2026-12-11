@@ -70,6 +70,8 @@ namespace RuniOS.UIElements
 
         public RuniMenuItem() : this(string.Empty, null) { }
 
+        public RuniMenuItem(string text) : this(text, null) { }
+
         public RuniMenuItem(string text, Action? clicked)
         {
             this.AddManipulator(new DefaultStyleManipulator(UIElementsUtility.rosControlStyle, UIElementsUtility.rosEditorTheme));
