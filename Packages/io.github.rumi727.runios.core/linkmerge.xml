@@ -1,10 +1,7 @@
 <linker>
     <assembly fullname="RuniOS">
-        <type fullname="RuniOS.Booting.AwakenAttribute" preserve="all"/>
-        <type fullname="RuniOS.Booting.StartenAttribute" preserve="all"/>
-        <type fullname="RuniOS.MathUtility" preserve="all"/>
+        <type fullname="RuniOS.Utility.MathUtility" preserve="all"/>
     </assembly>
     <assembly fullname="RuniOS.Modding" preserve="all"/>
-    <assembly fullname="RuniOS.Patches" preserve="all"/>
     <assembly fullname="0Harmony" preserve="all"/>
 </linker>

@@ -17,8 +17,7 @@
 | [`AttributedTypeRegistry.DirectRegisterRange`](../../Runtime/Reflection/AttributedTypeRegistry.cs#L134) XML (134행) | 등록 잠금을 해제한 뒤 `onChanged` 발생 | 잠금이 없습니다. 등록 부분은 이름 없는 중괄호 블록으로만 감싸져 있습니다(142–153행) |
 | [`TypeRegistry.Register`](../../Runtime/Reflection/TypeRegistry.cs#L26) 위 주석 (26행) | 생성 코드가 어셈블리 로드 때 `Register(typeof(구현 타입))`을 부름 | 생성 코드는 `DirectRegisterRange`·`RegisterRangeUnchecked`를 부릅니다([2.4절](02-registry-generators.md#24-생성되는-등록-코드)). 40행의 `Unregister` 주석은 맞습니다 |
 | [`OrderByTypes`](../../Runtime/Reflection/ReflectionUtility.cs#L116) 안의 주석 (116–119행) | 1차 정렬 키는 인터페이스가 아닌지 여부 | 실제 첫 키는 `void`·`object`·`ValueType`이 아닌지이고, 인터페이스 여부는 넷째입니다(144–148행). 메서드 XML(98행)은 코드와 맞습니다 |
-| [`linkmerge.xml`](../../linkmerge.xml) | `RuniOS.Booting.AwakenAttribute`, `RuniOS.Booting.StartenAttribute`, `RuniOS.MathUtility`를 보존 | 셋 다 그 이름의 타입이 없습니다. `MathUtility`의 실제 이름은 `RuniOS.Utility.MathUtility`입니다 |
-| `linkmerge.xml`, [`AssemblyInfo.cs`](../../Runtime/AssemblyInfo.cs#L5) | 어셈블리 `RuniOS.Patches`(보존, `InternalsVisibleTo`) | 그 이름의 asmdef가 없습니다. core.editor의 패치 어셈블리 이름은 `RuniOS.Editor.Patches`입니다 |
+| [`AssemblyInfo.cs`](../../Runtime/AssemblyInfo.cs#L5) | 어셈블리 `RuniOS.Patches`에 `InternalsVisibleTo` | 그 이름의 어셈블리가 없습니다. core.editor의 패치 어셈블리 이름은 `RuniOS.Editor.Patches`입니다 |
 
 ## 8.2 관찰된 동작 목록
 
