@@ -35,6 +35,14 @@
 * ~~리소스 레지스트리 고쳐라 아무리봐도 약간 나사 빠져잇다... 마인크래프트를 참고할 것~~
   * 많이 괜찮아짐
 * Resource 시스템을 더 추상화하여 AssetRef가 더 이상 리소스 레지스트리만을 참조로 하는게 아닌 다양한 에셋 출처를 사용할 수 있게 승격하기
+  * 이유: 프레임워크 사용자가 core를 고치지 않고 Unity Resources, 어드레서블, 에셋번들, 모드 같은 새 에셋 출처를 붙일 확장 지점이 없음 (원 논의: https://chatgpt.com/share/6b1d8352-d2b4-83e8-92e7-7a0df7328d59)
+  * RuniOS 리소스 레지스트리는 Unity 에셋 시스템들과 나란한 resolver 구현체 중 하나로 들어감
+  * resolver 계약은 최대한 단순하게: `Contains<T>`, `TryGetHandle<T>` 두 개만. 나열(keys, count)은 넣지 않음
+    * true면 실제로 있다는 뜻. 비용은 구현 자유 (Resources는 확인하려면 로드해야 함), scope(사용권)만 발급하지 않으면 됨
+  * 에디터 테마(UI 빌더 포함) 변형은 출처가 아니라 UI 문맥에 따른 선택이라 범위 밖. 지금처럼 매니퓰레이터가 고름
+  * `AssetHandle<T>`에서 참조 카운트, 지연 언로드, 봉인을 파일과 무관한 기반 클래스로 분리하고, 파일 의존 부분은 `FileAssetHandle<T>`로
+    * 검증용으로 Resources 구현체 만들어 보기 (Unload는 Destroy 대신 `Resources.UnloadAsset`)
+  * `IAssetHandle.isLoading`은 사용처가 없으니 제거 후보
 * ~~OS 기능을 사용하기 위한 provider 종류들(IDeviceLocationProvider, IFileManagerProvider 등)을 일괄 관리하는 매니저 설계 만들기~~
   * ~~provider 등록/해제와 함께, D-Bus 서비스(udisks2, FileManager1 등)가 없는 환경에서의 가용성/실패 처리도 한 곳에서 다룰 것~~
   * 서비스 시스템으로 만들어짐.
