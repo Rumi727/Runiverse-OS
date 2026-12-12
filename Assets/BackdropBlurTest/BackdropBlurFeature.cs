@@ -152,7 +152,7 @@ public sealed class BackdropBlurFeature : ScriptableRendererFeature
 
         RTHandle GetPyramid(Camera camera, int width, int height)
         {
-            if (pyramids.TryGetValue(camera, out RTHandle pyramid))
+            if (pyramids.TryGetValue(camera, out RTHandle? pyramid))
             {
                 if (pyramid.rt.width == width && pyramid.rt.height == height)
                     return pyramid;
