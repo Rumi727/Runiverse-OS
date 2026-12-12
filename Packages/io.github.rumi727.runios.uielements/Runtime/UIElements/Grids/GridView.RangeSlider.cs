@@ -13,11 +13,11 @@ namespace RuniOS.UIElements.Grids
         public const string horizontalRangeSliderUssClassName = ussClassName + "__horizontal-range-slider";
 
         /// <summary>
-        /// Gets the slider below the tracks that shows the visible range of <see cref="axis"/> within <see cref="GridAxis.scrollRange"/>, or within the range of the items of the tracks while it is <see langword="null"/>, as a scroll view fits its content. It is hidden while neither is there.<br/>
+        /// Gets the slider below the tracks that shows the visible range of <see cref="axis"/> within <see cref="GridAxis.scrollRange"/>, or within the range of the items of the tracks while it is <see langword="null"/>, as a scroll view fits its content. It is always shown; while neither is there, it spans the visible range.<br/>
         /// Dragging the middle pans the axis, and dragging either end moves only that end of the visible range, which zooms the axis while the other end stays.<br/>
         /// Its limits are that range and do not grow with the view, so while the view is past it, that end is drawn at the edge and the slider shows it as out of range.
         /// <br/><br/>
-        /// 트랙 아래에서 <see cref="GridAxis.scrollRange"/> 안에서의 <see cref="axis"/>의 보이는 범위를 보여 주는 슬라이더를 가져옵니다. <see cref="GridAxis.scrollRange"/>가 <see langword="null"/>이면 스크롤 뷰가 내용에 맞추듯 트랙 아이템의 범위를 씁니다. 둘 다 없으면 숨겨집니다.<br/>
+        /// 트랙 아래에서 <see cref="GridAxis.scrollRange"/> 안에서의 <see cref="axis"/>의 보이는 범위를 보여 주는 슬라이더를 가져옵니다. <see cref="GridAxis.scrollRange"/>가 <see langword="null"/>이면 스크롤 뷰가 내용에 맞추듯 트랙 아이템의 범위를 씁니다. 항상 표시되며, 둘 다 없으면 보이는 범위를 나타냅니다.<br/>
         /// 가운데를 끌면 축을 이동하고, 한쪽 끝을 끌면 보이는 범위의 그쪽 끝만 옮기므로 반대쪽 끝을 고정한 채 축을 확대·축소합니다.<br/>
         /// 한계는 그 범위 그대로이고 뷰를 따라 늘어나지 않으므로, 뷰가 그 범위를 벗어나면 그쪽 끝이 가장자리에 그려지고 슬라이더가 범위 밖임을 표시합니다.
         /// </summary>
@@ -27,7 +27,6 @@ namespace RuniOS.UIElements.Grids
         {
             UnclampedMinMaxSlider slider = new() { name = "horizontal-range-slider" };
             slider.AddToClassList(horizontalRangeSliderUssClassName);
-            slider.style.display = DisplayStyle.None;
             slider.RegisterValueChangedCallback(OnHorizontalRangeChanged);
             return slider;
         }
@@ -47,16 +46,9 @@ namespace RuniOS.UIElements.Grids
         // The ranges of the items come from the last refresh of the layers, so this runs after they are refreshed.
         void UpdateHorizontalRangeSlider()
         {
-            if ((axis.scrollRange ?? GetItemRange()) is not { } range)
-            {
-                horizontalRangeSlider.style.display = DisplayStyle.None;
-                return;
-            }
-
-            horizontalRangeSlider.style.display = DisplayStyle.Flex;
-
             // The view can go past the range, which the slider shows as out of range instead of growing its limits.
             GridRange visible = axis.GetRange();
+            GridRange range = axis.scrollRange ?? GetItemRange() ?? visible;
             SetRangeSliderWithoutNotify(horizontalRangeSlider, range.start.ClampToFloat(), range.end.ClampToFloat(), new Vector2((float)visible.start, (float)visible.end));
         }
 

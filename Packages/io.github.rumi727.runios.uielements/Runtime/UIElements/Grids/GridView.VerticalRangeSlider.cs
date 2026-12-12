@@ -24,8 +24,8 @@ namespace RuniOS.UIElements.Grids
         public UnclampedMinMaxSlider verticalRangeSlider { get; }
 
         /// <summary>
-        /// Gets or sets when <see cref="verticalRangeSlider"/> is shown. <see cref="ScrollerVisibility.Auto"/>, the default, shows it only while the tracks are taller than <see cref="trackViewport"/>.<br/>
-        /// <see cref="verticalRangeSlider"/>를 언제 표시할지 가져오거나 설정합니다. 기본값인 <see cref="ScrollerVisibility.Auto"/>는 트랙이 <see cref="trackViewport"/>보다 높을 때만 표시합니다.
+        /// Gets or sets when <see cref="verticalRangeSlider"/> is shown. The default is <see cref="ScrollerVisibility.AlwaysVisible"/>; <see cref="ScrollerVisibility.Auto"/> shows it only while the tracks are taller than <see cref="trackViewport"/>.<br/>
+        /// <see cref="verticalRangeSlider"/>를 언제 표시할지 가져오거나 설정합니다. 기본값은 <see cref="ScrollerVisibility.AlwaysVisible"/>이며, <see cref="ScrollerVisibility.Auto"/>는 트랙이 <see cref="trackViewport"/>보다 높을 때만 표시합니다.
         /// </summary>
         [UxmlAttribute]
         public ScrollerVisibility verticalRangeSliderVisibility
@@ -37,7 +37,7 @@ namespace RuniOS.UIElements.Grids
                 UpdateVerticalRangeSlider();
             }
         }
-        ScrollerVisibility _verticalRangeSliderVisibility = ScrollerVisibility.Auto;
+        ScrollerVisibility _verticalRangeSliderVisibility = ScrollerVisibility.AlwaysVisible;
 
         UnclampedMinMaxSlider CreateVerticalRangeSlider()
         {
