@@ -95,7 +95,16 @@ namespace RuniOS.UIElements.IO
             SetNode(value);
         }
 
-        bool CanChangeNode(IONode value) => nodeChanging?.GetInvocationList().OfType<Func<IOBrowserTab, IONode, bool>>().All(x => x.Invoke(this, value)) ?? true;
+        bool CanChangeNode(IONode value)
+        {
+            foreach (Func<IOBrowserTab, IONode, bool> handler in Delegate.EnumerateInvocationList(nodeChanging))
+            {
+                if (!handler.Invoke(this, value))
+                    return false;
+            }
+
+            return true;
+        }
 
         void SetNode(IONode value)
         {

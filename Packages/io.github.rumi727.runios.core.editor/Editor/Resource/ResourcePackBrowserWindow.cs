@@ -120,16 +120,43 @@ namespace RuniOS.Editor.Resource
             selection = browser.selectedNodes;
 
             // 되살리는 동안의 변화가 다른 창에 알려지지 않도록, 되살린 뒤에 구독합니다.
-            browser.selectedNodesChanging += x => selectionChanging?.GetInvocationList().OfType<Func<ImmutableArray<IONode>, bool>>().All(y => y.Invoke(x)) ?? true;
+            browser.selectedNodesChanging += x =>
+            {
+                foreach (Func<ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(selectionChanging))
+                {
+                    if (!handler.Invoke(x))
+                        return false;
+                }
+
+                return true;
+            };
             browser.selectedNodesChanged += x =>
             {
                 selection = x;
                 selectionChanged?.Invoke(x);
             };
 
-            browser.moving += (_, x) => moving?.GetInvocationList().OfType<Func<ImmutableArray<IONode>, bool>>().All(y => y.Invoke(x)) ?? true;
+            browser.moving += (_, x) =>
+            {
+                foreach (Func<ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(moving))
+                {
+                    if (!handler.Invoke(x))
+                        return false;
+                }
+
+                return true;
+            };
             browser.moved += (_, x) => moved?.Invoke(x);
-            browser.deleting += (_, x) => deleting?.GetInvocationList().OfType<Func<ImmutableArray<IONode>, bool>>().All(y => y.Invoke(x)) ?? true;
+            browser.deleting += (_, x) =>
+            {
+                foreach (Func<ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(deleting))
+                {
+                    if (!handler.Invoke(x))
+                        return false;
+                }
+
+                return true;
+            };
             browser.deleted += (_, x) => deleted?.Invoke(x);
         }
 

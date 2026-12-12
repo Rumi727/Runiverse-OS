@@ -17,9 +17,16 @@ namespace RuniOS
         /// </summary>
         // ReSharper disable once FieldCanBeMadeReadOnly.Global
         public static event Func<Type, bool> isNullable;
-        public static bool IsNullable(this Type type) => isNullable.GetInvocationList()
-            .OfType<Func<Type, bool>>()
-            .Any(x => x.Invoke(type));
+        public static bool IsNullable(this Type type)
+        {
+            foreach (Func<Type, bool> handler in Delegate.EnumerateInvocationList(isNullable))
+            {
+                if (handler.Invoke(type))
+                    return true;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// A delegate that retrieves the underlying type of a nullable <see cref="Type"/>.
@@ -31,10 +38,17 @@ namespace RuniOS
         /// <br/>제공된 <see cref="Type"/>이 <see cref="Nullable{T}"/>가 아닌 경우, <see langword="null"/>을 반환합니다.
         /// </summary>
         public static event Func<Type, Type?> getNullableUnderlyingType;
-        public static Type? GetNullableUnderlyingType(this Type type) => getNullableUnderlyingType.GetInvocationList()
-            .OfType<Func<Type, Type?>>()
-            .Select(x => x.Invoke(type))
-            .FirstOrDefault(x => x != null);
+        public static Type? GetNullableUnderlyingType(this Type type)
+        {
+            foreach (Func<Type, Type?> handler in Delegate.EnumerateInvocationList(getNullableUnderlyingType))
+            {
+                Type? result = handler.Invoke(type);
+                if (result != null)
+                    return result;
+            }
+
+            return null;
+        }
         
         /// <summary>
         /// 주어진 오브젝트가 null 값인지 여부를 반환합니다.<br/>

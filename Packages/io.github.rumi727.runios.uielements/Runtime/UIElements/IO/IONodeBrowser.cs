@@ -81,11 +81,38 @@ namespace RuniOS.UIElements.IO
             IONodeBrowserTab tab = new IONodeBrowserTab { selectionType = selectionType };
 
             IONodeMultiColumnTreeView tabTreeView = tab.treeView;
-            tabTreeView.selectionChanging += x => selectionChanging?.GetInvocationList().OfType<Func<IONodeBrowserTab, ImmutableArray<IOEntry>, bool>>().All(y => y.Invoke(tab, x)) ?? true;
+            tabTreeView.selectionChanging += x =>
+            {
+                foreach (Func<IONodeBrowserTab, ImmutableArray<IOEntry>, bool> handler in Delegate.EnumerateInvocationList(selectionChanging))
+                {
+                    if (!handler.Invoke(tab, x))
+                        return false;
+                }
+
+                return true;
+            };
             tabTreeView.selectionChanged += x => selectionChanged?.Invoke(tab, x);
-            tabTreeView.moving += x => moving?.GetInvocationList().OfType<Func<IONodeBrowserTab, ImmutableArray<IONode>, bool>>().All(y => y.Invoke(tab, x)) ?? true;
+            tabTreeView.moving += x =>
+            {
+                foreach (Func<IONodeBrowserTab, ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(moving))
+                {
+                    if (!handler.Invoke(tab, x))
+                        return false;
+                }
+
+                return true;
+            };
             tabTreeView.moved += x => moved?.Invoke(tab, x);
-            tabTreeView.deleting += x => deleting?.GetInvocationList().OfType<Func<IONodeBrowserTab, ImmutableArray<IONode>, bool>>().All(y => y.Invoke(tab, x)) ?? true;
+            tabTreeView.deleting += x =>
+            {
+                foreach (Func<IONodeBrowserTab, ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(deleting))
+                {
+                    if (!handler.Invoke(tab, x))
+                        return false;
+                }
+
+                return true;
+            };
             tabTreeView.deleted += x => deleted?.Invoke(tab, x);
 
             return tab;

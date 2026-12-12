@@ -185,7 +185,19 @@ namespace RuniOS.Editor.UIElements.Resource
 
         void OnProjectChanged() => RefreshNavigation().Forget();
 
-        bool CanChange(ImmutableArray<IONode> nodes) => IsSelected(nodes) || (selectedNodesChanging?.GetInvocationList().OfType<Func<ImmutableArray<IONode>, bool>>().All(x => x.Invoke(nodes)) ?? true);
+        bool CanChange(ImmutableArray<IONode> nodes)
+        {
+            if (IsSelected(nodes))
+                return true;
+
+            foreach (Func<ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(selectedNodesChanging))
+            {
+                if (!handler.Invoke(nodes))
+                    return false;
+            }
+
+            return true;
+        }
 
         // selectedNodes를 계산한 위치이며, nodeChanged가 새로 고침인지 다른 위치로의 이동인지 구분합니다.
         IONode selectedNodesDirectory;

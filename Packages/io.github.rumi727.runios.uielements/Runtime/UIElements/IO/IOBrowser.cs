@@ -336,7 +336,7 @@ namespace RuniOS.UIElements.IO
             if (contentPane.childCount <= 1)
                 return;
 
-            if (tabClosing?.GetInvocationList().OfType<Func<IOBrowserTab, bool>>().All(x => x.Invoke(tab)) == false)
+            if (!CanCloseTab(tab))
                 return;
 
             // TabView는 활성 탭이 제거되면 첫 탭을 활성화하므로, 제거하기 전에 옆 탭을 활성화합니다.
@@ -357,6 +357,17 @@ namespace RuniOS.UIElements.IO
             Focus();
         }
 
+        bool CanCloseTab(IOBrowserTab tab)
+        {
+            foreach (Func<IOBrowserTab, bool> handler in Delegate.EnumerateInvocationList(tabClosing))
+            {
+                if (!handler.Invoke(tab))
+                    return false;
+            }
+
+            return true;
+        }
+
         // 탭이 하나뿐이면 탭 헤더를 숨깁니다.
         void UpdateTabHeaderDisplay() => contentPane.contentViewport.style.display = contentPane.childCount > 1 ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -370,7 +381,7 @@ namespace RuniOS.UIElements.IO
             if (current == previous)
                 return;
 
-            if (activeTabChanging?.GetInvocationList().OfType<Func<IOBrowserTab?, IOBrowserTab, bool>>().All(x => x.Invoke(previous, current)) == false && previous != null)
+            if (!CanChangeActiveTab(previous, current) && previous != null)
             {
                 contentPane.activeTab = previous;
                 return;
@@ -385,7 +396,27 @@ namespace RuniOS.UIElements.IO
             Focus();
         }
 
-        bool OnTabNodeChanging(IOBrowserTab tab, IONode node) => nodeChanging?.GetInvocationList().OfType<Func<IOBrowserTab, IONode, bool>>().All(x => x.Invoke(tab, node)) ?? true;
+        bool CanChangeActiveTab(IOBrowserTab? previous, IOBrowserTab current)
+        {
+            foreach (Func<IOBrowserTab?, IOBrowserTab, bool> handler in Delegate.EnumerateInvocationList(activeTabChanging))
+            {
+                if (!handler.Invoke(previous, current))
+                    return false;
+            }
+
+            return true;
+        }
+
+        bool OnTabNodeChanging(IOBrowserTab tab, IONode node)
+        {
+            foreach (Func<IOBrowserTab, IONode, bool> handler in Delegate.EnumerateInvocationList(nodeChanging))
+            {
+                if (!handler.Invoke(tab, node))
+                    return false;
+            }
+
+            return true;
+        }
 
         void OnTabNodeChanged(IOBrowserTab tab)
         {

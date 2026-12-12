@@ -377,7 +377,7 @@ namespace RuniOS.UIElements.IO
             }
 
             ImmutableArray<IOEntry> entries = selectedEntries;
-            if (selectionChanging?.GetInvocationList().OfType<Func<ImmutableArray<IOEntry>, bool>>().All(x => x.Invoke(entries)) == false)
+            if (!CanChangeSelection(entries))
             {
                 treeView.SetSelectionByIdWithoutNotify(acceptedSelectedIds.Where(treeView.viewController.Exists));
                 return;
@@ -1110,9 +1110,38 @@ namespace RuniOS.UIElements.IO
                 moved?.Invoke([..results.Select(static x => (x.source, x.destination))]);
         }
 
-        bool CanMove(ImmutableArray<IONode> nodes) => moving?.GetInvocationList().OfType<Func<ImmutableArray<IONode>, bool>>().All(x => x.Invoke(nodes)) ?? true;
+        bool CanChangeSelection(ImmutableArray<IOEntry> entries)
+        {
+            foreach (Func<ImmutableArray<IOEntry>, bool> handler in Delegate.EnumerateInvocationList(selectionChanging))
+            {
+                if (!handler.Invoke(entries))
+                    return false;
+            }
 
-        bool CanDelete(ImmutableArray<IONode> nodes) => deleting?.GetInvocationList().OfType<Func<ImmutableArray<IONode>, bool>>().All(x => x.Invoke(nodes)) ?? true;
+            return true;
+        }
+
+        bool CanMove(ImmutableArray<IONode> nodes)
+        {
+            foreach (Func<ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(moving))
+            {
+                if (!handler.Invoke(nodes))
+                    return false;
+            }
+
+            return true;
+        }
+
+        bool CanDelete(ImmutableArray<IONode> nodes)
+        {
+            foreach (Func<ImmutableArray<IONode>, bool> handler in Delegate.EnumerateInvocationList(deleting))
+            {
+                if (!handler.Invoke(nodes))
+                    return false;
+            }
+
+            return true;
+        }
 
         void OnClipboardChanged()
         {

@@ -211,9 +211,8 @@ namespace RuniOS.LowLevel
                 PlayerLoopSystem item = loop.subSystemList[i];
                 if (targetType == null || item.type == targetType)
                 {
-                    Delegate[] delegatesToRemove = updateDelegate.GetInvocationList();
-                    foreach (var del in delegatesToRemove)
-                        item.updateDelegate -= (PlayerLoopSystem.UpdateFunction)del;
+                    foreach (PlayerLoopSystem.UpdateFunction del in Delegate.EnumerateInvocationList(updateDelegate))
+                        item.updateDelegate -= del;
                 }
 
                 InternalUnregister(ref item, targetType, updateDelegate);
