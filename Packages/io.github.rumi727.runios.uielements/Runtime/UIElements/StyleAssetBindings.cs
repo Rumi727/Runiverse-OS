@@ -261,9 +261,10 @@ namespace RuniOS.UIElements
 
             public static Refs Read(ICustomStyle customStyle, CustomStyleProperty<string> assetProperty, CustomStyleProperty<string> editorProperty, CustomStyleProperty<string> editorDarkProperty)
             {
-                customStyle.TryGetValue(assetProperty, out string? asset);
-                customStyle.TryGetValue(editorProperty, out string? editor);
-                customStyle.TryGetValue(editorDarkProperty, out string? editorDark);
+                // TryGetValue gives an empty string, not null, for a missing property, so the result decides instead.
+                string? asset = customStyle.TryGetValue(assetProperty, out string assetValue) ? assetValue : null;
+                string? editor = customStyle.TryGetValue(editorProperty, out string editorValue) ? editorValue : null;
+                string? editorDark = customStyle.TryGetValue(editorDarkProperty, out string editorDarkValue) ? editorDarkValue : null;
 
                 return new Refs(asset, editor, editorDark);
             }
