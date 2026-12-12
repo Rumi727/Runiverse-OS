@@ -66,26 +66,22 @@ namespace RuniOS.NBS
                 clips[i] = clip;
                 ratios[i] = ratio;
                 bases[i] = clip.length / ratio;
-                maximumBase = Math.Max(maximumBase, bases[i]);
             }
+
+            lengthClasses = CreateLengthClasses(bases);
         }
 
         readonly WaveAudioClip?[] clips;
         readonly double[] ratios;
         readonly double[] bases;
         readonly NBSNoteMix[] mixes;
+        readonly LengthClass[] lengthClasses;
 
         /// <summary>
         /// Gets the placed map.<br/>
         /// 배치하는 맵을 가져옵니다.
         /// </summary>
         public NBSMap map { get; }
-
-        /// <summary>
-        /// Gets the longest sound length divided by its pitch ratio, in seconds.<br/>
-        /// 가장 긴 소리 길이를 피치 배율로 나눈 값을 초 단위로 가져옵니다.
-        /// </summary>
-        public double maximumBase { get; }
 
         /// <summary>
         /// Gets the sound of a note.<br/>

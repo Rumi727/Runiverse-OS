@@ -42,7 +42,7 @@ namespace RuniOS.NBS
                 return;
 
             bool forward = rate.tempo > 0;
-            Window window = new Window(rate, loop, fromDistance, includeFrom, toDistance, rate.timelineScale * maximumBase);
+            Window window = new Window(rate, loop, fromDistance, includeFrom, toDistance, GetUnitPlacement(rate).entry);
 
             if (loop is not { } range || (forward ? position >= range.end : position < range.start))
             {
@@ -93,16 +93,106 @@ namespace RuniOS.NBS
                 return;
 
             bool forward = rate.tempo > 0;
-            double maximumLength = rate.timelineScale * maximumBase;
             bool looping = loop is { } range && (forward ? position < range.end : position >= range.start);
 
             Domain domain = Domain.Create(loop, looping, forward, true);
-            QueryContaining(rate, domain, position, position, 0, maximumLength, output);
+            QueryContaining(rate, domain, position, position, 0, output);
         }
 
-        readonly record struct Window(NBSPlaybackRate rate, NBSLoopRange? loop, double from, bool includeFrom, double to, double maximumLength)
+        /// <param name="entryOffset">Where the entry of every note lies, in lengths from the note time: <c>0</c>, <c>1</c>, or <c>-1</c>.</param>
+        readonly record struct Window(NBSPlaybackRate rate, NBSLoopRange? loop, double from, bool includeFrom, double to, double entryOffset)
         {
             public bool Contains(double distance) => (includeFrom ? distance >= from : distance > from) && distance <= to;
+        }
+
+        /// <summary>The notes whose base length has the same power of two, in time order, and the longest base length among them.</summary>
+        readonly record struct LengthClass(int[] notes, double maximumBase);
+
+        /*
+         * A note is placed at most its own length away from its time, so a search by time widens its range by the longest length it can meet.
+         * Widening every search by the longest note of the map scans every note around a position, even where only short notes play,
+         * so the notes are grouped by length, and each group is searched only as far as its own longest note reaches.
+         * Grouping by the power of two keeps each search within twice the length of every note it scans, for any tempo and pitch.
+         */
+        static LengthClass[] CreateLengthClasses(double[] bases)
+        {
+            int minimumExponent = int.MaxValue;
+            int maximumExponent = int.MinValue;
+            for (int i = 0; i < bases.Length; i++)
+            {
+                if (!double.IsFinite(bases[i]))
+                    continue;
+
+                int exponent = Math.ILogB(bases[i]);
+                minimumExponent = Math.Min(minimumExponent, exponent);
+                maximumExponent = Math.Max(maximumExponent, exponent);
+            }
+
+            if (minimumExponent > maximumExponent)
+                return [];
+
+            // A counting sort by exponent, which keeps the time order within each group. It runs only when the timeline is built.
+            int[] counts = new int[(maximumExponent - minimumExponent) + 1];
+            double[] maximumBases = new double[counts.Length];
+            int groupCount = 0;
+            for (int i = 0; i < bases.Length; i++)
+            {
+                if (!double.IsFinite(bases[i]))
+                    continue;
+
+                int group = Math.ILogB(bases[i]) - minimumExponent;
+                if (counts[group]++ == 0)
+                    groupCount++;
+
+                maximumBases[group] = Math.Max(maximumBases[group], bases[i]);
+            }
+
+            int[][] groups = new int[counts.Length][];
+            for (int group = 0; group < counts.Length; group++)
+            {
+                groups[group] = counts[group] == 0 ? [] : new int[counts[group]];
+                counts[group] = 0;
+            }
+
+            for (int i = 0; i < bases.Length; i++)
+            {
+                if (double.IsFinite(bases[i]))
+                {
+                    int group = Math.ILogB(bases[i]) - minimumExponent;
+                    groups[group][counts[group]++] = i;
+                }
+            }
+
+            LengthClass[] classes = new LengthClass[groupCount];
+            int classIndex = 0;
+            for (int group = 0; group < groups.Length; group++)
+            {
+                if (groups[group].Length != 0)
+                    classes[classIndex++] = new LengthClass(groups[group], maximumBases[group]);
+            }
+
+            return classes;
+        }
+
+        /// <summary>Gets the placement of a note at time <c>0</c> with a length of <c>1</c>, which tells on which side of the note time every note lies at a rate.</summary>
+        static NBSNotePlacement GetUnitPlacement(in NBSPlaybackRate rate) => NBSNotePlacement.Compute(0, 1, 1, rate);
+
+        /// <summary>Finds the first note of a group at or after a time.</summary>
+        int FindNoteAtOrAfter(int[] group, double time)
+        {
+            ReadOnlySpan<NBSMapNote> notes = map.notes.AsSpan();
+            int low = 0;
+            int high = group.Length;
+            while (low < high)
+            {
+                int middle = (low + high) >> 1;
+                if (notes[group[middle]].time < time)
+                    low = middle + 1;
+                else
+                    high = middle;
+            }
+
+            return low;
         }
 
         /// <summary>The range of note times whose attack the traversal reaches.</summary>
@@ -137,31 +227,50 @@ namespace RuniOS.NBS
 
             Domain domain = Domain.Create(window.loop, window.loop != null && !double.IsInfinity(boundary), forward, firstSegment);
             ReadOnlySpan<NBSMapNote> notes = map.notes.AsSpan();
-            for (int i = map.FindNoteAtOrAfter(low - window.maximumLength); i < notes.Length && notes[i].time <= high + window.maximumLength; i++)
+            for (int c = 0; c < lengthClasses.Length; c++)
             {
-                if (!domain.Contains(notes[i].time) || !TryPlace(i, window.rate, out NBSNotePlacement placement, out double length, out bool stopped))
-                    continue;
+                // The entry is the note time plus entryOffset lengths, so the note times lie on one side of the entries, or on them.
+                int[] group = lengthClasses[c].notes;
+                double maximumLength = window.rate.timelineScale * lengthClasses[c].maximumBase;
+                double first = low - (Math.Max(window.entryOffset, 0) * maximumLength);
+                double last = high - (Math.Min(window.entryOffset, 0) * maximumLength);
+                for (int j = FindNoteAtOrAfter(group, first); j < group.Length && notes[group[j]].time <= last; j++)
+                {
+                    int i = group[j];
+                    if (!domain.Contains(notes[i].time) || !TryPlace(i, window.rate, out NBSNotePlacement placement, out double length, out bool stopped))
+                        continue;
 
-                double entry = placement.entry;
-                if (forward ? entry >= boundary || (!firstSegment && entry < segmentStart) : entry < boundary || (!firstSegment && entry > segmentStart))
-                    continue;
+                    double entry = placement.entry;
+                    if (forward ? entry >= boundary || (!firstSegment && entry < segmentStart) : entry < boundary || (!firstSegment && entry > segmentStart))
+                        continue;
 
-                double distance = offset + (forward ? entry - segmentStart : segmentStart - entry);
-                if (window.Contains(distance))
-                    output.Add(new NBSPlannedVoice(i, distance, entry, placement.GetSourceTime(entry), placement, length, stopped));
+                    double distance = offset + (forward ? entry - segmentStart : segmentStart - entry);
+                    if (window.Contains(distance))
+                        output.Add(new NBSPlannedVoice(i, distance, entry, placement.GetSourceTime(entry), placement, length, stopped));
+                }
             }
         }
 
-        void QueryContaining(in NBSPlaybackRate rate, Domain domain, double point, double searchCenter, double distance, double maximumLength, List<NBSPlannedVoice> output)
+        void QueryContaining(in NBSPlaybackRate rate, Domain domain, double point, double searchCenter, double distance, List<NBSPlannedVoice> output)
         {
+            // A note covers its time plus unit.low to unit.high lengths, so a note that covers the point lies within that many lengths on the other side of it.
+            NBSNotePlacement unit = GetUnitPlacement(rate);
             ReadOnlySpan<NBSMapNote> notes = map.notes.AsSpan();
-            for (int i = map.FindNoteAtOrAfter(searchCenter - maximumLength); i < notes.Length && notes[i].time <= searchCenter + maximumLength; i++)
+            for (int c = 0; c < lengthClasses.Length; c++)
             {
-                if (!domain.Contains(notes[i].time) || !TryPlace(i, rate, out NBSNotePlacement placement, out double length, out bool stopped))
-                    continue;
+                int[] group = lengthClasses[c].notes;
+                double maximumLength = rate.timelineScale * lengthClasses[c].maximumBase;
+                double first = searchCenter - (unit.high * maximumLength);
+                double last = searchCenter - (unit.low * maximumLength);
+                for (int j = FindNoteAtOrAfter(group, first); j < group.Length && notes[group[j]].time <= last; j++)
+                {
+                    int i = group[j];
+                    if (!domain.Contains(notes[i].time) || !TryPlace(i, rate, out NBSNotePlacement placement, out double length, out bool stopped))
+                        continue;
 
-                if (placement.low < point && point < placement.high)
-                    output.Add(new NBSPlannedVoice(i, distance, point, placement.GetSourceTime(point), placement, length, stopped));
+                    if (placement.low < point && point < placement.high)
+                        output.Add(new NBSPlannedVoice(i, distance, point, placement.GetSourceTime(point), placement, length, stopped));
+                }
             }
         }
 
