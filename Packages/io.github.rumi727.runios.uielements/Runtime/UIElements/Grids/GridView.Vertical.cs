@@ -138,6 +138,9 @@ namespace RuniOS.UIElements.Grids
         void OnTrackGeometryChanged(GeometryChangedEvent evt)
         {
             contentLength = trackContainer.layout.height / _verticalScale;
+            if (fitsToContent)
+                FitVertically();
+
             SetVerticalOffset(ClampVerticalOffset(_verticalOffset));
             UpdateVerticalRangeSlider();
         }

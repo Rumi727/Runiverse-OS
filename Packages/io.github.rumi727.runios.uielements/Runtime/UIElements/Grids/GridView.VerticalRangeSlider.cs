@@ -45,9 +45,6 @@ namespace RuniOS.UIElements.Grids
             slider.AddToClassList(verticalRangeSliderUssClassName);
             slider.style.display = DisplayStyle.None;
             slider.RegisterValueChangedCallback(OnVerticalRangeChanged);
-
-            // Showing or hiding it changes the width left for the horizontal range slider.
-            slider.RegisterCallback<GeometryChangedEvent>(_ => UpdateLayout());
             return slider;
         }
 

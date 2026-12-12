@@ -5,10 +5,10 @@ using UnityEngine.UIElements;
 namespace RuniOS.UIElements.Grids
 {
     /// <summary>
-    /// An interactive grid that runs horizontally, made of rulers at the top, a header column on the left, tracks that scroll vertically, an overlay, popups, and horizontal and vertical range sliders.<br/>
+    /// An interactive grid that runs horizontally, made of rulers at the top, a header column on the left, tracks that scroll vertically, an overlay, popups, horizontal and vertical range sliders, and a toggle button that keeps the view fitted to the content.<br/>
     /// The horizontal unit is not fixed; <see cref="axis"/> maps any <see cref="double"/> position to pixels.
     /// <br/><br/>
-    /// 가로로 진행하는 상호작용 그리드입니다. 위쪽 눈금자, 왼쪽 헤더 열, 세로로 스크롤되는 트랙, 오버레이, 팝업, 가로·세로 범위 슬라이더로 이루어집니다.<br/>
+    /// 가로로 진행하는 상호작용 그리드입니다. 위쪽 눈금자, 왼쪽 헤더 열, 세로로 스크롤되는 트랙, 오버레이, 팝업, 가로·세로 범위 슬라이더, 뷰를 내용에 맞춘 채로 두는 토글 버튼으로 이루어집니다.<br/>
     /// 가로 단위는 정해져 있지 않으며, <see cref="axis"/>가 임의의 <see cref="double"/> 위치를 픽셀로 바꿉니다.
     /// </summary>
     /// <remarks>
@@ -72,6 +72,12 @@ namespace RuniOS.UIElements.Grids
         /// <see cref="viewport"/>와 <see cref="verticalRangeSlider"/>를 담는 줄의 USS 클래스 이름입니다.
         /// </summary>
         public const string bodyUssClassName = ussClassName + "__body";
+
+        /// <summary>
+        /// The USS class name of the row below <see cref="viewport"/> that holds <see cref="horizontalRangeSlider"/> and <see cref="fitButton"/>.<br/>
+        /// <see cref="viewport"/> 아래에서 <see cref="horizontalRangeSlider"/>와 <see cref="fitButton"/>을 담는 줄의 USS 클래스 이름입니다.
+        /// </summary>
+        public const string bottomUssClassName = ussClassName + "__bottom";
 
         /// <summary>
         /// The USS class name of <see cref="overlay"/>.<br/>
@@ -160,8 +166,16 @@ namespace RuniOS.UIElements.Grids
             verticalRangeSlider = CreateVerticalRangeSlider();
             body.Add(verticalRangeSlider);
 
+            VisualElement bottom = new() { name = "bottom" };
+            bottom.AddToClassList(bottomUssClassName);
+            hierarchy.Add(bottom);
+
             horizontalRangeSlider = CreateHorizontalRangeSlider();
-            hierarchy.Add(horizontalRangeSlider);
+            bottom.Add(horizontalRangeSlider);
+
+            // The button sits at the end of the horizontal range slider, below the vertical one.
+            fitButton = CreateFitButton();
+            bottom.Add(fitButton);
 
             popupLayer = new VisualElement { name = "popup-layer", pickingMode = PickingMode.Ignore };
             popupLayer.AddToClassList(popupLayerUssClassName);
@@ -170,8 +184,11 @@ namespace RuniOS.UIElements.Grids
             selectionPopup = new GridPopup();
 
             axis.changed += ScheduleRefresh;
+            axis.changed += OnAxisChangedForFit;
             verticalOffsetChanged += UpdateVerticalRangeSlider;
+            verticalOffsetChanged += OnVerticalViewChangedForFit;
             verticalScaleChanged += UpdateVerticalRangeSlider;
+            verticalScaleChanged += OnVerticalViewChangedForFit;
             selection.changed += OnSelectionChanged;
             viewport.RegisterCallback<GeometryChangedEvent>(_ => UpdateLayout());
             viewport.RegisterCallback<PointerMoveEvent>(evt => pointer = CreatePointerArgs(evt.position, -1, 0, evt.modifiers, evt.actionKey), TrickleDown.TrickleDown);
@@ -466,6 +483,10 @@ namespace RuniOS.UIElements.Grids
 
         void ApplyChanges()
         {
+            // Fitting before the pass draws a new width or scroll range fitted in this pass. Its axis change only marks refreshAll, because this pass is still scheduled.
+            if (fitsToContent)
+                FitHorizontally();
+
             refreshScheduled = false;
             bool all = refreshAll;
             refreshAll = false;
@@ -505,6 +526,10 @@ namespace RuniOS.UIElements.Grids
                     popup.UpdatePosition();
             }
 
+            // The ranges of the items come from the refresh above, so a change of them is fitted here, and its axis change schedules another pass.
+            if (fitsToContent)
+                FitHorizontally();
+
             UpdateHorizontalRangeSlider();
         }
 
@@ -537,13 +562,10 @@ namespace RuniOS.UIElements.Grids
             overlay.style.left = headerWidth;
             horizontalRangeSlider.style.marginLeft = headerWidth;
 
-            // The range sliders line up with the tracks: the vertical one starts below the rulers, and the horizontal one ends before the vertical one.
-            // Both lengths are NaN before the first layout, which leaves the margins at 0.
+            // The range sliders line up with the tracks: the vertical one starts below the rulers, and the horizontal one ends at fitButton, below the vertical one.
+            // The height is NaN before the first layout, which leaves the margin at 0.
             float topHeight = top.layout.height;
             verticalRangeSlider.style.marginTop = float.IsNaN(topHeight) ? 0 : topHeight;
-
-            float sliderWidth = verticalRangeSlider.resolvedStyle.display == DisplayStyle.Flex ? verticalRangeSlider.layout.width + verticalRangeSlider.resolvedStyle.marginLeft + verticalRangeSlider.resolvedStyle.marginRight : 0;
-            horizontalRangeSlider.style.marginRight = float.IsNaN(sliderWidth) ? 0 : sliderWidth;
 
             float width = viewport.layout.width;
             if (!float.IsNaN(width))

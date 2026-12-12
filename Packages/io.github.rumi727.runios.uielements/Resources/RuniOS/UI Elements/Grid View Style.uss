@@ -39,8 +39,20 @@
     flex-shrink: 0;
 }
 
-.runios-grid-view__horizontal-range-slider {
+.runios-grid-view__bottom {
+    flex-direction: row;
     flex-shrink: 0;
+}
+
+.runios-grid-view__horizontal-range-slider {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.runios-grid-view__fit-button {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
 }
 
 .runios-grid-view__vertical-range-slider {
