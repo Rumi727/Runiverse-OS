@@ -29,7 +29,7 @@ static class BackdropBlurTestSceneBuilder
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-        Camera camera = Camera.main;
+        Camera camera = Camera.main!;
         camera.transform.SetPositionAndRotation(new Vector3(0, 0, -8), Quaternion.identity);
 
         CreateBackground();
@@ -51,7 +51,7 @@ static class BackdropBlurTestSceneBuilder
                 cube.transform.position = new Vector3(x * 1.2f, y * 1.2f, 3);
                 cube.transform.rotation = Quaternion.Euler(x * 15, y * 20, 0);
 
-                block.SetColor(baseColorId, Color.HSVToRGB(((x + 6) * 7 + (y + 3)) / 91f, 0.8f, 1));
+                block.SetColor(baseColorId, Color.HSVToRGB((((x + 6) * 7) + (y + 3)) / 91f, 0.8f, 1));
                 cube.GetComponent<Renderer>().SetPropertyBlock(block);
             }
         }
