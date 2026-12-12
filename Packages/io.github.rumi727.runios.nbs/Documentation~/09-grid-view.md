@@ -133,7 +133,7 @@ flowchart TB
 | --- | --- |
 | [`NBSTickGridScale`](../Runtime/UIElements/NBS/NBSTickGridScale.cs) | 마디·박·tick 선을 긋습니다. 박자표(`timeSignature`)를 따르며, 마디보다 크게 축소하면 박자표 수만큼의 마디를 한 묶음으로 삼아 단위를 키웁니다. 선 사이가 충분히 벌어진 가장 촘촘한 단위가 2단계, 그다음이 1단계, 그다음이 0단계입니다. **유일하게 `axis.scales`에 있어** 선과 스냅(`Math.Round`)을 정합니다. |
 | [`NBSTimeGridScale`](../Runtime/UIElements/NBS/NBSTimeGridScale.cs) | 선 없이 라벨만 둡니다(`drawLines = false`). 확대 수준과 라벨 폭에 맞는 초 간격을 고르고(정해진 값 중 가장 큰 1시간으로도 좁으면 2배씩 늘림), 템포 맵으로 tick 위치를 구해 라벨을 답니다. 템포가 바뀌는 곡에서는 간격이 일정하지 않습니다. |
-| [`NBSTempoGridScale`](../Runtime/UIElements/NBS/NBSTempoGridScale.cs) | 템포 변경점마다 BPM 라벨을 둡니다. 템포 변경 목록을 이진 탐색합니다. 앞서 표시한 라벨과 겹치는 라벨은 건너뜁니다. 라벨 문자열은 템포 맵을 설정할 때 한 번 만듭니다. |
+| [`NBSTempoGridScale`](../Runtime/UIElements/NBS/NBSTempoGridScale.cs) | 템포 변경점마다 BPM 라벨을 둡니다. 템포 변경 목록을 이진 탐색합니다. 나중 템포가 적용되므로 오른쪽부터 훑어, 뒤에 표시한 라벨과 겹치는 앞 라벨을 건너뜁니다. 라벨 문자열은 템포 맵을 설정할 때 한 번 만듭니다. |
 
 ## 9.6 노트 정보 팝업
 
