@@ -1,0 +1,20 @@
+.backdrop-blur-test-root {
+    width: 800px;
+    height: 450px;
+    align-items: center;
+    justify-content: center;
+}
+
+.backdrop-blur-test-glass {
+    width: 600px;
+    height: 320px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.15);
+    -unity-material: url("Backdrop Blur.mat");
+}
+
+.backdrop-blur-test-title {
+    font-size: 48px;
+    color: rgb(255, 255, 255);
+}

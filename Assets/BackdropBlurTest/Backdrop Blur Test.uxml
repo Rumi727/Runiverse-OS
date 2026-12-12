@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Backdrop Blur Test.uss" />
+    <ui:VisualElement class="backdrop-blur-test-root">
+        <ui:VisualElement class="backdrop-blur-test-glass">
+            <ui:Label text="Backdrop Blur" class="backdrop-blur-test-title" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
