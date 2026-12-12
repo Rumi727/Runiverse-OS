@@ -35,6 +35,10 @@ namespace RuniOS
         [Conditional("UNITY_EDITOR"), Conditional("UNITY_ENABLE_CHECKS")]
         public static void Assert(bool condition, object? message, string? className = null)
         {
+            // Finding the calling class walks the stack, so it is done only when the assertion fails.
+            if (condition)
+                return;
+
             className ??= NameOfCallingClass();
             UnityEngine.Debug.Assert(condition, GetLogText(className, message));
         }
@@ -63,6 +67,10 @@ namespace RuniOS
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void RuntimeAssert(bool condition, object? message, string? className = null)
         {
+            // Finding the calling class walks the stack, so it is done only when the assertion fails.
+            if (condition)
+                return;
+
             className ??= NameOfCallingClass();
             UnityEngine.Debug.Assert(condition, GetRuntimeLogText(className, message));
         }
