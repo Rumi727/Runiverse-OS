@@ -12,11 +12,6 @@ namespace RuniOS.Resource
         object? assetObject { get; }
 
         /// <summary>
-        /// 에셋이 현재 로드 중인지 여부를 가져오거나 설정합니다.
-        /// </summary>
-        bool isLoading { get; }
-
-        /// <summary>
         /// 핸들이 새 스코프를 반환할 수 없는 상태인지 여부를 가져옵니다.
         /// </summary>
         bool isSealed { get; }

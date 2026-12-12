@@ -9,7 +9,6 @@ namespace RuniOS.Resource
         /// 참조한 인스턴스를 가져옵니다.
         /// </summary>
         public TAsset assetObject { get; } = assetObject;
-        bool IAssetHandle.isLoading => false;
 
         bool IAssetHandle.isSealed => false;
 

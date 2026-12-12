@@ -33,7 +33,9 @@ namespace RuniOS.Resource
         /// <inheritdoc/>
         public TAsset? assetObject { get; private set; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// 에셋이 현재 로드 중인지 여부를 가져오거나 설정합니다.
+        /// </summary>
         public bool isLoading { get; private set; }
 
         /// <inheritdoc cref="IAssetHandle.isSealed"/>
