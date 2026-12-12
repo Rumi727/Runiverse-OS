@@ -29,7 +29,7 @@ flowchart TB
 
 `clip`을 설정하면 [`Rebuild(clip.map)`](../Runtime/UIElements/NBS/NBSNoteGridView.cs#L167)이 그리드를 통째로 다시 만듭니다.
 
-1. 레이어 수는 `max(layers.Length, 가장 큰 노트 레이어 + 1)`입니다.
+1. 레이어 수는 `max(기본값과 다른 마지막 레이어 + 1, 가장 큰 노트 레이어 + 1)`입니다. 이름, 잠금·솔로, 음량·팬이 100이 아닌 레이어가 "기본값과 다른" 레이어이며, 파일이 끝에 남겨 둔 빈 레이어는 행으로 만들지 않습니다.
 2. 노트마다 `NBSNoteGridItem : PlaneGridItem { start = tick, top = layer }`를 만들고, 플래시용 목록에도 넣습니다(tick순 정렬).
 3. `PlaneGridLayer` 설정:
    - `unitHeight = cellSize(32)`, `verticalLength = 레이어 수`
@@ -39,6 +39,7 @@ flowchart TB
 4. 잠긴 레이어가 있으면 `NBSLockedLayerShade`를 넣습니다. 연속된 잠긴 행은 사각형 하나로 합칩니다.
 5. Stopper가 있으면 `NBSStopperGuide`를 넣습니다. `axis.changed`마다 다시 그리고, Stopper를 이진 탐색합니다.
 6. `axis.scrollRange = [0, max(1, tickLength)]`. **가로축 단위는 NBS tick**입니다. 시간은 템포 맵으로 변환합니다.
+7. `grid.fitsToContent`가 꺼져 있으면 기본 배율로 처음을 보여 줍니다. 켜져 있으면 뷰를 건드리지 않고, 그리드가 새 범위와 트랙에 맞춰 곡 전체와 모든 레이어를 보여 줍니다. 미리보기(`NoteBlockClipEditor`, `NoteBlockSourceEditor`, `NoteBlockClipPackDrawer`)는 이것을 켠 채로 시작합니다.
 
 [`MakeBlock`](../Runtime/UIElements/NBS/NBSNoteGridView.cs#L324): 풀에서 꺼낸 `NBSNoteBlockElement`에 무음·잠금 클래스, 높이(`cellSize × verticalScale`), 노트(`Bind`), 악기 텍스처(`runios:nbs/block/{i}`, 비동기 로드)를 다시 설정합니다. 막 연주된 노트면 진행 중인 플래시를 이어받습니다.
 
@@ -79,7 +80,7 @@ flowchart TB
 
 ### 따라가기 모드 ([`Follow`](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L161))
 
-`NBSNoteGridView.followMode`는 **정적**(모든 그리드 공유)이며 기본값은 `pageByPage`입니다.
+`NBSNoteGridView.followMode`는 **정적**(모든 그리드 공유)이며 기본값은 `none`입니다.
 
 | 모드 | 화면 왼쪽 끝(offset) |
 | --- | --- |
