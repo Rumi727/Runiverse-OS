@@ -34,5 +34,20 @@ namespace RuniOS.Sounds
                 nativeLock.ExitReadLock();
             }
         }
+
+        public TResult UseNative<T, TResult>(Func<Sound, T, TResult> func, T state)
+        {
+            nativeLock.EnterReadLock();
+
+            try
+            {
+                ThrowIfDisposedUnsafe();
+                return func.Invoke(native, state);
+            }
+            finally
+            {
+                nativeLock.ExitReadLock();
+            }
+        }
     }
 }
