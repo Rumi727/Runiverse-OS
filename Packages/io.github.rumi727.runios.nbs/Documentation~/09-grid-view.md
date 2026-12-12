@@ -46,40 +46,38 @@ flowchart TB
 
 ```csharp
 // UIElements/NBS/NBSNoteGridView.Playback.cs
-93   schedule.Execute(Update).Every(0);
+81   schedule.Execute(Update).Every(0);
 
-110  void Update()
+98   void Update()
      {
          bool isPlaying = false; double time = 0; double tick = 0;
-117      if (map != null && player is { isPlaying: true } playing)
+105      if (map != null && player is { isPlaying: true } playing)
          {
              isPlaying = true;
-120          time = playing.time;                          // ① ISeekable.time 하나만 읽음
-121          tick = map.tempo.TimeToTick(time);
-122          UpdateEffects(map, time, tick);               // ② 플래시·시각 효과
+108          time = playing.time;                          // ① ISeekable.time 하나만 읽음
+109          tick = map.tempo.TimeToTick(time);
+110          UpdateEffects(map, time, tick);               // ② 플래시·시각 효과
          }
          else
-125          ResetPlayback();
-127      if (map != null && !double.IsNaN(dragTick))       // ③ 눈금자를 끄는 중이면 그 위치를 표시
-         { tick = dragTick; time = map.tempo.TickToTime(dragTick); ShowPlayhead(dragTick); }
-133      else if (isPlaying)
+113          ResetPlayback();
+115      if (isPlaying)
          {
-136          ShowPlayhead(followMode == NBSFollowMode.tickByTick ? Math.Floor(tick) : tick);
-139          if (player is not IPausable { isPaused: true })
-140              Follow(tick);                             // ④ 화면 따라가기
+118          ShowPlayhead(followMode == NBSFollowMode.tickByTick ? Math.Floor(tick) : tick);
+121          if (player is not IPausable { isPaused: true })
+122              Follow(tick);                             // ③ 화면 따라가기
          }
-142      else if (playheadItem.layer != null)
-143          grid.overlay.items.Remove(playheadItem);      // 재생 중이 아니면 헤드 숨김
-145      if (map != null)
-146          UpdateTimeDisplay(map, time, tick);           // ⑤ 모서리 표시 (값이 바뀔 때만 문자열 생성)
+124      else if (playheadItem.layer != null)
+125          grid.overlay.items.Remove(playheadItem);      // 재생 중이 아니면 헤드 숨김
+127      if (map != null)
+128          UpdateTimeDisplay(map, time, tick);           // ④ 모서리 표시 (값이 바뀔 때만 문자열 생성)
      }
 ```
 
 - ① 플레이어가 `NoteBlockSource`이면 `time`은 [믹스 스탬프로 보간된 믹서 기준 위치](03-clock-anchor.md#34-time과-outputtime을-앵커에-맞추기)입니다. 프리뷰 플레이어이면 [블록 단위 계단](08-editor-preview.md#time-보간하지-않고-마스터-클록에서-바로-계산)입니다.
-- [`ShowPlayhead`](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L171)는 `playheadItem.start`만 바꿉니다. 그러면 Grids의 `MarkDirty`로 **overlay 레이어만** 다음 프레임에 갱신됩니다. 재생 헤드 요소(`NBSPlayheadElement`)는 하나를 계속 재사용하고(`overlay.makeElement = _ => playhead`), 삼각형 표시는 색이 바뀔 때만 다시 그립니다.
-- **눈금자 클릭·끌기로 seek**합니다. 끄는 동안에는 헤드만 움직이고, 끌기가 끝날 때 한 번만 seek합니다. 매번 seek하면 따라가기가 화면을 옮겨 다음 포인터 위치가 다른 tick이 되기 때문입니다([#L74](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L74) 주석). 재생 중이 아니면 `IPlayControl.Play(time)`으로 시작합니다.
+- [`ShowPlayhead`](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L153)는 `playheadItem.start`만 바꿉니다. 그러면 Grids의 `MarkDirty`로 **overlay 레이어만** 다음 프레임에 갱신됩니다. 재생 헤드 요소(`NBSPlayheadElement`)는 하나를 계속 재사용하고(`overlay.makeElement = _ => playhead`), 삼각형 표시는 색이 바뀔 때만 다시 그립니다.
+- **눈금자 클릭·끌기로 seek**합니다([`Seek`](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L86)). 끄는 동안에는 포인터 이벤트마다 `time`을 설정하고, 재생 중이 아니면 `IPlayControl.Play(time)`으로 시작합니다. `time` 설정은 스케줄러에 다시 맞추기를 요청만 하고 돌아오므로([6.2](06-commands-lifecycle.md#62-resync)) 끄는 동안에도 UI가 기다리지 않습니다.
 
-### 따라가기 모드 ([`Follow`](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L179))
+### 따라가기 모드 ([`Follow`](../Runtime/UIElements/NBS/NBSNoteGridView.Playback.cs#L161))
 
 `NBSNoteGridView.followMode`는 **정적**(모든 그리드 공유)이며 기본값은 `pageByPage`입니다.
 
@@ -95,13 +93,13 @@ flowchart TB
 ## 9.4 연속 재생과 점프 판정 (`UpdateEffects`)
 
 ```csharp
-149  void UpdateEffects(NBSMap currentMap, double time, double tick)
+131  void UpdateEffects(NBSMap currentMap, double time, double tick)
      {
-151      double now = Time.realtimeSinceStartupAsDouble;
-154      bool continuous = !double.IsNaN(previousTime) && time >= previousTime
+133      double now = Time.realtimeSinceStartupAsDouble;
+136      bool continuous = !double.IsNaN(previousTime) && time >= previousTime
                            && time - previousTime <= ((now - previousRealTime) * 4) + 0.1;   // 앞으로, 실제 시간의 4배+0.1초 이내
-156      playhead.SetColor(effectOverlay.Update(currentMap.visualEffects, previousTick, tick, continuous, now));
-157      noteFlash.Update(currentMap, continuous ? previousTick : Math.Floor(tick) - 1, tick, now);
+138      playhead.SetColor(effectOverlay.Update(currentMap.visualEffects, previousTick, tick, continuous, now));
+139      noteFlash.Update(currentMap, continuous ? previousTick : Math.Floor(tick) - 1, tick, now);
          previousTime = time; previousTick = tick; previousRealTime = now;
      }
 ```

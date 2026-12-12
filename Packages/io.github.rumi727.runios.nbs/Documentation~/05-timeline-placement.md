@@ -29,30 +29,30 @@
 
 ```csharp
 // Playback/NBSTimeline.cs
-36  public NBSTimeline(NBSMap map, NBSInstrumentBank bank)
+37  public NBSTimeline(NBSMap map, NBSInstrumentBank bank)
     {
         …
-49      for (int i = 0; i < notes.Length; i++)
+52      for (int i = 0; i < notes.Length; i++)
         {
-51          NBSNote note = notes[i].note;
-52          NBSNoteMix mix = map.GetMix(note);                 // ① 레이어·노트 음량/팬/미세 피치 (2장)
-53          mixes[i] = mix;
-54          bases[i] = double.NaN;                             //    기본값 = 재생 안 함
-56          WaveAudioClip? clip = bank.GetClip(note.instrument);
-57          if (clip == null || clip.samples == 0 || mix.volume <= 0 ||                  // ② 무음 조건
+54          NBSNote note = notes[i].note;
+55          NBSNoteMix mix = map.GetMix(note);                 // ① 레이어·노트 음량/팬/미세 피치 (2장)
+56          mixes[i] = mix;
+57          bases[i] = double.NaN;                             //    기본값 = 재생 안 함
+59          WaveAudioClip? clip = bank.GetClip(note.instrument);
+60          if (clip == null || clip.samples == 0 || mix.volume <= 0 ||                  // ② 무음 조건
                 map.GetFunction(note.instrument) != NBSInstrumentFunction.none ||          //    기능성 악기(Tempo Changer 등)
                 !map.IsLayerAudible(note.layer))                                          //    잠김/솔로 아님
-58              continue;
-61          int instrumentKey = map.TryGetCustomInstrumentIndex(note.instrument, out int customIndex)
+61              continue;
+64          int instrumentKey = map.TryGetCustomInstrumentIndex(note.instrument, out int customIndex)
                 ? map.instruments[customIndex].key : NBSInstrumentBank.vanillaKey;       // ③ 커스텀 악기의 기준 key, 바닐라는 45
-62          double ratio = 0.5 * Math.Pow(2, ((note.key + instrumentKey + (mix.pitch / 100d)) - 78) / 12d);   // ④
-63          if (!double.IsFinite(ratio) || ratio <= 0)
-64              continue;
-66          clips[i] = clip;
-67          ratios[i] = ratio;
-68          bases[i] = clip.length / ratio;                    // ⑤ tempo = pitch = 1일 때의 길이
-69          maximumBase = Math.Max(maximumBase, bases[i]);     // ⑥ 가장 긴 노트 (검색 범위용)
+65          double ratio = 0.5 * Math.Pow(2, ((note.key + instrumentKey + (mix.pitch / 100d)) - 78) / 12d);   // ④
+66          if (!double.IsFinite(ratio) || ratio <= 0)
+67              continue;
+69          clips[i] = clip;
+70          ratios[i] = ratio;
+71          bases[i] = clip.length / ratio;                    // ⑤ tempo = pitch = 1일 때의 길이
         }
+74      lengthClasses = CreateLengthClasses(bases);            // ⑥ 길이별 구간 (검색 범위용, 5.6)
     }
 ```
 
@@ -62,7 +62,8 @@
 
    바닐라 악기는 `key + 45 − 78 = key − 33`이므로 key 45(F#4)에서 `0.5 · 2^(12/12) = 1`, 즉 원래 높이입니다.
 2. ⑤ `bases[i]`는 tempo와 pitch가 1일 때 소리가 차지하는 타임라인 길이입니다. tempo·pitch와 무관한 부분을 **노트마다 한 번만** 계산해 두고, 재생 중에는 곱셈 한 번으로 `D`를 얻습니다.
-3. 타임라인은 `map`과 `bank`로만 만들어지며 불변입니다. `clip.map`이 바뀌면 스케줄러가 새 타임라인을 만듭니다([4.5 ⑥](04-worker-scheduling.md#45-tick-워커-한-번의-순회-줄-단위)).
+3. ⑥ 소리 나는 노트를 `bases[i]`의 2의 거듭제곱 구간(`[2^k, 2^(k+1))`)별로 나눕니다. 각 구간은 시간순 노트 인덱스 배열과 그 구간의 가장 긴 `bases[i]`를 가집니다. 검색이 범위를 넓히는 방식은 [5.6](#56-query-반복을-펼쳐서-창-안의-노트-찾기)에서 다룹니다.
+4. 타임라인은 `map`과 `bank`로만 만들어지며 불변입니다. `clip.map`이 바뀌면 스케줄러가 새 타임라인을 만듭니다([4.5 ⑥](04-worker-scheduling.md#45-tick-워커-한-번의-순회-줄-단위)).
 
 ## 5.3 `NBSPlaybackRate`
 
@@ -79,20 +80,20 @@
 ## 5.4 길이 D와 Sound Stopper
 
 ```csharp
-178  public double GetLength(int mapIndex, in NBSPlaybackRate rate, out bool stopped)
+179  public double GetLength(int mapIndex, in NBSPlaybackRate rate, out bool stopped)
      {
-180      stopped = false;
-181      double length = rate.timelineScale * bases[mapIndex];              // ① D = (|T|/|P|) · L / Q
-182      if (!double.IsFinite(length))
-183          return double.NaN;                                             //    재생 안 하는 노트(NaN)
-185      ref readonly NBSMapNote note = ref map.notes[mapIndex];
-186      double stopLength = note.nextStopTime - note.time;                 // ② 다음 Stopper까지 (정방향 기준)
-187      if (stopLength < length)
+181      stopped = false;
+182      double length = rate.timelineScale * bases[mapIndex];              // ① D = (|T|/|P|) · L / Q
+183      if (!double.IsFinite(length))
+184          return double.NaN;                                             //    재생 안 하는 노트(NaN)
+186      ref readonly NBSMapNote note = ref map.notes[mapIndex];
+187      double stopLength = note.nextStopTime - note.time;                 // ② 다음 Stopper까지 (정방향 기준)
+188      if (stopLength < length)
          {
-189          stopped = true;
-190          return stopLength;                                             // ③ D' = min(D, 다음 Stopper − N)
+190          stopped = true;
+191          return stopLength;                                             // ③ D' = min(D, 다음 Stopper − N)
          }
-193      return length;
+194      return length;
      }
 ```
 
@@ -153,58 +154,64 @@
 
 ```csharp
 // Playback/NBSTimeline.Query.cs
-38  public void Query(double position, in NBSPlaybackRate rate, NBSLoopRange? loop, double fromDistance, bool includeFrom, double toDistance, List<NBSPlannedVoice> output)
+42  public void Query(double position, in NBSPlaybackRate rate, NBSLoopRange? loop, double fromDistance, bool includeFrom, double toDistance, List<NBSPlannedVoice> output)
     {
-41      if (!rate.canPlace || toDistance < fromDistance)
-42          return;
-44      bool forward = rate.tempo > 0;
-45      Window window = new Window(rate, loop, fromDistance, includeFrom, toDistance, rate.timelineScale * maximumBase);   // ① 가장 긴 D
-47      if (loop is not { } range || (forward ? position >= range.end : position < range.start))
+47      if (!rate.canPlace || toDistance < fromDistance)
+48          return;
+50      bool forward = rate.tempo > 0;
+51      Window window = new Window(rate, loop, fromDistance, includeFrom, toDistance, GetUnitPlacement(rate).entry);   // ① entry가 노트 시각의 어느 쪽에 있는가
+53      if (loop is not { } range || (forward ? position >= range.end : position < range.start))
         {
-49          QuerySegment(window, position, forward ? double.PositiveInfinity : double.NegativeInfinity, 0, true, output);   // ② 반복 없음/반복 밖
-50          return;
+55          QuerySegment(window, position, forward ? double.PositiveInfinity : double.NegativeInfinity, 0, true, output);   // ② 반복 없음/반복 밖
+56          return;
         }
-53      double segmentStart = position;
-54      double offset = 0;                                        // ③ 이 세그먼트의 시작까지 이미 진행한 거리
-55      for (int segment = 0; offset <= toDistance; segment++)
+59      double segmentStart = position;
+60      double offset = 0;                                        // ③ 이 세그먼트의 시작까지 이미 진행한 거리
+61      for (int segment = 0; offset <= toDistance; segment++)
         {
-57          double boundary = forward ? range.end : range.start;
-58          QuerySegment(window, segmentStart, boundary, offset, segment == 0, output);
-60          offset += Math.Abs(boundary - segmentStart);
-61          segmentStart = forward ? range.start : range.end;     // ④ 다음 세그먼트는 반복 시작(역방향이면 끝)부터
+63          double boundary = forward ? range.end : range.start;
+64          QuerySegment(window, segmentStart, boundary, offset, segment == 0, output);
+66          offset += Math.Abs(boundary - segmentStart);
+67          segmentStart = forward ? range.start : range.end;     // ④ 다음 세그먼트는 반복 시작(역방향이면 끝)부터
         }
     }
 ```
 
-- ① 노트의 entry는 노트 시각 `N`에서 최대 `D`만큼 떨어질 수 있습니다(`N−D`, `N+D`). 그래서 시각으로 검색할 때는 가장 긴 `D`(`maximumLength`)만큼 범위를 넓히고, 실제 entry로 다시 거릅니다.
+- ① 노트의 entry는 `N`, `N+D`, `N−D` 중 하나이며, 어느 것인지는 재생 속도로 정해집니다(5.5). [`GetUnitPlacement`](../Runtime/NBS/Playback/NBSTimeline.Query.cs#L188)는 시각 0, 길이 1인 노트의 배치를 구해서 그 entry(`0`, `1`, `-1`)를 `entryOffset`으로 넘깁니다. 배치 규칙을 다시 쓰지 않고 `NBSNotePlacement.Compute`에서 그대로 얻습니다.
 - ② 반복이 꺼져 있거나 위치가 이미 반복 구간 바깥(정방향으로 `end` 이후)이면, 경계가 무한대인 세그먼트 하나로 끝납니다.
 
 ### `QuerySegment`
 
 ```csharp
-126  void QuerySegment(in Window window, double segmentStart, double boundary, double offset, bool firstSegment, List<NBSPlannedVoice> output)
+226  void QuerySegment(in Window window, double segmentStart, double boundary, double offset, bool firstSegment, List<NBSPlannedVoice> output)
      {
-128      bool forward = window.rate.tempo > 0;
-131      double nearDistance = firstSegment ? window.from - offset : Math.Max(0, window.from - offset);   // ① 늦은 시작은 첫 세그먼트에서만
-132      double farDistance = window.to - offset;
-133      double nearPosition = forward ? segmentStart + nearDistance : segmentStart - nearDistance;
-134      double farPosition = forward ? Math.Min(boundary, segmentStart + farDistance) : Math.Max(boundary, segmentStart - farDistance);
-135      double low = Math.Min(nearPosition, farPosition);                                                // ② 곡 시간 검색 범위
-136      double high = Math.Max(nearPosition, farPosition);
-138      Domain domain = Domain.Create(window.loop, window.loop != null && !double.IsInfinity(boundary), forward, firstSegment);   // ③
-139      ReadOnlySpan<NBSMapNote> notes = map.notes.AsSpan();
-140      for (int i = map.FindNoteAtOrAfter(low - window.maximumLength);                                  // ④ 이진 탐색으로 시작
-              i < notes.Length && notes[i].time <= high + window.maximumLength; i++)
+228      bool forward = window.rate.tempo > 0;
+231      double nearDistance = firstSegment ? window.from - offset : Math.Max(0, window.from - offset);   // ① 늦은 시작은 첫 세그먼트에서만
+232      double farDistance = window.to - offset;
+233      double nearPosition = forward ? segmentStart + nearDistance : segmentStart - nearDistance;
+234      double farPosition = forward ? Math.Min(boundary, segmentStart + farDistance) : Math.Max(boundary, segmentStart - farDistance);
+235      double low = Math.Min(nearPosition, farPosition);                                                // ② entry를 찾을 곡 시간 범위
+236      double high = Math.Max(nearPosition, farPosition);
+238      Domain domain = Domain.Create(window.loop, window.loop != null && !double.IsInfinity(boundary), forward, firstSegment);   // ③
+240      for (int c = 0; c < lengthClasses.Length; c++)                                                   // ④ 길이별 구간마다
          {
-142          if (!domain.Contains(notes[i].time) || !TryPlace(i, window.rate, out var placement, out double length, out bool stopped))
-143              continue;                                                                            // ⑤ 도메인 밖이거나 무음
-145          double entry = placement.entry;
-146          if (forward ? entry >= boundary || (!firstSegment && entry < segmentStart)                 // ⑥ 세그먼트 밖 entry
-                         : entry < boundary || (!firstSegment && entry > segmentStart))
-147              continue;
-149          double distance = offset + (forward ? entry - segmentStart : segmentStart - entry);        // ⑦ 펼친 거리
-150          if (window.Contains(distance))                                                            // ⑧ (from, to] 또는 [from, to]
-151              output.Add(new NBSPlannedVoice(i, distance, entry, placement.GetSourceTime(entry), placement, length, stopped));
+243          int[] group = lengthClasses[c].notes;
+244          double maximumLength = window.rate.timelineScale * lengthClasses[c].maximumBase;              //    이 구간의 가장 긴 D
+245          double first = low - (Math.Max(window.entryOffset, 0) * maximumLength);                        //    entry = N + D면 이른 시각 쪽으로만 넓힘
+246          double last = high - (Math.Min(window.entryOffset, 0) * maximumLength);                        //    entry = N − D면 늦은 시각 쪽으로만 넓힘
+247          for (int j = FindNoteAtOrAfter(group, first); j < group.Length && notes[group[j]].time <= last; j++)   //    이진 탐색으로 시작
+             {
+249              int i = group[j];
+250              if (!domain.Contains(notes[i].time) || !TryPlace(i, window.rate, out var placement, out double length, out bool stopped))
+251                  continue;                                                                            // ⑤ 도메인 밖이거나 무음
+253              double entry = placement.entry;
+254              if (forward ? entry >= boundary || (!firstSegment && entry < segmentStart)                 // ⑥ 세그먼트 밖 entry
+                             : entry < boundary || (!firstSegment && entry > segmentStart))
+255                  continue;
+257              double distance = offset + (forward ? entry - segmentStart : segmentStart - entry);        // ⑦ 펼친 거리
+258              if (window.Contains(distance))                                                            // ⑧ (from, to] 또는 [from, to]
+259                  output.Add(new NBSPlannedVoice(i, distance, entry, placement.GetSourceTime(entry), placement, length, stopped));
+             }
          }
      }
 ```
@@ -213,19 +220,23 @@
 2. ③ `Domain`은 **노트 시각**의 허용 범위입니다.
 
    ```csharp
-   113  public static Domain Create(NBSLoopRange? loop, bool looping, bool forward, bool firstPass)
+   213  public static Domain Create(NBSLoopRange? loop, bool looping, bool forward, bool firstPass)
         {
-   115      if (!looping || loop is not { } range)
-   116          return new Domain(double.NegativeInfinity, double.PositiveInfinity);   // 반복 없음: 전부
-   119      if (firstPass)
-   120          return forward ? new Domain(double.NegativeInfinity, range.end)         // 첫 정방향: intro 포함
+   215      if (!looping || loop is not { } range)
+   216          return new Domain(double.NegativeInfinity, double.PositiveInfinity);   // 반복 없음: 전부
+   219      if (firstPass)
+   220          return forward ? new Domain(double.NegativeInfinity, range.end)         // 첫 정방향: intro 포함
                                : new Domain(range.start, double.PositiveInfinity);      // 첫 역방향: end 뒤 포함
-   122      return new Domain(range.start, range.end);                                  // 이후 바퀴: 반복 구간만
+   222      return new Domain(range.start, range.end);                                  // 이후 바퀴: 반복 구간만
         }
    ```
 
    두 번째 바퀴부터는 반복 구간 안의 노트만 재생합니다. 처음에만 intro(정방향일 때 `start` 이전)가 들어갑니다.
-3. ④ `FindNoteAtOrAfter`는 `NBSMap.notes`(시각순 정렬)에서 이진 탐색합니다(2장). 탐색은 `O(log n + 창 안의 노트 수)`입니다.
+3. ④ entry는 노트 시각에서 그 노트의 `D`만큼만 떨어지므로, 시각으로 찾을 때는 범위를 `D`만큼 넓혀야 합니다.
+   - 맵 전체의 가장 긴 `D` 하나로 넓히면, 길고 낮은 소리 하나 때문에 짧은 노트까지 모두 넓은 범위에서 훑게 됩니다. 예를 들어 YARARARA에서는 key 9의 1초짜리 소리가 `D` = 8초를 만들어, 검색마다 노트 수천 개를 훑었습니다.
+   - 그래서 길이별 구간(5.2 ⑥)마다 **그 구간의 가장 긴 `D`만큼만** 넓힙니다. 구간 안의 노트는 길이가 2배 이내로 비슷하므로, 어느 노트도 자기 길이의 2배를 넘는 범위에서 검사되지 않습니다.
+   - entry가 노트 시각과 같으면(`entryOffset == 0`, 평소 재생처럼 `entryDependsOnLength`가 거짓인 경우) 넓히지 않습니다. 이때는 결과로 나올 노트만 정확히 읽습니다. 그렇지 않으면 entry가 있는 쪽 반대로 한쪽만 넓힙니다.
+   - 구간마다 시간순 인덱스 배열에서 이진 탐색합니다([`FindNoteAtOrAfter(group, time)`](../Runtime/NBS/Playback/NBSTimeline.Query.cs#L191)). 결과의 순서는 구간 순서를 따르며, `Query`는 순서를 약속하지 않습니다.
 4. ⑥ entry가 경계(`loop.end`)에 걸리거나 넘으면 이 바퀴의 노트가 아닙니다. 두 번째 바퀴부터는 `loop.start`보다 앞선 entry(예: `N−D` 배치가 구간 밖으로 삐져나온 경우)도 제외합니다.
 5. ⑦ 펼친 거리 = 앞선 세그먼트들의 길이 합(`offset`) + 이 세그먼트 안에서의 거리. 4장의 스케줄러는 이 거리를 `snapshot.ToClock`으로 시작 클록으로 바꿉니다.
 
@@ -234,27 +245,35 @@
 ## 5.7 `QueryActive`: 지금 울리고 있어야 할 노트
 
 ```csharp
-89   public void QueryActive(double position, in NBSPlaybackRate rate, NBSLoopRange? loop, List<NBSPlannedVoice> output)
+97   public void QueryActive(double position, in NBSPlaybackRate rate, NBSLoopRange? loop, List<NBSPlannedVoice> output)
      {
-92       if (!rate.canPlace) return;
-95       bool forward = rate.tempo > 0;
-96       double maximumLength = rate.timelineScale * maximumBase;
-97       bool looping = loop is { } range && (forward ? position < range.end : position >= range.start);
-99       Domain domain = Domain.Create(loop, looping, forward, true);
-100      QueryContaining(rate, domain, position, position, 0, maximumLength, output);
+101      if (!rate.canPlace) return;
+105      bool forward = rate.tempo > 0;
+106      bool looping = loop is { } range && (forward ? position < range.end : position >= range.start);
+108      Domain domain = Domain.Create(loop, looping, forward, true);
+109      QueryContaining(rate, domain, position, position, 0, output);
      }
 
-155  void QueryContaining(in NBSPlaybackRate rate, Domain domain, double point, double searchCenter, double distance, double maximumLength, List<NBSPlannedVoice> output)
+264  void QueryContaining(in NBSPlaybackRate rate, Domain domain, double point, double searchCenter, double distance, List<NBSPlannedVoice> output)
      {
-158      for (int i = map.FindNoteAtOrAfter(searchCenter - maximumLength); i < notes.Length && notes[i].time <= searchCenter + maximumLength; i++)
+267      NBSNotePlacement unit = GetUnitPlacement(rate);                   // 노트가 [N, N+D]인지 [N−D, N]인지
+269      for (int c = 0; c < lengthClasses.Length; c++)
          {
-160          if (!domain.Contains(notes[i].time) || !TryPlace(i, rate, out var placement, out double length, out bool stopped))
-161              continue;
-163          if (placement.low < point && point < placement.high)        // 위치가 구간 '안'에 있는 노트 (경계 제외)
-164              output.Add(new NBSPlannedVoice(i, distance, point, placement.GetSourceTime(point), placement, length, stopped));
+272          double maximumLength = rate.timelineScale * lengthClasses[c].maximumBase;
+273          double first = searchCenter - (unit.high * maximumLength);     // [N, N+D]면 위치보다 이른 쪽 D만
+274          double last = searchCenter - (unit.low * maximumLength);       // [N−D, N]이면 위치보다 늦은 쪽 D만
+275          for (int j = FindNoteAtOrAfter(group, first); j < group.Length && notes[group[j]].time <= last; j++)
+             {
+278              if (!domain.Contains(notes[i].time) || !TryPlace(i, rate, out var placement, out double length, out bool stopped))
+279                  continue;
+281              if (placement.low < point && point < placement.high)        // 위치가 구간 '안'에 있는 노트 (경계 제외)
+282                  output.Add(new NBSPlannedVoice(i, distance, point, placement.GetSourceTime(point), placement, length, stopped));
+             }
          }
      }
 ```
+
+노트는 재생 속도에 따라 `[N, N+D]` 또는 `[N−D, N]` 중 한쪽에만 놓입니다. 그래서 위치를 덮는 노트는 위치에서 한쪽으로 `D` 이내에만 있고, 길이별 구간마다 그쪽만 찾습니다. 리버스 배치가 바뀌어도 검색할 때 그 순간의 재생 속도로 정하므로 다시 만들 것이 없습니다.
 
 seek이나 재생 시작에서 현재 위치에 **걸쳐 있는** 소리를 `GetSourceTime(position)` 위치부터 바로(거리 0) 재생합니다. 경계를 제외(`<`)하므로, 정확히 지금 시작하는 노트는 이어지는 `Query(…, includeFrom: true)`가 맡습니다. 두 쿼리가 같은 노트를 두 번 내지 않습니다.
 

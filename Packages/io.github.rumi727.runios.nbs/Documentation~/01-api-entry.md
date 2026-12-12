@@ -55,14 +55,15 @@ sequenceDiagram
     N->>F: TryGetMixStamp
     N->>R: SyncInterpolatedTime(0, 앵커 도달 예상 시각) / SyncInterpolatedOutputTime(…)
     N->>S: Resync()
-    S->>N: tempo, pitch, loopRange, clockAnchor 읽기
-    S->>F: TryGetNextMixClock
-    S->>S: lock(gate): generation++, ResyncUnsafe
-    S->>S: QueryActive + Query[0, lookahead]
-    S->>F: PlaySound(paused) · frequency · timeSample · SetDelay · UnPause (노트마다)
+    S->>S: resyncRequest++, generation++ (잠금 없이 요청만 기록)
     S->>W: Signal()
     R->>N: OnPlay() (비어 있음)
     R->>R: 잠금 해제
+    W->>S: Tick: 처리하지 않은 요청이 있음
+    S->>N: tempo, pitch, loopRange, clockAnchor 읽기
+    S->>F: TryGetNextMixClock
+    S->>S: lock(gate): ResyncUnsafe → QueryActive + Query[0, lookahead]
+    S->>F: PlaySound(paused) · frequency · timeSample · SetDelay · UnPause (노트마다)
     loop workerInterval(0.1 s)마다
         W->>S: Tick → 다음 (cursor, lookahead] 예약
     end
@@ -76,11 +77,12 @@ sequenceDiagram
 | 단계 | 장 |
 | --- | --- |
 | 4~8: 앵커와 보간 | [3. 클록 앵커](03-clock-anchor.md) |
-| 9~13: Resync와 예약 | [4. 워커와 예약](04-worker-scheduling.md), [5. 타임라인과 배치](05-timeline-placement.md) |
+| 9~11: Resync 요청 | [6.2 Resync](06-commands-lifecycle.md#62-resync) |
+| 14~18: 워커의 Resync와 예약 | [4. 워커와 예약](04-worker-scheduling.md), [5. 타임라인과 배치](05-timeline-placement.md) |
 | 반복 루프 | [4.5 Tick](04-worker-scheduling.md#45-tick-워커-한-번의-순회-줄-단위), [3.5 SyncTimeToMixer](03-clock-anchor.md#35-믹서를-따라가기-synctimetomixer) |
 | 다른 명령 | [6. 명령과 생명주기](06-commands-lifecycle.md) |
 
-> 클립이 아직 로드 중이면 `scheduler`가 `null`이라 9~13단계가 없습니다. 앵커는 그대로 진행하고, 로드가 끝나 새 스케줄러가 생기면 첫 `Tick`이 Resync하여 그 위치의 소리부터 재생합니다.
+> 클립이 아직 로드 중이면 `scheduler`가 `null`이라 9~11단계와 14~18단계가 없습니다. 앵커는 그대로 진행하고, 로드가 끝나 새 스케줄러가 생기면 첫 `Tick`이 Resync하여 그 위치의 소리부터 재생합니다.
 
 ## 1.3 커스텀 트랜스포트
 
