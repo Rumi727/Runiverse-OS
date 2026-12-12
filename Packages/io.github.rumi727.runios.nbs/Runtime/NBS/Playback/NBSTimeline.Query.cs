@@ -1,8 +1,12 @@
 #nullable enable
+using Unity.Profiling;
+
 namespace RuniOS.NBS
 {
     public sealed partial class NBSTimeline
     {
+        static readonly ProfilerMarker queryMarker = new("NBSTimeline.Query");
+
         /// <summary>
         /// Finds the sounds that start within a range of travel distance from a position.<br/>
         /// 위치에서 진행 거리 범위 안에 시작하는 소리를 찾습니다.
@@ -37,6 +41,8 @@ namespace RuniOS.NBS
         /// </param>
         public void Query(double position, in NBSPlaybackRate rate, NBSLoopRange? loop, double fromDistance, bool includeFrom, double toDistance, List<NBSPlannedVoice> output)
         {
+            using ProfilerMarker.AutoScope profilerScope = queryMarker.Auto();
+
             ArgumentNullException.ThrowIfNull(output);
             if (!rate.canPlace || toDistance < fromDistance)
                 return;
@@ -61,6 +67,8 @@ namespace RuniOS.NBS
                 segmentStart = forward ? range.start : range.end;
             }
         }
+
+        static readonly ProfilerMarker queryActiveMarker = new("NBSTimeline.QueryActive");
 
         /// <summary>
         /// Finds the sounds that are already playing at a position, entered before it and ending after it.<br/>
@@ -88,6 +96,8 @@ namespace RuniOS.NBS
         /// </remarks>
         public void QueryActive(double position, in NBSPlaybackRate rate, NBSLoopRange? loop, List<NBSPlannedVoice> output)
         {
+            using ProfilerMarker.AutoScope profilerScope = queryActiveMarker.Auto();
+
             ArgumentNullException.ThrowIfNull(output);
             if (!rate.canPlace)
                 return;

@@ -1,6 +1,7 @@
 #nullable enable
 using System.Threading;
 using RuniOS.Sounds;
+using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
@@ -150,12 +151,16 @@ namespace RuniOS.NBS
         }
         volatile NBSReversePitchAlignment _reversePitchAlignment;
 
+        static readonly ProfilerMarker disposeMarker = new("NBSVoiceScheduler.Dispose");
+
         /// <summary>
         /// Releases every sound and unregisters the scheduler from <see cref="NBSPlaybackWorker"/>.<br/>
         /// 모든 소리를 해제하고 <see cref="NBSPlaybackWorker"/>에서 스케줄러 등록을 해제합니다.
         /// </summary>
         public void Dispose()
         {
+            using ProfilerMarker.AutoScope profilerScope = disposeMarker.Auto();
+
             NBSPlaybackWorker.Unregister(this);
 
             lock (gate)

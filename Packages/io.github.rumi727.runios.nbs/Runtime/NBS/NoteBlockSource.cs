@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using RuniOS.Resource;
 using RuniOS.Sounds;
 using RuniOS.Tasks;
+using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
@@ -135,6 +136,8 @@ namespace RuniOS.NBS
         /// </remarks>
         public override double outputTime => FoldTime(base.outputTime);
 
+        static readonly ProfilerMarker setTimeMarker = new("NoteBlockSource.SetTime");
+
         /// <summary>
         /// Gets or sets the playback position in seconds. While looping, the getter wraps into the loop range.<br/>
         /// 재생 위치를 초 단위로 가져오거나 설정합니다. 반복 중이면 getter는 반복 범위 안으로 되돌아간 값을 반환합니다.
@@ -152,6 +155,8 @@ namespace RuniOS.NBS
             }
             set
             {
+                using ProfilerMarker.AutoScope profilerScope = setTimeMarker.Auto();
+
                 playingLock.EnterWriteLock();
 
                 try

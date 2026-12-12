@@ -2,6 +2,7 @@
 using System.Threading;
 using RuniOS.NBS;
 using RuniOS.Sounds;
+using Unity.Profiling;
 
 namespace RuniOS.Editor.NBS
 {
@@ -85,6 +86,8 @@ namespace RuniOS.Editor.NBS
             set => scheduler?.volume = value;
         }
 
+        static readonly ProfilerMarker setTimeMarker = new("NBSPreviewTransport.SetTime");
+
         /// <inheritdoc/>
         public double time
         {
@@ -95,6 +98,8 @@ namespace RuniOS.Editor.NBS
             }
             set
             {
+                using ProfilerMarker.AutoScope profilerScope = setTimeMarker.Auto();
+
                 Anchor(value);
                 scheduler?.Resync();
             }
