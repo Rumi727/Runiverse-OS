@@ -83,6 +83,7 @@ namespace RuniOS.NBS
             this.bank = bank;
             this.transport = transport;
             this.system = system ?? SoundSystem.main;
+            removeVoiceHandler = RemoveVoice;
 
             timeline = new NBSTimeline(clip.map, bank);
             committedRate = ReadRate();
@@ -107,6 +108,12 @@ namespace RuniOS.NBS
         readonly List<Voice> voices = [];
         readonly List<Voice> voiceSnapshot = [];
         readonly List<NBSPlannedVoice> planned = [];
+
+        /// <summary>
+        /// The stop handler that every voice subscribes, made once because converting <see cref="RemoveVoice"/> to a delegate allocates a new instance each time.
+        /// Unsubscribing compares the target and the method, so the same instance also removes the handler of any voice.
+        /// </summary>
+        readonly Action<SoundChannel> removeVoiceHandler;
 
         NBSPlaybackRate committedRate;
         double cursorClock;

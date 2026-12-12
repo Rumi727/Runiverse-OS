@@ -24,8 +24,6 @@ namespace RuniOS.NBS
 
             /// <summary>The timeline distance to the stop point while the end clock is released, or <see cref="double.NaN"/>.</summary>
             public double heldEndDistance = double.NaN;
-
-            public Action<SoundChannel>? stopHandler;
         }
 
         /// <summary>The first unmixed DSP clock of one operation and the timeline position there. Nothing is scheduled before <see cref="clock"/>.</summary>
@@ -93,8 +91,6 @@ namespace RuniOS.NBS
                 channel.timeSample = (uint)Math.Clamp(Math.Round(sourceTime * clip.frequency), 0, clip.samples - 1d);
                 channel.SetDelay(startClock, endClock);
 
-                voice.stopHandler = stopped => RemoveVoice(stopped);
-
                 // A mix change either sees the voice in the list or is seen by ApplyMix, so no voice keeps an old mix.
                 lock (mixLock)
                 {
@@ -103,7 +99,8 @@ namespace RuniOS.NBS
                         voices.Add(voice);
                 }
 
-                channel.onStop += voice.stopHandler;
+                // The cached handler is shared by every voice, so subscribing allocates nothing.
+                channel.onStop += removeVoiceHandler;
                 channel.UnPause();
             }
             catch (ObjectDisposedException)
@@ -139,8 +136,8 @@ namespace RuniOS.NBS
 
         void StopVoice(Voice voice)
         {
-            if (voice.stopHandler != null)
-                voice.channel.onStop -= voice.stopHandler;
+            // Removing a handler that the channel does not have, such as one of a voice whose channel already stopped, does nothing.
+            voice.channel.onStop -= removeVoiceHandler;
 
             RemoveVoice(voice.channel);
             voice.channel.Stop();
