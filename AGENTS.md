@@ -108,6 +108,16 @@
 - Avoid unnecessary heap allocations: temporary collections, closures and lambdas that capture state, boxing, `string` building, LINQ, and `params` arrays. This is not a total ban. Allocate when it is really needed, and say why in a comment.
 - Tell hot paths from the others. Code that runs every frame or on every pointer, layout, repaint, or mesh-generation event is a hot path. Allocating there is almost forbidden; if a collection is really needed, cache it in a field and clear it for reuse. Loading, building, rebuilding on a changed input, and other work that runs rarely may allocate when it keeps the code simple.
 
+## Locks and Thread Safety
+
+- A lock exists only to make several operations atomic together. Before taking one, name the invariant it protects: the operations that must not interleave with another thread. If there is none, do not lock.
+- A value that can be updated on its own, such as a counter, a flag, or a reference, does not need a lock. Update it with `Interlocked` or `Volatile` instead, even when it sits next to state that is locked.
+- Do not put unrelated state under one lock for convenience, such as a single `gate` that guards everything in a class. Each lock guards one invariant. State with a different invariant gets its own lock, or none.
+- A thread that takes a lock waits for all the work anyone else does under it. Lumping unrelated work under one lock makes threads wait for work they do not depend on, which defeats the point of using threads. This is worst when the waiting thread is the main thread on a hot path, for example a property setter called on every pointer event or every frame.
+- Keep only the work that must be atomic inside the lock. Do expensive work, such as many native calls or long scans, outside it when correctness allows, or hand it to the thread that owns it instead of making the caller wait.
+- When the same field is written both inside and outside a lock, every write must be atomic (`Interlocked`). A plain `field++` under the lock can lose an update made outside it.
+- Write down what each lock protects next to its declaration.
+
 ## USS Theme Separation
 
 - Each control's styles are split into a base USS imported by the control theme (`ROS Control Style.tss`) and theme USS files imported by a specific theme (for example `Editor/... Style.uss` imported by `ROS Editor Theme.tss`).
