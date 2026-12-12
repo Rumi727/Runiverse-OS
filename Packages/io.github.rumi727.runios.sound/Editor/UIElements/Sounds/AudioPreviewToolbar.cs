@@ -117,7 +117,7 @@ namespace RuniOS.Editor.UIElements.Sounds
             if (loopable != null)
                 loopElement.SetValueWithoutNotify(loopable?.loop ?? false);
 
-            autoPlayElement.style.display = isFollowing != null ? StyleKeyword.Null : DisplayStyle.None;
+            followElement.style.display = isFollowing != null ? StyleKeyword.Null : DisplayStyle.None;
             if (isFollowing != null)
                 followIcon.image = EditorGUIUtility.IconContent(isFollowing ?? false ? "Linked" : "Unlinked").image;
 
