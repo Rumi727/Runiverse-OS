@@ -130,7 +130,9 @@ GridView
 │  │     └─ GridTrack: header + layer
 │  ├─ overlay (SpanGridLayer, 입력 무시) ← 재생 헤드, 반복 구간 등 트랙 전체를 덮는 것
 │  └─ marquee                (상자 선택 사각형)
-├─ horizontal range slider   (axis.scrollRange가 있을 때)
+├─ bottom
+│  ├─ horizontal range slider (항상 표시. axis.scrollRange ?? 아이템 범위 ?? 보이는 범위)
+│  └─ fit-button            (오른쪽 아래 구석, fitsToContent 토글: 켜져 있으면 가로는 슬라이더 범위, 세로는 모든 트랙에 계속 맞추고, 다른 방법으로 뷰를 바꾸면 꺼짐)
 └─ popup-layer               (GridPopup들)
 ```
 
