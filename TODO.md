@@ -34,15 +34,15 @@
 * 이외에도 여러 기능들...
 * ~~리소스 레지스트리 고쳐라 아무리봐도 약간 나사 빠져잇다... 마인크래프트를 참고할 것~~
   * 많이 괜찮아짐
-* Resource 시스템을 더 추상화하여 AssetRef가 더 이상 리소스 레지스트리만을 참조로 하는게 아닌 다양한 에셋 출처를 사용할 수 있게 승격하기
-  * 이유: 프레임워크 사용자가 core를 고치지 않고 Unity Resources, 어드레서블, 에셋번들, 모드 같은 새 에셋 출처를 붙일 확장 지점이 없음 (원 논의: https://chatgpt.com/share/6b1d8352-d2b4-83e8-92e7-7a0df7328d59)
-  * RuniOS 리소스 레지스트리는 Unity 에셋 시스템들과 나란한 resolver 구현체 중 하나로 들어감
-  * resolver 계약은 최대한 단순하게: `Contains<T>`, `TryGetHandle<T>` 두 개만. 나열(keys, count)은 넣지 않음
-    * true면 실제로 있다는 뜻. 비용은 구현 자유 (Resources는 확인하려면 로드해야 함), scope(사용권)만 발급하지 않으면 됨
-  * 에디터 테마(UI 빌더 포함) 변형은 출처가 아니라 UI 문맥에 따른 선택이라 범위 밖. 지금처럼 매니퓰레이터가 고름
-  * `AssetHandle<T>`에서 참조 카운트, 지연 언로드, 봉인을 파일과 무관한 기반 클래스로 분리하고, 파일 의존 부분은 `FileAssetHandle<T>`로
-    * 검증용으로 Resources 구현체 만들어 보기 (Unload는 Destroy 대신 `Resources.UnloadAsset`)
-  * `IAssetHandle.isLoading`은 사용처가 없으니 제거 후보
+* `AssetHandle<T>`에서 참조 카운트, 지연 언로드, 봉인을 파일과 무관한 기반 클래스로 분리하고, 파일 의존 부분은 `FileAssetHandle<T>`로
+  * 지금은 파일이 아닌 에셋의 핸들을 만들려면 수명 관리를 처음부터 다시 짜야 함
+  * `GetEntry()`도 중복 로드 보호 구간에 넣어서, 동시에 `GetScope`를 부르면 두 번 로드할 수 있는 문제도 같이 고치기
+  * 스코프 반납(`ReturnScope`)이 목록을 선형으로 찾아서, 한 에셋을 수천 개가 같이 쓰다 한꺼번에 반납하면 느려질 수 있음. 나눌 때 같이 볼 것
+* (보류) Resource 시스템을 더 추상화하여 AssetRef가 레지스트리 말고 다양한 에셋 출처를 사용할 수 있게 승격하기 (원 논의: https://chatgpt.com/share/6b1d8352-d2b4-83e8-92e7-7a0df7328d59)
+  * 외부 코드도 이미 `AssetRegistryManager.Register`로 core와 똑같이 레지스트리를 붙일 수 있어서 당장은 필요 없음
+  * 다시 꺼낼 조건: id마다 서버에 물어보는 것처럼 조회 자체가 비동기인 출처가 실제로 필요해질 때
+  * 보류한 가장 큰 이유: 오브젝트가 수천 개면 조회마다 최상단 서비스까지 거치는 비용이 커짐. 하게 되면 이것부터 해결하고 측정할 것
+  * 설계는 `ResourceService.design.md`에 있음
 * ~~OS 기능을 사용하기 위한 provider 종류들(IDeviceLocationProvider, IFileManagerProvider 등)을 일괄 관리하는 매니저 설계 만들기~~
   * ~~provider 등록/해제와 함께, D-Bus 서비스(udisks2, FileManager1 등)가 없는 환경에서의 가용성/실패 처리도 한 곳에서 다룰 것~~
   * 서비스 시스템으로 만들어짐.
