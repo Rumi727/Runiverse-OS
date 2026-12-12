@@ -6,7 +6,7 @@ namespace RuniOS.NBS
     public sealed partial class NBSVoiceScheduler<TTransport>
     {
         /// <summary>Records one sound handed to FMOD: what it plays and the clocks it was scheduled with.</summary>
-        sealed class Voice(SoundChannel channel, int mapIndex, double startPosition, WaveAudioClip clip, double ratio, ulong startClock, ulong endClock)
+        sealed class Voice(SoundChannel channel, int mapIndex, double startPosition, WaveAudioClip clip, double ratio, NBSNoteMix mix, ulong startClock, ulong endClock)
         {
             public readonly SoundChannel channel = channel;
             public readonly int mapIndex = mapIndex;
@@ -15,6 +15,10 @@ namespace RuniOS.NBS
             public readonly double startPosition = startPosition;
             public readonly WaveAudioClip clip = clip;
             public readonly double ratio = ratio;
+
+            /// <summary>The mix of the note, kept so a mix change does not read a timeline that the worker may have replaced.</summary>
+            public readonly NBSNoteMix mix = mix;
+
             public ulong startClock = startClock;
             public ulong endClock = endClock;
 
@@ -82,17 +86,22 @@ namespace RuniOS.NBS
             if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out SoundChannel channel))
                 return;
 
-            Voice voice = new Voice(channel, plan.mapIndex, plan.position, clip, ratio, startClock, endClock);
+            Voice voice = new Voice(channel, plan.mapIndex, plan.position, clip, ratio, timeline.GetMix(plan.mapIndex), startClock, endClock);
             try
             {
                 channel.frequency = (float)(clip.frequency * ratio * absolutePitch * Math.Sign(rate.pitch));
                 channel.timeSample = (uint)Math.Clamp(Math.Round(sourceTime * clip.frequency), 0, clip.samples - 1d);
-                ApplyMix(voice);
                 channel.SetDelay(startClock, endClock);
 
                 voice.stopHandler = stopped => RemoveVoice(stopped);
-                lock (voiceLock)
-                    voices.Add(voice);
+
+                // A mix change either sees the voice in the list or is seen by ApplyMix, so no voice keeps an old mix.
+                lock (mixLock)
+                {
+                    ApplyMix(voice);
+                    lock (voiceLock)
+                        voices.Add(voice);
+                }
 
                 channel.onStop += voice.stopHandler;
                 channel.UnPause();

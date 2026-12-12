@@ -77,7 +77,7 @@ namespace RuniOS.NBS
 
             NBSMap map = clip.map;
             if (!ReferenceEquals(map, timeline.map))
-                timeline = new NBSTimeline(map, bank);
+                Volatile.Write(ref timeline, new NBSTimeline(map, bank));
 
             if (!transport.isPlaying || transport.isPaused || !rate.canPlace)
                 return;

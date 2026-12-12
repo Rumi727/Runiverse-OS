@@ -56,7 +56,7 @@ namespace RuniOS.NBS
                 if (isDisposed)
                     return;
 
-                generation++;
+                Interlocked.Increment(ref generation);
                 NBSPlaybackRate previous = committedRate;
                 committedRate = rate;
 
@@ -138,7 +138,7 @@ namespace RuniOS.NBS
                 if (isDisposed)
                     return;
 
-                generation++;
+                Interlocked.Increment(ref generation);
                 double tempo = Math.Abs((double)committedRate.tempo);
 
                 List<Voice> snapshotVoices = SnapshotVoicesUnsafe();
@@ -187,7 +187,7 @@ namespace RuniOS.NBS
                 if (isDisposed)
                     return;
 
-                generation++;
+                Interlocked.Increment(ref generation);
                 double tempo = Math.Abs((double)committedRate.tempo);
 
                 List<Voice> snapshotVoices = SnapshotVoicesUnsafe();
@@ -230,7 +230,7 @@ namespace RuniOS.NBS
                 if (isDisposed)
                     return;
 
-                generation++;
+                Interlocked.Increment(ref generation);
                 StopAllVoicesUnsafe();
                 hasCursor = false;
             }
@@ -250,7 +250,7 @@ namespace RuniOS.NBS
                 if (isDisposed)
                     return;
 
-                generation++;
+                Interlocked.Increment(ref generation);
                 // The new range applies from where the transport anchored the change.
                 ulong changeClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);
                 CancelPendingVoicesUnsafe(changeClock);

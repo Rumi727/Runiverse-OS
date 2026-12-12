@@ -16,6 +16,7 @@ namespace RuniOS.NBS
             void Tick();
         }
 
+        /// <summary>Guards <see cref="clients"/>, <see cref="thread"/>, and <see cref="stopping"/>, so a registered client always has a running thread and only one thread runs.</summary>
         static readonly Lock gate = new();
         static readonly List<IClient> clients = [];
         static readonly AutoResetEvent wakeEvent = new AutoResetEvent(false);

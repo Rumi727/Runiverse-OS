@@ -95,7 +95,14 @@ namespace RuniOS.NBS
         readonly TTransport transport;
         readonly SoundSystem system;
 
+        /// <summary>
+        /// Keeps the voices and the cursor one schedule: a command that stops, pauses, or retimes voices and moves the cursor does not interleave with the worker scheduling from that cursor.
+        /// It guards <see cref="cursorClock"/>, <see cref="hasCursor"/>, <see cref="committedRate"/>, the replacement of <see cref="timeline"/>, the clocks of each voice,
+        /// <see cref="isDisposed"/>, and the buffers <see cref="planned"/> and <see cref="voiceSnapshot"/>.
+        /// </summary>
         readonly Lock gate = new();
+
+        /// <summary>Guards only the <see cref="voices"/> list, which the stop callback changes on the FMOD update thread. Nothing else is locked or called inside it.</summary>
         readonly Lock voiceLock = new();
         readonly List<Voice> voices = [];
         readonly List<Voice> voiceSnapshot = [];
@@ -115,14 +122,7 @@ namespace RuniOS.NBS
         /// Gets the timeline that the scheduler currently places notes with.<br/>
         /// 스케줄러가 현재 노트를 배치하는 데 사용하는 타임라인을 가져옵니다.
         /// </summary>
-        public NBSTimeline currentTimeline
-        {
-            get
-            {
-                lock (gate)
-                    return timeline;
-            }
-        }
+        public NBSTimeline currentTimeline => Volatile.Read(ref timeline);
         NBSTimeline timeline;
 
         /// <summary>
@@ -157,7 +157,7 @@ namespace RuniOS.NBS
                     return;
 
                 isDisposed = true;
-                generation++;
+                Interlocked.Increment(ref generation);
                 StopAllVoicesUnsafe();
             }
         }

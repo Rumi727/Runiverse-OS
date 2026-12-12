@@ -42,6 +42,10 @@ namespace RuniOS.Editor.NBS
         }
 
         readonly NoteBlockClip clip;
+        /// <summary>
+        /// Guards <see cref="anchor"/>, which has two fields and cannot be read or written at once, and the read and rewrite of it in <see cref="MoveAnchor"/> and <see cref="Stop"/>.
+        /// <see cref="GetTime"/> reads the play flags inside it so they match the anchor.
+        /// </summary>
         readonly Lock gate = new();
         NBSVoiceScheduler<NBSPreviewTransport>? scheduler;
 
@@ -163,12 +167,8 @@ namespace RuniOS.Editor.NBS
         /// <inheritdoc/>
         public void Play(double startTime = 0)
         {
-            lock (gate)
-            {
-                _isPlaying = true;
-                _isPaused = false;
-            }
-
+            Volatile.Write(ref _isPlaying, true);
+            Volatile.Write(ref _isPaused, false);
             time = startTime;
         }
 
@@ -189,8 +189,7 @@ namespace RuniOS.Editor.NBS
         public void Pause()
         {
             MoveAnchor();
-            lock (gate)
-                _isPaused = true;
+            Volatile.Write(ref _isPaused, true);
 
             scheduler?.Pause();
         }
@@ -200,8 +199,7 @@ namespace RuniOS.Editor.NBS
         {
             // Moved while still paused, so the held position is kept at the new clock.
             MoveAnchor();
-            lock (gate)
-                _isPaused = false;
+            Volatile.Write(ref _isPaused, false);
 
             scheduler?.UnPause();
         }

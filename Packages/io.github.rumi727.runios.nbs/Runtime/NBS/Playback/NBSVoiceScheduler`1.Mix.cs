@@ -1,4 +1,5 @@
 #nullable enable
+using System.Threading;
 using RuniOS.Sounds;
 
 namespace RuniOS.NBS
@@ -12,7 +13,7 @@ namespace RuniOS.NBS
         public float volume
         {
             get => _volume;
-            set => SetMix(ref _volume, value, static (scheduler, voice) => voice.channel.volume = scheduler.timeline.GetMix(voice.mapIndex).volume * scheduler._volume);
+            set => SetMix(ref _volume, value, static (scheduler, voice) => voice.channel.volume = voice.mix.volume * scheduler._volume);
         }
         float _volume = 1;
 
@@ -113,38 +114,45 @@ namespace RuniOS.NBS
         }
         AudioSpatialState _spatialState;
 
+        /// <summary>Makes a mix change and the creation of a voice atomic to each other. The schedule does not take part, so it is not <see cref="gate"/>.</summary>
+        readonly Lock mixLock = new();
+        readonly List<Voice> mixSnapshot = [];
+
         void SetMix<T>(ref T field, T value, Action<NBSVoiceScheduler<TTransport>, Voice> apply, bool compare = true)
         {
-            lock (gate)
+            lock (mixLock)
             {
                 if (compare && EqualityComparer<T>.Default.Equals(field, value))
                     return;
 
                 field = value;
 
-                List<Voice> snapshot = SnapshotVoicesUnsafe();
-                for (int i = 0; i < snapshot.Count; i++)
+                // Copied so FMOD calls never run under voiceLock, which the stop callback takes.
+                mixSnapshot.Clear();
+                lock (voiceLock)
+                    mixSnapshot.AddRange(voices);
+
+                for (int i = 0; i < mixSnapshot.Count; i++)
                 {
                     try
                     {
-                        apply(this, snapshot[i]);
+                        apply(this, mixSnapshot[i]);
                     }
                     catch (ObjectDisposedException)
                     {
-                        RemoveVoice(snapshot[i].channel);
+                        RemoveVoice(mixSnapshot[i].channel);
                     }
                 }
             }
         }
 
-        float GetPan(Voice voice) => Mathf.Lerp(timeline.GetMix(voice.mapIndex).panning, _panStereo, Math.Abs(_panStereo));
+        float GetPan(Voice voice) => Mathf.Lerp(voice.mix.panning, _panStereo, Math.Abs(_panStereo));
 
         void ApplyMix(Voice voice)
         {
-            NBSNoteMix mix = timeline.GetMix(voice.mapIndex);
             SoundChannel channel = voice.channel;
 
-            channel.volume = mix.volume * _volume;
+            channel.volume = voice.mix.volume * _volume;
             channel.panStereo = GetPan(voice);
             channel.spatialBlend = _spatialBlend;
             channel.dopplerLevel = _dopplerLevel;
