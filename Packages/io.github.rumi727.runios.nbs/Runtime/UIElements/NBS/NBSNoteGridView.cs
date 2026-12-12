@@ -149,7 +149,10 @@ namespace RuniOS.UIElements.NBS
 
         /// <summary>
         /// Gets or sets the clip to show, or <see langword="null"/> to show nothing. Setting it rebuilds the layers and scrolls to the start.<br/>
-        /// 표시할 클립을 가져오거나 설정하며, 아무것도 표시하지 않으려면 <see langword="null"/>입니다. 설정하면 레이어를 다시 만들고 처음으로 스크롤합니다.
+        /// The rows end at the last layer that has a note or that differs from the defaults, such as a name or a lock.
+        /// <br/><br/>
+        /// 표시할 클립을 가져오거나 설정하며, 아무것도 표시하지 않으려면 <see langword="null"/>입니다. 설정하면 레이어를 다시 만들고 처음으로 스크롤합니다.<br/>
+        /// 행은 노트가 있거나 이름, 잠금처럼 기본값과 다른 마지막 레이어까지입니다.
         /// </summary>
         public NoteBlockClip? clip
         {
@@ -187,7 +190,17 @@ namespace RuniOS.UIElements.NBS
                 return;
             }
 
-            int layerCount = newMap.layers.Length;
+            // The rows end at the last layer that has a note or that the user changed, so the empty layers that the file keeps at the end do not count as content.
+            int layerCount = 0;
+            for (int i = newMap.layers.Length - 1; i >= 0; i--)
+            {
+                if (IsLayerChanged(newMap.layers[i]))
+                {
+                    layerCount = i + 1;
+                    break;
+                }
+            }
+
             foreach (ref readonly NBSMapNote note in newMap.notes)
                 layerCount = Math.Max(layerCount, note.layer + 1);
 
@@ -231,6 +244,9 @@ namespace RuniOS.UIElements.NBS
             grid.axis.SetView(0, grid.axis.pixelsPerUnit);
             grid.ScheduleRefresh();
         }
+
+        // A layer the user changed from the defaults of Note Block Studio: a name, a lock or solo, or a volume or stereo position other than 100.
+        static bool IsLayerChanged(in NBSLayer layer) => !string.IsNullOrEmpty(layer.name) || layer.lockState != NBSLayerLock.none || layer.volume != 100 || layer.panning != 100;
 
         VisualElement MakeLayerHeader(int layer)
         {
