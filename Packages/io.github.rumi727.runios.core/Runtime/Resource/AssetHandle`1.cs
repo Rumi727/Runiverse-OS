@@ -92,14 +92,19 @@ namespace RuniOS.Resource
                     lastLoadFailed = assetObject == null || IsDefaultAsset(assetObject);
                     isLoading = false;
                 }
+
+#if UNITY_EDITOR
+                // 외부에서 해제된 에셋은 ExecuteUnload 없이 다시 로드되므로, 먼저 구독을 풀어 항상 하나만 남깁니다.
+                if (!lastLoadFailed)
+                {
+                    UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= ExecuteUnload;
+                    UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ExecuteUnload;
+                }
+#endif
             }
 
             if (assetObject != null && !IsDefaultAsset(assetObject))
             {
-#if UNITY_EDITOR
-                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ExecuteUnload;
-#endif
-
                 AssetScope<TAsset> scope = new AssetScope<TAsset>(this, assetObject, assetScopes.Count);
                 assetScopes.Add(new WeakReference<AssetScope<TAsset>>(scope));
 
