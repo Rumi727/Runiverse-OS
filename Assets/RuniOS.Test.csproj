@@ -49,5 +49,6 @@
     <Reference Include="Microsoft.Interop.LibraryImportGenerator.resources.dll" />
     <Reference Include="System.Text.Json.SourceGeneration.resources.dll" />
     <Reference Include="Newtonsoft.Json.dll" />
+    <Reference Include="ExtendedNumerics.BigDecimal.dll" />
   </ItemGroup>
 </Project>
