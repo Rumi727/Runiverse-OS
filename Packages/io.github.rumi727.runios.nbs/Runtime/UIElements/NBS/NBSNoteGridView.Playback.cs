@@ -23,9 +23,6 @@ namespace RuniOS.UIElements.NBS
         double previousTick;
         double previousRealTime;
 
-        // The tick that a drag on a ruler moves the playhead to, or NaN while not dragging. The player seeks there once, when the drag ends.
-        double dragTick = double.NaN;
-
         // The values the corner shows, so that each text is made again only when its value changes. They are reset when the clip changes.
         long shownHundredths;
         long shownTick;
@@ -71,17 +68,8 @@ namespace RuniOS.UIElements.NBS
             grid.corner.Add(timeDisplay);
             ResetTimeDisplay(null);
 
-            /*
-             * Seeking on every move of a drag would fight with following: the drag position is measured from the view, which following moves to the seeked tick every frame,
-             * so the next move would land on another tick. While dragging, only the playhead moves, and following waits.
-             */
-            grid.selector.dragStarting += args => map != null && player != null && IsSeekPress(args);
-            grid.selector.dragging += args => dragTick = Math.Max(0, args.position);
-            grid.selector.dragEnded += args =>
-            {
-                dragTick = double.NaN;
-                Seek(Math.Max(0, args.position));
-            };
+            grid.selector.dragStarting += static args => IsSeekPress(args);
+            grid.selector.dragging += args => Seek(Math.Max(0, args.position));
             grid.selector.clicking += args =>
             {
                 if (IsSeekPress(args))
@@ -124,13 +112,7 @@ namespace RuniOS.UIElements.NBS
             else
                 ResetPlayback();
 
-            if (map != null && !double.IsNaN(dragTick))
-            {
-                tick = dragTick;
-                time = map.tempo.TickToTime(dragTick);
-                ShowPlayhead(dragTick);
-            }
-            else if (isPlaying)
+            if (isPlaying)
             {
                 // In tick by tick mode the view moves by whole ticks, so the playhead stays on the tick instead of sliding between them.
                 ShowPlayhead(followMode == NBSFollowMode.tickByTick ? Math.Floor(tick) : tick);
