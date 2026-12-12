@@ -8,9 +8,9 @@ using UnityEngine.UIElements;
 
 namespace RuniOS.Resource.VectorImages
 {
-    public sealed class VectorImageAssetHandle(IONode node, FileMetaData fileMetaData) : AssetHandle<VectorImage>(node, fileMetaData)
+    public sealed class VectorImageAssetHandle(IONode node, FileMetaData fileMetaData) : FileAssetHandle<VectorImage>(node, fileMetaData)
     {
-        protected override async UniTask<VectorImage?> Load()
+        protected override async UniTask<VectorImage?> LoadFile()
         {
             string text = await node.file.ReadAllText();
 

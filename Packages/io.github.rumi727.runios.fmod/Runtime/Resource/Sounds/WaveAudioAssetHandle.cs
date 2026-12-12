@@ -6,11 +6,11 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace RuniOS.Resource.Sounds
 {
-    public class WaveAudioAssetHandle(IONode node, FileMetaData fileMetaData, AssetSidecar sidecar) : AssetHandle<WaveAudioClip>(node, fileMetaData)
+    public class WaveAudioAssetHandle(IONode node, FileMetaData fileMetaData, AssetSidecar sidecar) : FileAssetHandle<WaveAudioClip>(node, fileMetaData)
     {
         public AssetSidecar sidecar { get; } = sidecar;
 
-        protected override async UniTask<WaveAudioClip?> Load()
+        protected override async UniTask<WaveAudioClip?> LoadFile()
         {
             await sidecar.Reload();
 

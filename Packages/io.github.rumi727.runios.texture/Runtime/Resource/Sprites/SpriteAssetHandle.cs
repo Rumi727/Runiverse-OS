@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 
 namespace RuniOS.Resource.Sprites
 {
-    public sealed class SpriteAssetHandle(Identifier textureIdentifier, IONode node, FileMetaData fileMetaData, AssetSidecar sidecar) : AssetHandle<Sprite>(node, fileMetaData), IAssetSidecarHandle
+    public sealed class SpriteAssetHandle(Identifier textureIdentifier, IONode node, FileMetaData fileMetaData, AssetSidecar sidecar) : FileAssetHandle<Sprite>(node, fileMetaData), IAssetSidecarHandle
     {
         public Identifier textureIdentifier { get; } = textureIdentifier;
         public AssetSidecar sidecar { get; } = sidecar;
@@ -13,7 +13,7 @@ namespace RuniOS.Resource.Sprites
         public IAssetScope<Texture2D>? textureScope { get; private set; }
         public ImmutableArray<IAssetScope<Texture2D>?> secondarySpriteTextureScopes { get; private set; } = [];
 
-        protected override async UniTask<Sprite?> Load()
+        protected override async UniTask<Sprite?> LoadFile()
         {
             textureScope = await ResourceManager.LoadScopeAsync<Texture2D>(textureIdentifier);
             if (textureScope == null)

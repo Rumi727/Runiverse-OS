@@ -1,7 +1,6 @@
 #nullable enable
 using Cysharp.Threading.Tasks;
 using R3;
-using RuniOS.IO;
 using System.Diagnostics.CodeAnalysis;
 
 namespace RuniOS.Resource
@@ -9,21 +8,16 @@ namespace RuniOS.Resource
     /// <summary>
     /// 단일 에셋에 대한 참조와 로드/언로드 로직을 관리하는 추상 핸들러입니다.
     /// <br/>에셋의 실제 로드는 <see cref="GetScope"/>를 통해 참조될 때 수행됩니다.
+    /// <br/>에셋의 출처에는 관여하지 않습니다. 파일 하나에서 로드하는 핸들은 <see cref="FileAssetHandle{TAsset}"/>를 상속합니다.
     /// </summary>
-    /// <param name="node">에셋 파일에 접근하는 I/O 핸들러입니다.</param>
-    /// <param name="fileMetaData">에셋 파일의 초기 메타 데이터입니다.</param>
     /// <param name="unloadDelayFrame">에셋 스코프 카운트가 0이 된 후 언로드까지 대기할 프레임 수입니다. 기본값은 600입니다.</param>
-    public abstract class AssetHandle<TAsset>(IONode node, FileMetaData fileMetaData, int unloadDelayFrame = 600) : IAssetHandle<TAsset> where TAsset : notnull
+    public abstract class AssetHandle<TAsset>(int unloadDelayFrame = 600) : IAssetHandle<TAsset> where TAsset : notnull
     {
         /// <summary>
-        /// 에셋 파일에 접근하는 데 사용되는 I/O 핸들러를 가져옵니다.
+        /// Gets the name that identifies this handle in log messages.<br/>
+        /// 로그 메시지에서 이 핸들을 구분하는 이름을 가져옵니다.
         /// </summary>
-        public IONode node { get; } = node;
-
-        /// <summary>
-        /// 에셋 파일의 메타 데이터 값을 가져오거나 설정합니다.
-        /// </summary>
-        public FileMetaData fileMetaData { get; private set; } = fileMetaData;
+        protected internal abstract string displayName { get; }
 
         /// <summary>
         /// 에셋 스코프 카운트가 0이 된 후 언로드까지 대기할 프레임 수를 가져옵니다.
@@ -37,6 +31,9 @@ namespace RuniOS.Resource
         /// 에셋이 현재 로드 중인지 여부를 가져오거나 설정합니다.
         /// </summary>
         public bool isLoading { get; private set; }
+
+        // 마지막 로드가 실패했는지 여부. 그 로드를 기다리던 호출자가 로드를 다시 시도하지 않게 합니다.
+        bool lastLoadFailed;
 
         /// <inheritdoc cref="IAssetHandle.isSealed"/>
         public bool isSealed { get; private set; }
@@ -58,30 +55,40 @@ namespace RuniOS.Resource
         {
             if (isSealed)
             {
-                Debug.RuntimeLogWarning($"Cannot create a new AssetScope from sealed AssetHandle '{node.path}'.", GetType().Name);
+                Debug.RuntimeLogWarning($"Cannot create a new AssetScope from sealed AssetHandle '{displayName}'.", GetType().Name);
                 return null;
             }
 
             // 중복 로딩 방지 (경합 조건 방지)
+            bool waited = false;
             while (isLoading)
-                await UniTask.Yield();
-
-            if ((assetObject == null || IsDefaultAsset(assetObject)) && await node.file.GetEntry() is { } entry)
             {
+                waited = true;
+                await UniTask.Yield();
+            }
+
+            if (assetObject == null || IsDefaultAsset(assetObject))
+            {
+                // 기다린 로드가 실패했다면 그 결과를 같이 씁니다.
+                // 대기자가 모두 다시 시도하면 로드가 한 번에 하나씩만 되므로, 대기자 수만큼 로드가 줄을 섭니다.
+                if (waited && lastLoadFailed)
+                    return null;
+
+                // 위의 검사와 이 줄 사이에 await가 있으면 안 됩니다. 있으면 두 호출자가 모두 로드할 수 있습니다.
                 isLoading = true;
 
                 try
                 {
-                    fileMetaData = entry.metaData;
                     assetObject = await Load();
                 }
                 catch (Exception e)
                 {
-                    Debug.RuntimeLogError($"Failed to load asset at path {entry.path}! The exception is: {e}", GetType().Name);
+                    Debug.RuntimeLogError($"Failed to load asset '{displayName}'! The exception is: {e}", GetType().Name);
                     assetObject = GetDefaultAsset();
                 }
                 finally
                 {
+                    lastLoadFailed = assetObject == null || IsDefaultAsset(assetObject);
                     isLoading = false;
                 }
             }
@@ -137,7 +144,7 @@ namespace RuniOS.Resource
             {
                 Debug.RuntimeLogWarning
                 (
-                    $"Invalid or already-returned AssetScope detected! Scope for asset '{node.path}' was not found in the handle's list.\n" +
+                    $"Invalid or already-returned AssetScope detected! Scope for asset '{displayName}' was not found in the handle's list.\n" +
                     "Possible causes: 1. Scope was returned twice. 2. Scope was disposed outside of its lifecycle.",
                     GetType().Name
                 );
@@ -176,7 +183,7 @@ namespace RuniOS.Resource
         }
 
         /// <summary>
-        /// 에셋 파일을 비동기적으로 로드합니다.
+        /// 에셋을 비동기적으로 로드합니다.
         /// </summary>
         /// <returns>로드된 에셋 객체 또는 실패 시 <see langword="null"/>을 반환하는 <see cref="TAsset"/>입니다.</returns>
         /// <exception cref="Exception">
@@ -212,10 +219,10 @@ namespace RuniOS.Resource
                     }
                     catch (Exception e)
                     {
-                        Debug.RuntimeLogError($"Failed to unload asset at path {node.path}! The exception is: {e}", GetType().Name);
+                        Debug.RuntimeLogError($"Failed to unload asset '{displayName}'! The exception is: {e}", GetType().Name);
                     }
 
-                    Debug.Log($"Unloaded asset at path {node.path}", GetType().Name);
+                    Debug.Log($"Unloaded asset '{displayName}'", GetType().Name);
                 });
             }
 
@@ -228,16 +235,7 @@ namespace RuniOS.Resource
         protected virtual TAsset? GetDefaultAsset() => default;
 
         /// <inheritdoc/>
-        public virtual bool IsSameTarget(IAssetHandle other)
-        {
-            if (isSealed || other is not AssetHandle<TAsset> otherHandle)
-                return false;
-
-            if (GetType() != other.GetType() || !node.IsSameTarget(otherHandle.node) || !fileMetaData.IsSameRevision(otherHandle.fileMetaData))
-                return false;
-
-            return this is not IAssetSidecarHandle sidecarHandle || sidecarHandle.sidecar.IsSameTarget(((IAssetSidecarHandle)other).sidecar);
-        }
+        public abstract bool IsSameTarget(IAssetHandle other);
 
         /// <inheritdoc/>
         public void Seal() => isSealed = true;

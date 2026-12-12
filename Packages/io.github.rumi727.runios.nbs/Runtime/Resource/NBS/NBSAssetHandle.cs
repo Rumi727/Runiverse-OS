@@ -17,10 +17,10 @@ namespace RuniOS.Resource.NBS
     /// The metadata used to detect file changes on reload.<br/>
     /// 리로드할 때 파일 변경을 감지하는 데 사용하는 메타데이터입니다.
     /// </param>
-    public sealed class NBSAssetHandle(IONode node, FileMetaData fileMetaData) : AssetHandle<NoteBlockClip>(node, fileMetaData)
+    public sealed class NBSAssetHandle(IONode node, FileMetaData fileMetaData) : FileAssetHandle<NoteBlockClip>(node, fileMetaData)
     {
         /// <inheritdoc/>
-        protected override async UniTask<NoteBlockClip?> Load()
+        protected override async UniTask<NoteBlockClip?> LoadFile()
         {
             NoteBlockClip clip = await NoteBlockClip.LoadAsync(node);
             clip.hideFlags = HideFlags.HideAndDontSave;
