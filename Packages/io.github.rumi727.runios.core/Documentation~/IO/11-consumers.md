@@ -85,8 +85,8 @@ IO 시스템을 실제로 어떻게 쓰는지 core와 다른 패키지의 대표
 에셋 핸들은 노드와 열거 때의 메타데이터를 들고 있다가, 리로드 때 같은 파일인지 비교합니다.
 
 ```csharp
-// Runtime/Resource/AssetHandle`1.cs
-234 if (GetType() != other.GetType() || !node.IsSameTarget(otherHandle.node) || !fileMetaData.IsSameRevision(otherHandle.fileMetaData))
+// Runtime/Resource/FileAssetHandle`1.cs
+70  if (GetType() != other.GetType() || !node.IsSameTarget(otherHandle.node) || !fileMetaData.IsSameRevision(otherHandle.fileMetaData))
 ```
 
 같은 공급자 대상·같은 경로·같은 리비전이면 기존 핸들(이미 로드한 에셋)을 재사용합니다. 이 판정이 [`IsSameTarget`](02-providers-and-nodes.md#22-iioprovider-읽기-계약)과 [`IsSameRevision`](02-providers-and-nodes.md#25-ioentry와-filemetadata)이 따로 있는 이유입니다.

@@ -201,7 +201,8 @@ missing from reload pass -> remove from registry
 ## AssetHandle과 AssetScope
 
 `IAssetHandle`은 레지스트리가 등록한 에셋 핸들의 공통 계약입니다. 모든 핸들이 파일이나 사이드카를 가져야 하는 것은 아닙니다.\
-`AssetHandle<TAsset>`는 일반적인 지연 로드/언로드와 스코프 생명주기를 제공하는 기본 구현이며, 실제 에셋은 필요할 때 `GetScope()`를 통해 로드됩니다.
+`AssetHandle<TAsset>`는 일반적인 지연 로드/언로드와 스코프 생명주기를 제공하는 기본 구현이며, 실제 에셋은 필요할 때 `GetScope()`를 통해 로드됩니다.\
+에셋의 출처에는 관여하지 않으므로, 파일 하나에서 로드하는 핸들은 `FileAssetHandle<TAsset>`를 상속해 `LoadFile()`과 `Unload()`를 구현하고, 그 밖의 출처에서 로드하는 핸들은 `AssetHandle<TAsset>`를 직접 상속합니다.
 
 ```csharp
 IAssetScope<MyAsset>? scope = await handle.GetScope();
@@ -222,7 +223,7 @@ using (scope)
 
 `InstanceAssetHandle<TAsset>`은 이미 존재하는 객체를 직접 감싸며 파일 로드나 사이드카를 요구하지 않습니다.
 
-`IsSameTarget()`은 리로드에서 기존 핸들을 재사용해도 되는지 판단합니다. 일반 `AssetHandle<TAsset>` 구현은 실제 핸들 타입, I/O 대상, 파일 리비전 메타데이터를 비교하며, 핸들이 `IAssetSidecarHandle`도 구현한다면 연결된 `AssetSidecar`의 대상과 리비전도 함께 비교합니다.\
+`IsSameTarget()`은 리로드에서 기존 핸들을 재사용해도 되는지 판단합니다. `FileAssetHandle<TAsset>` 구현은 실제 핸들 타입, I/O 대상, 파일 리비전 메타데이터를 비교하며, 핸들이 `IAssetSidecarHandle`도 구현한다면 연결된 `AssetSidecar`의 대상과 리비전도 함께 비교합니다.\
 `FileMetaData.IsSameRevision()`은 `lastWriteTime`을 필수 비교 기준으로 사용하고, 양쪽에서 제공되는 경우 `size`와 `creationTime`도 추가로 비교합니다. 비교에 필요한 수정 시간을 알 수 없으면 동일한 리비전으로 취급하지 않습니다.
 
 ## AssetSidecar

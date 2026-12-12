@@ -85,7 +85,7 @@ flowchart TB
 | 팩 | `ResourcePack`(.Static), `PackMetaData`, `RequiredPackSort` |
 | 리로드 | `ResourceManager`, `IReloadable`, (`Runtime/Tasks/AsyncReloadGate`, `AsyncTask`) |
 | 레지스트리 | `IAssetRegistry`(`1), `AssetRegistry`, `SimpleAssetRegistry`, `AssetRegistryManager`, `Languages/LanguageAssetRegistry` |
-| 핸들·스코프 | `IAssetHandle`(`1), `AssetHandle`, `InstanceAssetHandle`, `IAssetScope`(`1), `AssetScope`, `InstanceAssetScope`, `DisposeQueue` |
+| 핸들·스코프 | `IAssetHandle`(`1), `AssetHandle`, `FileAssetHandle`, `InstanceAssetHandle`, `IAssetScope`(`1), `AssetScope`, `InstanceAssetScope`, `DisposeQueue` |
 | 참조·바인더 | `IAssetRef`, `AssetRef`, `AssetRefMode`, `AssetScopeBinder` |
 | 사이드카 | `AssetSidecar`, `AssetSidecarPresence`, `IAssetSidecarHandle` |
 | 그 밖 | `Runtime/Localizations/LocalizationData`, `Runtime/Utility/LocalizationUtility`, `Runtime/Json/Converters/Resource/*` |

@@ -201,7 +201,8 @@ However, **registry reload is not required to be a cheap file-indexing pass**. `
 ## AssetHandle and AssetScope
 
 `IAssetHandle` is the common contract for handles registered by asset registries. Not every handle is required to have a backing file or sidecar.\
-`AssetHandle<TAsset>` is the ordinary base implementation for lazy loading, unloading, and scope lifetime. The real asset is loaded through `GetScope()` when needed.
+`AssetHandle<TAsset>` is the ordinary base implementation for lazy loading, unloading, and scope lifetime. The real asset is loaded through `GetScope()` when needed.\
+It does not depend on where the asset comes from. Handles that load from one file inherit `FileAssetHandle<TAsset>` and implement `LoadFile()` and `Unload()`, while handles for any other source inherit `AssetHandle<TAsset>` directly.
 
 ```csharp
 IAssetScope<MyAsset>? scope = await handle.GetScope();
@@ -222,7 +223,7 @@ This reduces unnecessary unload and reload work when the same asset is requested
 
 `InstanceAssetHandle<TAsset>` directly wraps an already-existing object and does not require file loading or a sidecar.
 
-`IsSameTarget()` decides whether an existing handle can be reused during registry reload. The ordinary `AssetHandle<TAsset>` implementation compares the concrete handle type, I/O target, and file revision metadata. If the handle also implements `IAssetSidecarHandle`, the linked `AssetSidecar` target and revision are included in the comparison.\
+`IsSameTarget()` decides whether an existing handle can be reused during registry reload. The `FileAssetHandle<TAsset>` implementation compares the concrete handle type, I/O target, and file revision metadata. If the handle also implements `IAssetSidecarHandle`, the linked `AssetSidecar` target and revision are included in the comparison.\
 `FileMetaData.IsSameRevision()` requires matching `lastWriteTime` values, and additionally compares `size` and `creationTime` when both sides provide those values. If the write time is unavailable, the metadata is not considered the same revision.
 
 ## AssetSidecar

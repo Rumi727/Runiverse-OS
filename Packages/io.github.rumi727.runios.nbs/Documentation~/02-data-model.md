@@ -35,7 +35,7 @@ flowchart LR
 | 경로 | 진입점 | 스레드 |
 | --- | --- | --- |
 | Unity 에셋 | `NoteBlockClipImporter`(`[ScriptedImporter(1, "nbs")]`) → `NoteBlockClip.Create(FileStream)` | 메인(임포트) |
-| 리소스팩 | `NBSAssetRegistry`(`runios:nbs`, 폴더 `assets/{ns}/nbses`) → `NBSAssetHandle.Load` → `NoteBlockClip.LoadAsync(IONode)` | 읽기·빌드는 스레드풀, 생성은 메인 |
+| 리소스팩 | `NBSAssetRegistry`(`runios:nbs`, 폴더 `assets/{ns}/nbses`) → `NBSAssetHandle.LoadFile` → `NoteBlockClip.LoadAsync(IONode)` | 읽기·빌드는 스레드풀, 생성은 메인 |
 | 코드 | `NoteBlockClip.Create()`, `Create(header, notes, layers, instruments)`, `Create(Stream)`, `LoadAsync(IONode)` | 호출자 |
 
 ```csharp

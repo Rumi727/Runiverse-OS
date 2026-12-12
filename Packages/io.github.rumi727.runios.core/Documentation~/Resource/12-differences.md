@@ -19,7 +19,7 @@
 | 87행: `defaultPack`은 `StreamingIOProvider.instance` 사용 | 그런 타입은 없습니다. 등록된 `IStreamingAssetsService`의 공급자이고, 서비스가 없으면 `null`입니다([2.5절](02-resource-packs.md#25-기본-팩과-에디터-팩)). |
 | 186~195행: 핸들 유지·교체·제거, 완료 이벤트에서 최신 핸들 재조회 | 교체·제거된 옛 핸들은 봉인되지 않고 계속 쓸 수 있습니다. 갈아타는 표준 경로는 이벤트가 아니라 `IReloadable`입니다([7.6절](07-handles-and-scopes.md#76-리로드-뒤의-옛-핸들과-seal)). |
 | 218행: `unloadDelayFrame` 뒤 언로드 | 기본값 600프레임, 실제 정리는 `DisposeQueue`가 프레임당 10 ms씩 합니다([7.4절](07-handles-and-scopes.md#74-disposequeue)). |
-| 282행: `SpriteAssetRegistry`처럼 `Reload()`에서 사이드카를 미리 읽을 수도 있음 | `SpriteAssetRegistry`는 그렇게 하지 않습니다. 사이드카는 `SpriteAssetHandle.Load`에서 읽습니다. |
+| 282행: `SpriteAssetRegistry`처럼 `Reload()`에서 사이드카를 미리 읽을 수도 있음 | `SpriteAssetRegistry`는 그렇게 하지 않습니다. 사이드카는 `SpriteAssetHandle.LoadFile`에서 읽습니다. |
 
 ## 12.2 XML 주석과 다른 곳
 
@@ -46,7 +46,6 @@
 | 타입 불일치 시 다음 레지스트리를 보지 않음 | [5.3](05-registries.md#53-조회-세-가지) |
 | `Unregister`가 리로드·핸들을 정리하지 않음 | [5.4](05-registries.md#54-등록과-해제-assetregistrymanager) |
 | 1단계 `IsTracked`가 항상 `false`, `loadTargetDict`가 `List` | [6.2](06-simple-asset-registry.md#62-리로드-1단계-인덱싱) |
-| 비동기 공급자에서 첫 `GetScope` 경합, 어셈블리 리로드 구독 중복 | [7.2](07-handles-and-scopes.md#72-getscope-지연-로드) |
 | `Dispose`하지 않은 스코프 | [7.3](07-handles-and-scopes.md#73-returnscope-참조-세기와-지연-언로드) |
 | `fileMetaData`가 로드 시점으로 덮임 | [7.5](07-handles-and-scopes.md#75-issametarget-언제-옛-핸들을-재사용하나) |
 | `AssetRef` 기본 모드 | [8.1](08-asset-ref-and-binders.md#81-assetref의-세-모드) |

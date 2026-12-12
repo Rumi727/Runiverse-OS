@@ -140,10 +140,10 @@ texture 패키지(`io.github.rumi727.runios.texture`)의 텍스처 레지스트�
 
 ```csharp
 // io.github.rumi727.runios.texture/Runtime/Resource/Textures/TextureAssetHandle.cs
-8   public sealed class TextureAssetHandle(IONode node, FileMetaData fileMetaData, AssetSidecar sidecar) : AssetHandle<Texture2D>(node, fileMetaData), IAssetSidecarHandle
+8   public sealed class TextureAssetHandle(IONode node, FileMetaData fileMetaData, AssetSidecar sidecar) : FileAssetHandle<Texture2D>(node, fileMetaData), IAssetSidecarHandle
     {
 10      public AssetSidecar sidecar { get; } = sidecar;                              // ① IAssetSidecarHandle: 사이드카도 리비전 비교에 참여
-12      protected override async UniTask<Texture2D?> Load()
+12      protected override async UniTask<Texture2D?> LoadFile()
         {
 14          await sidecar.Reload();                                                  // ② 사이드카를 이제 읽음
 16          TextureLoadSettings settings = sidecar.GetValue<TextureLoadSettings>(TextureAssetRegistry.id) ?? TextureLoadSettings.defaultValue;   // ③ "runios:textures" 구역
