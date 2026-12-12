@@ -64,7 +64,19 @@ namespace RuniOS.Sounds
             listeners = new Listeners(this);
 
             lock (systemLifetimeLock)
-                Factory.System_Create(out native).ThrowIfNotOk();
+            {
+                AcquireChannelCallbackUnsafe();
+
+                try
+                {
+                    Factory.System_Create(out native).ThrowIfNotOk();
+                }
+                catch
+                {
+                    ReleaseChannelCallbackUnsafe();
+                    throw;
+                }
+            }
 
             AllocateMixStampState();
 
@@ -82,6 +94,10 @@ namespace RuniOS.Sounds
                         result = native.release().LogErrorIfNotOk();
 
                     native.clearHandle();
+
+                    // A system that failed to release may still call its channel callback, so it keeps the callback.
+                    if (result == RESULT.OK)
+                        ReleaseChannelCallbackUnsafe();
                 }
 
                 // A system that failed to release may still be mixing into the stamp, so it is left allocated.
@@ -320,7 +336,13 @@ namespace RuniOS.Sounds
 
                     RESULT result;
                     lock (systemLifetimeLock)
+                    {
                         result = native.release().LogErrorIfNotOk();
+
+                        // A system that failed to release may still call its channel callback, so it keeps the callback.
+                        if (result == RESULT.OK)
+                            ReleaseChannelCallbackUnsafe();
+                    }
 
                     nativeInitialized = false;
                     native.clearHandle();
@@ -355,6 +377,9 @@ namespace RuniOS.Sounds
             native.init(maxChannels, settings.initFlags ?? INITFLAGS.NORMAL, IntPtr.Zero).ThrowIfNotOk();
             nativeInitialized = true;
             Volatile.Write(ref _maxChannels, maxChannels);
+
+            lock (channelLock)
+                channelTable = new ChannelTable(maxChannels);
 
             native.getSoftwareChannels(out int softwareChannelCount).ThrowIfNotOk();
             Volatile.Write(ref _softwareChannelCount, softwareChannelCount);
@@ -408,8 +433,9 @@ namespace RuniOS.Sounds
             ownedResources.Clear();
             resources.Sort((left, right) => GetReleaseOrder(left).CompareTo(GetReleaseOrder(right)));
 
-            int previousOrder = 0;
-            bool hasPreviousOrder = false;
+            // Channels are not registered resources; they are released first, in the same order as channel groups.
+            int previousOrder = -1;
+            bool hasPreviousOrder = StopAllChannels();
 
             foreach (ISoundSystemResource resource in resources)
             {
@@ -440,7 +466,6 @@ namespace RuniOS.Sounds
 
         static int GetReleaseOrder(ISoundSystemResource resource) => resource switch
         {
-            SoundChannel => -1,
             SoundChannelGroup => -1,
             Processing.DSP => 1,
             WaveAudioClip => 2,

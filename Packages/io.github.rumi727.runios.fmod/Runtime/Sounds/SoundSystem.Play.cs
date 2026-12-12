@@ -77,7 +77,7 @@ namespace RuniOS.Sounds
 
             ArgumentNullException.ThrowIfNull(group);
 
-            return group.UseNative(channelGroup => PlaySoundUnsafe(clip, channelGroup, paused));
+            return group.UseNative(static (channelGroup, state) => state.system.PlaySoundUnsafe(state.clip, channelGroup, state.paused), (system: this, clip, paused));
         }
 
         void ValidatePlayableClip(WaveAudioClip clip)
@@ -95,46 +95,48 @@ namespace RuniOS.Sounds
             try
             {
                 ThrowIfUnavailableUnsafe();
-                return clip.UseNative(sound =>
-                {
-                    native.playSound(sound, channelGroup, true, out Channel channel).ThrowIfNotOk();
 
-                    SoundChannel? soundChannel = null;
-
-                    try
-                    {
-                        soundChannel = new SoundChannel(this, channel, clip) { spatialBlend = 0 };
-                        if (!paused)
-                            channel.setPaused(false).ThrowIfNotOkOfChannel();
-
-                        return soundChannel;
-                    }
-                    catch
-                    {
-                        if (soundChannel != null)
-                        {
-                            try
-                            {
-                                soundChannel.Stop();
-                            }
-                            catch (Exception e)
-                            {
-                                Debug.LogException(e);
-                            }
-                        }
-                        else
-                        {
-                            channel.stop().LogErrorIfNotOk();
-                            channel.clearHandle();
-                        }
-
-                        throw;
-                    }
-                });
+                // The state is passed in a tuple so that starting a channel allocates no closure.
+                return clip.UseNative
+                (
+                    static (sound, state) => state.system.PlaySoundNativeUnsafe(sound, state.clip, state.channelGroup, state.paused),
+                    (system: this, clip, channelGroup, paused)
+                );
             }
             finally
             {
                 nativeLock.ExitReadLock();
+            }
+        }
+
+        SoundChannel PlaySoundNativeUnsafe(Sound sound, WaveAudioClip clip, ChannelGroup channelGroup, bool paused)
+        {
+            native.playSound(sound, channelGroup, true, out Channel channel).ThrowIfNotOk();
+
+            SoundChannel soundChannel;
+            try
+            {
+                soundChannel = StartChannel(channel, clip);
+            }
+            catch
+            {
+                // StartChannel has already ended the registration when FMOD rejected the callback.
+                channel.stop();
+                throw;
+            }
+
+            try
+            {
+                soundChannel.spatialBlend = 0;
+                if (!paused)
+                    channel.setPaused(false).ThrowIfNotOkOfChannel();
+
+                return soundChannel;
+            }
+            catch
+            {
+                soundChannel.Stop();
+                throw;
             }
         }
     }

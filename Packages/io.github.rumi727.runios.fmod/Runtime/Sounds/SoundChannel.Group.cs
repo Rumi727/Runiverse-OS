@@ -1,7 +1,7 @@
 #nullable enable
 namespace RuniOS.Sounds
 {
-    public sealed partial class SoundChannel
+    public readonly partial struct SoundChannel
     {
         /// <summary>
         /// Sets the channel group that receives this channel's output.<br/>

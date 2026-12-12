@@ -1,14 +1,10 @@
 #nullable enable
 using FMOD;
-using System.Threading;
 
 namespace RuniOS.Sounds
 {
-    public sealed partial class SoundChannel
+    public readonly partial struct SoundChannel
     {
-        readonly ReaderWriterLockSlim playbackLock = new();
-        uint? pendingTimeSample;
-
         /// <summary>
         /// Gets or sets the playback rate in hertz.<br/>
         /// 재생 속도를 헤르츠 단위로 가져오거나 설정합니다.
@@ -17,31 +13,10 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getFrequency(out float frequency).ThrowIfNotOkOfChannel();
-                    return frequency;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getFrequency(out float frequency).ThrowIfNotOkOfChannel();
+                return frequency;
             }
-            set
-            {
-                playbackLock.EnterWriteLock();
-
-                try
-                {
-                    native.setFrequency(value).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
-                }
-            }
+            set => native.setFrequency(value).ThrowIfNotOkOfChannel();
         }
 
         /// <summary>
@@ -130,31 +105,10 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getPosition(out uint sample, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return sample;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getPosition(out uint sample, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return sample;
             }
-            set
-            {
-                playbackLock.EnterWriteLock();
-
-                try
-                {
-                    SetTimeSampleUnsafe(value);
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
-                }
-            }
+            set => SetTimeSample(value);
         }
 
         /// <summary>
@@ -176,34 +130,13 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getPosition(out uint sample, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return sample / GetTimeFrequencyUnsafe().Abs();
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getPosition(out uint sample, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return sample / GetTimeFrequency().Abs();
             }
-            set
-            {
-                playbackLock.EnterWriteLock();
-
-                try
-                {
-                    SetTimeSampleUnsafe(value * GetTimeFrequencyUnsafe().Abs());
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
-                }
-            }
+            set => SetTimeSample(value * GetTimeFrequency().Abs());
         }
 
-        float GetTimeFrequencyUnsafe()
+        float GetTimeFrequency()
         {
             if (clip != null)
                 return clip.frequency;
@@ -212,81 +145,36 @@ namespace RuniOS.Sounds
             return frequency;
         }
 
-        void SetTimeSampleUnsafe(double value)
+        void SetTimeSample(double value)
         {
-            if (!TryNormalizeTimeSampleUnsafe(ref value))
+            if (!TryNormalizeTimeSample(ref value))
                 return;
 
+            Slot owner = GetSlot();
             uint sample = value.RoundToUInt();
-            RESULT result = native.setPosition(sample, TIMEUNIT.PCM);
-            if (result == RESULT.ERR_NOTREADY)
+
+            lock (owner.positionLock)
             {
-                if (!pendingTimeSample.HasValue)
-                {
-                    system.onUpdate += RetryPendingTimeSample;
-
-                    if (Volatile.Read(ref _isDisposed) != 0)
-                        system.onUpdate -= RetryPendingTimeSample;
-                }
-
-                pendingTimeSample = sample;
-                return;
-            }
-
-            if (pendingTimeSample.HasValue)
-            {
-                pendingTimeSample = null;
-                system.onUpdate -= RetryPendingTimeSample;
-            }
-
-            result.ThrowIfNotOkOfChannel();
-        }
-
-        void RetryPendingTimeSample()
-        {
-            playbackLock.EnterWriteLock();
-
-            try
-            {
-                if (!pendingTimeSample.HasValue)
-                {
-                    system.onUpdate -= RetryPendingTimeSample;
-                    return;
-                }
-
-                RESULT result = native.setPosition(pendingTimeSample.Value, TIMEUNIT.PCM);
+                RESULT result = native.setPosition(sample, TIMEUNIT.PCM);
                 if (result == RESULT.ERR_NOTREADY)
+                {
+                    owner.SetPendingTimeSampleUnsafe(native, generation, sample);
                     return;
+                }
 
-                pendingTimeSample = null;
-                system.onUpdate -= RetryPendingTimeSample;
-
+                owner.ClearPendingTimeSampleUnsafe(generation);
                 result.ThrowIfNotOkOfChannel();
             }
-            finally
-            {
-                playbackLock.ExitWriteLock();
-            }
         }
 
-        bool TryNormalizeTimeSampleUnsafe(ref double value)
+        bool TryNormalizeTimeSample(ref double value)
         {
             uint samples = this.samples;
             if (samples == 0)
                 return false;
 
-            modeLock.EnterReadLock();
-            bool loop;
-
-            try
-            {
-                native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
-                loop = mode.HasFlag(MODE.LOOP_NORMAL) || mode.HasFlag(MODE.LOOP_BIDI);
-            }
-            finally
-            {
-                modeLock.ExitReadLock();
-            }
+            native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
+            bool loop = mode.HasFlag(MODE.LOOP_NORMAL) || mode.HasFlag(MODE.LOOP_BIDI);
 
             if (loop)
             {
@@ -329,52 +217,19 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    modeLock.EnterReadLock();
-
-                    try
-                    {
-                        native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
-                        return mode.HasFlag(MODE.LOOP_NORMAL) || mode.HasFlag(MODE.LOOP_BIDI);
-                    }
-                    finally
-                    {
-                        modeLock.ExitReadLock();
-                    }
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
+                return mode.HasFlag(MODE.LOOP_NORMAL) || mode.HasFlag(MODE.LOOP_BIDI);
             }
             set
             {
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().modeLock)
                 {
-                    modeLock.EnterWriteLock();
+                    native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
+                    mode &= ~(MODE.LOOP_OFF | MODE.LOOP_NORMAL | MODE.LOOP_BIDI);
+                    mode |= value ? MODE.LOOP_NORMAL : MODE.LOOP_OFF;
 
-                    try
-                    {
-                        native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
-                        mode &= ~(MODE.LOOP_OFF | MODE.LOOP_NORMAL | MODE.LOOP_BIDI);
-                        mode |= value ? MODE.LOOP_NORMAL : MODE.LOOP_OFF;
-
-                        native.setMode(mode).ThrowIfNotOkOfChannel();
-                        native.setLoopCount(value ? -1 : 0).ThrowIfNotOkOfChannel();
-                    }
-                    finally
-                    {
-                        modeLock.ExitWriteLock();
-                    }
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
+                    native.setMode(mode).ThrowIfNotOkOfChannel();
+                    native.setLoopCount(value ? -1 : 0).ThrowIfNotOkOfChannel();
                 }
             }
         }
@@ -391,31 +246,10 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopCount(out int loopCount).ThrowIfNotOkOfChannel();
-                    return loopCount;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopCount(out int loopCount).ThrowIfNotOkOfChannel();
+                return loopCount;
             }
-            set
-            {
-                playbackLock.EnterWriteLock();
-
-                try
-                {
-                    native.setLoopCount(value).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
-                }
-            }
+            set => native.setLoopCount(value).ThrowIfNotOkOfChannel();
         }
 
         /// <summary>
@@ -426,23 +260,12 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopPoints(out uint start, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return (start, end);
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopPoints(out uint start, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return (start, end);
             }
             set
             {
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().loopPointsLock)
                 {
                     uint samples = this.samples;
                     if (samples <= 1)
@@ -451,10 +274,6 @@ namespace RuniOS.Sounds
                     uint start = value.start.Clamp(0, samples - 2);
                     uint end = value.end.Clamp(start + 1, samples - 1);
                     native.setLoopPoints(start, TIMEUNIT.PCM, end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
                 }
             }
         }
@@ -467,33 +286,18 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopPoints(out uint start, TIMEUNIT.PCM, out _, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return start;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopPoints(out uint start, TIMEUNIT.PCM, out _, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return start;
             }
             set
             {
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().loopPointsLock)
                 {
                     native.getLoopPoints(out _, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
                     if (end == 0)
                         return;
 
                     native.setLoopPoints(value.Clamp(0, end - 1), TIMEUNIT.PCM, end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
                 }
             }
         }
@@ -506,33 +310,18 @@ namespace RuniOS.Sounds
         {
             get
             {
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopPoints(out _, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return end;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopPoints(out _, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return end;
             }
             set
             {
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().loopPointsLock)
                 {
                     if (samples <= 1)
                         return;
 
                     native.getLoopPoints(out uint start, TIMEUNIT.PCM, out _, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
                     native.setLoopPoints(start, TIMEUNIT.PCM, value.Clamp(start + 1, samples - 1), TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
                 }
             }
         }
@@ -548,26 +337,15 @@ namespace RuniOS.Sounds
                 if (clip == null)
                     return (0, 0);
 
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopPoints(out uint start, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return (start / clip.frequency, end / clip.frequency);
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopPoints(out uint start, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return (start / clip.frequency, end / clip.frequency);
             }
             set
             {
                 if (clip == null)
                     return;
 
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().loopPointsLock)
                 {
                     uint samples = this.samples;
                     if (samples <= 1)
@@ -576,10 +354,6 @@ namespace RuniOS.Sounds
                     uint start = (value.start * clip.frequency).RoundToUInt().Clamp(0, samples - 2);
                     uint end = (value.end * clip.frequency).RoundToUInt().Clamp(start + 1, samples - 1);
                     native.setLoopPoints(start, TIMEUNIT.PCM, end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
                 }
             }
         }
@@ -595,26 +369,15 @@ namespace RuniOS.Sounds
                 if (clip == null)
                     return 0;
 
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopPoints(out uint start, TIMEUNIT.PCM, out _, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return start / clip.frequency;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopPoints(out uint start, TIMEUNIT.PCM, out _, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return start / clip.frequency;
             }
             set
             {
                 if (clip == null)
                     return;
 
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().loopPointsLock)
                 {
                     native.getLoopPoints(out _, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
                     if (end == 0)
@@ -622,10 +385,6 @@ namespace RuniOS.Sounds
 
                     uint start = (value * clip.frequency).RoundToUInt().Clamp(0, end - 1);
                     native.setLoopPoints(start, TIMEUNIT.PCM, end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
                 }
             }
         }
@@ -641,26 +400,15 @@ namespace RuniOS.Sounds
                 if (clip == null)
                     return 0;
 
-                playbackLock.EnterReadLock();
-
-                try
-                {
-                    native.getLoopPoints(out _, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                    return end / clip.frequency;
-                }
-                finally
-                {
-                    playbackLock.ExitReadLock();
-                }
+                native.getLoopPoints(out _, TIMEUNIT.PCM, out uint end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
+                return end / clip.frequency;
             }
             set
             {
                 if (clip == null)
                     return;
 
-                playbackLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().loopPointsLock)
                 {
                     uint samples = this.samples;
                     if (samples <= 1)
@@ -669,10 +417,6 @@ namespace RuniOS.Sounds
                     native.getLoopPoints(out uint start, TIMEUNIT.PCM, out _, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
                     uint end = (value * clip.frequency).RoundToUInt().Clamp(start + 1, samples - 1);
                     native.setLoopPoints(start, TIMEUNIT.PCM, end, TIMEUNIT.PCM).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    playbackLock.ExitWriteLock();
                 }
             }
         }
@@ -763,15 +507,9 @@ namespace RuniOS.Sounds
         /// </param>
         public void AddFadePoint(ulong dspClock, float volume)
         {
-            playbackLock.EnterWriteLock();
-
-            try
+            lock (GetSlot().fadePointsLock)
             {
                 native.addFadePoint(dspClock, volume).ThrowIfNotOkOfChannel();
-            }
-            finally
-            {
-                playbackLock.ExitWriteLock();
             }
         }
 
@@ -789,15 +527,9 @@ namespace RuniOS.Sounds
         /// </param>
         public void SetFadePointRamp(ulong dspClock, float volume)
         {
-            playbackLock.EnterWriteLock();
-
-            try
+            lock (GetSlot().fadePointsLock)
             {
                 native.setFadePointRamp(dspClock, volume).ThrowIfNotOkOfChannel();
-            }
-            finally
-            {
-                playbackLock.ExitWriteLock();
             }
         }
 
@@ -815,15 +547,9 @@ namespace RuniOS.Sounds
         /// </param>
         public void RemoveFadePoints(ulong startDspClock, ulong endDspClock)
         {
-            playbackLock.EnterWriteLock();
-
-            try
+            lock (GetSlot().fadePointsLock)
             {
                 native.removeFadePoints(startDspClock, endDspClock).ThrowIfNotOkOfChannel();
-            }
-            finally
-            {
-                playbackLock.ExitWriteLock();
             }
         }
 
@@ -837,9 +563,7 @@ namespace RuniOS.Sounds
         /// </returns>
         public (ulong[] dspClocks, float[] volumes) GetFadePoints()
         {
-            playbackLock.EnterReadLock();
-
-            try
+            lock (GetSlot().fadePointsLock)
             {
                 uint pointCount = 0;
                 native.getFadePoints(ref pointCount, null!, null!).ThrowIfNotOkOfChannel();
@@ -852,10 +576,6 @@ namespace RuniOS.Sounds
                 float[] volumes = new float[count];
                 native.getFadePoints(ref pointCount, dspClocks, volumes).ThrowIfNotOkOfChannel();
                 return (dspClocks, volumes);
-            }
-            finally
-            {
-                playbackLock.ExitReadLock();
             }
         }
     }

@@ -1,13 +1,10 @@
 #nullable enable
 using RuniOS.Sounds.Processing;
-using System.Threading;
 
 namespace RuniOS.Sounds
 {
-    public sealed partial class SoundChannel
+    public readonly partial struct SoundChannel
     {
-        readonly ReaderWriterLockSlim mixingLock = new();
-
         /// <summary>
         /// Gets or sets this channel's volume.<br/>
         /// 이 채널의 볼륨을 가져오거나 설정합니다.
@@ -102,7 +99,11 @@ namespace RuniOS.Sounds
         /// Gets indexed access to this channel's reverb wet/send levels.<br/>
         /// 이 채널의 리버브 웻/센드 레벨에 인덱스로 접근합니다.
         /// </summary>
-        public ReverbWetLevel reverbWetLevel { get; }
+        /// <remarks>
+        /// Each access creates a new accessor, because a handle has no place to keep one.<br/>
+        /// 핸들에는 접근자를 보관할 곳이 없으므로 접근할 때마다 새 접근자를 만듭니다.
+        /// </remarks>
+        public ReverbWetLevel reverbWetLevel => new(this);
 
         /// <summary>
         /// Sets the left/right pan level.<br/>
@@ -210,15 +211,9 @@ namespace RuniOS.Sounds
         /// </param>
         public void SetMixMatrix(float[]? matrix, int outputChannels, int inputChannels, int inputChannelHop = 0)
         {
-            mixingLock.EnterWriteLock();
-
-            try
+            lock (GetSlot().mixMatrixLock)
             {
                 native.setMixMatrix(matrix!, outputChannels, inputChannels, inputChannelHop).ThrowIfNotOkOfChannel();
-            }
-            finally
-            {
-                mixingLock.ExitWriteLock();
             }
         }
 
@@ -232,9 +227,7 @@ namespace RuniOS.Sounds
         /// </returns>
         public (float[] matrix, int outputChannels, int inputChannels) GetMixMatrix()
         {
-            mixingLock.EnterReadLock();
-
-            try
+            lock (GetSlot().mixMatrixLock)
             {
                 native.getMixMatrix(null!, out int outputChannels, out int inputChannels).ThrowIfNotOkOfChannel();
 
@@ -244,10 +237,6 @@ namespace RuniOS.Sounds
                 float[] matrix = new float[checked(outputChannels * inputChannels)];
                 native.getMixMatrix(matrix, out _, out _).ThrowIfNotOkOfChannel();
                 return (matrix, outputChannels, inputChannels);
-            }
-            finally
-            {
-                mixingLock.ExitReadLock();
             }
         }
     }

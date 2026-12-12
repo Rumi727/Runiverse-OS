@@ -2,14 +2,11 @@
 using FMOD;
 using FMODUnity;
 using RuniOS.Sounds.Processing;
-using System.Threading;
 
 namespace RuniOS.Sounds
 {
-    public sealed partial class SoundChannel
+    public readonly partial struct SoundChannel
     {
-        readonly ReaderWriterLockSlim spatialLock = new();
-
         /// <summary>
         /// Gets or sets the position and velocity used for 3D spatial audio processing.<br/>
         /// 3D 공간 오디오 처리에 사용할 위치와 속도를 가져오거나 설정합니다.
@@ -55,29 +52,14 @@ namespace RuniOS.Sounds
         {
             get
             {
-                spatialLock.EnterReadLock();
-
-                try
-                {
-                    native.get3DMinMaxDistance(out float min, out float max).ThrowIfNotOkOfChannel();
-                    return (min, max);
-                }
-                finally
-                {
-                    spatialLock.ExitReadLock();
-                }
+                native.get3DMinMaxDistance(out float min, out float max).ThrowIfNotOkOfChannel();
+                return (min, max);
             }
             set
             {
-                spatialLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().distanceLock)
                 {
                     native.set3DMinMaxDistance(value.min, value.max.Clamp(value.min)).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    spatialLock.ExitWriteLock();
                 }
             }
         }
@@ -90,30 +72,15 @@ namespace RuniOS.Sounds
         {
             get
             {
-                spatialLock.EnterReadLock();
-
-                try
-                {
-                    native.get3DMinMaxDistance(out float minimum, out _).ThrowIfNotOkOfChannel();
-                    return minimum;
-                }
-                finally
-                {
-                    spatialLock.ExitReadLock();
-                }
+                native.get3DMinMaxDistance(out float minimum, out _).ThrowIfNotOkOfChannel();
+                return minimum;
             }
             set
             {
-                spatialLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().distanceLock)
                 {
                     native.get3DMinMaxDistance(out _, out float maximum).ThrowIfNotOkOfChannel();
                     native.set3DMinMaxDistance(value, maximum.Clamp(value)).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    spatialLock.ExitWriteLock();
                 }
             }
         }
@@ -126,30 +93,15 @@ namespace RuniOS.Sounds
         {
             get
             {
-                spatialLock.EnterReadLock();
-
-                try
-                {
-                    native.get3DMinMaxDistance(out _, out float maximum).ThrowIfNotOkOfChannel();
-                    return maximum;
-                }
-                finally
-                {
-                    spatialLock.ExitReadLock();
-                }
+                native.get3DMinMaxDistance(out _, out float maximum).ThrowIfNotOkOfChannel();
+                return maximum;
             }
             set
             {
-                spatialLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().distanceLock)
                 {
                     native.get3DMinMaxDistance(out float minimum, out _).ThrowIfNotOkOfChannel();
                     native.set3DMinMaxDistance(minimum, value.Clamp(minimum)).ThrowIfNotOkOfChannel();
-                }
-                finally
-                {
-                    spatialLock.ExitWriteLock();
                 }
             }
         }
@@ -162,50 +114,17 @@ namespace RuniOS.Sounds
         {
             get
             {
-                spatialLock.EnterReadLock();
-
-                try
-                {
-                    modeLock.EnterReadLock();
-
-                    try
-                    {
-                        native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
-                        return GetRolloffMode(mode);
-                    }
-                    finally
-                    {
-                        modeLock.ExitReadLock();
-                    }
-                }
-                finally
-                {
-                    spatialLock.ExitReadLock();
-                }
+                native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
+                return GetRolloffMode(mode);
             }
             set
             {
-                spatialLock.EnterWriteLock();
-
-                try
+                lock (GetSlot().modeLock)
                 {
-                    modeLock.EnterWriteLock();
-
-                    try
-                    {
-                        native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
-                        mode &= ~(MODE._3D_INVERSEROLLOFF | MODE._3D_LINEARROLLOFF | MODE._3D_LINEARSQUAREROLLOFF | MODE._3D_INVERSETAPEREDROLLOFF | MODE._3D_CUSTOMROLLOFF);
-                        mode |= GetFMODRolloffMode(value);
-                        native.setMode(mode).ThrowIfNotOkOfChannel();
-                    }
-                    finally
-                    {
-                        modeLock.ExitWriteLock();
-                    }
-                }
-                finally
-                {
-                    spatialLock.ExitWriteLock();
+                    native.getMode(out MODE mode).ThrowIfNotOkOfChannel();
+                    mode &= ~(MODE._3D_INVERSEROLLOFF | MODE._3D_LINEARROLLOFF | MODE._3D_LINEARSQUAREROLLOFF | MODE._3D_INVERSETAPEREDROLLOFF | MODE._3D_CUSTOMROLLOFF);
+                    mode |= GetFMODRolloffMode(value);
+                    native.setMode(mode).ThrowIfNotOkOfChannel();
                 }
             }
         }

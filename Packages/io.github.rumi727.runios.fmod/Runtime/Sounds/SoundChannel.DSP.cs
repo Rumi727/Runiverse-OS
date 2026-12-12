@@ -1,17 +1,16 @@
 #nullable enable
+using FMOD;
 using RuniOS.Sounds.Processing;
-using System.Threading;
 
 namespace RuniOS.Sounds
 {
-    public sealed partial class SoundChannel
+    public readonly partial struct SoundChannel
     {
-        public DSP dsps { get; }
+        public DSP dsps => new(this);
 
-        public sealed class DSP
+        public readonly struct DSP
         {
             readonly SoundChannel channel;
-            readonly ReaderWriterLockSlim dspLock = new();
 
             internal DSP(SoundChannel channel) => this.channel = channel;
 
@@ -19,26 +18,18 @@ namespace RuniOS.Sounds
             {
                 get
                 {
-                    dspLock.EnterReadLock();
+                    // FMOD checks the index in the same call, so a DSP removed by another thread cannot slip between a count check and the read.
+                    RESULT result = channel.native.getDSP(index, out FMOD.DSP dsp);
+                    if (result == RESULT.ERR_INVALID_PARAM)
+                        throw new ArgumentOutOfRangeException(nameof(index), index, null);
 
-                    try
-                    {
-                        channel.native.getNumDSPs(out int numdsps).ThrowIfNotOkOfChannel();
-                        if (index < 0 || index >= numdsps)
-                            throw new ArgumentOutOfRangeException(nameof(index), index, null);
+                    result.ThrowIfNotOkOfChannel();
 
-                        channel.native.getDSP(index, out FMOD.DSP dsp).ThrowIfNotOkOfChannel();
+                    Processing.DSP? managedDSP = Processing.DSP.GetManaged(dsp.handle);
+                    if (managedDSP == null)
+                        throw new InvalidOperationException("Failed to get Managed DSP from FMOD DSP");
 
-                        Processing.DSP? managedDSP = Processing.DSP.GetManaged(dsp.handle);
-                        if (managedDSP == null)
-                            throw new InvalidOperationException("Failed to get Managed DSP from FMOD DSP");
-
-                        return managedDSP;
-                    }
-                    finally
-                    {
-                        dspLock.ExitReadLock();
-                    }
+                    return managedDSP;
                 }
             }
 
@@ -46,17 +37,8 @@ namespace RuniOS.Sounds
             {
                 get
                 {
-                    dspLock.EnterReadLock();
-
-                    try
-                    {
-                        channel.native.getNumDSPs(out int numdsps).ThrowIfNotOkOfChannel();
-                        return numdsps;
-                    }
-                    finally
-                    {
-                        dspLock.ExitReadLock();
-                    }
+                    channel.native.getNumDSPs(out int numdsps).ThrowIfNotOkOfChannel();
+                    return numdsps;
                 }
             }
 
@@ -82,16 +64,7 @@ namespace RuniOS.Sounds
                 if (dsp.system != channel.system)
                     throw new ArgumentException("The FMOD DSP belongs to a different sound system.", nameof(dsp));
 
-                dspLock.EnterWriteLock();
-
-                try
-                {
-                    dsp.UseNative((nativeDSP, native) => native.addDSP((int)index, nativeDSP).ThrowIfNotOkOfChannel(), channel.native);
-                }
-                finally
-                {
-                    dspLock.ExitWriteLock();
-                }
+                dsp.UseNative((nativeDSP, native) => native.addDSP((int)index, nativeDSP).ThrowIfNotOkOfChannel(), channel.native);
             }
 
             /// <summary>
@@ -108,16 +81,7 @@ namespace RuniOS.Sounds
                 if (dsp.system != channel.system)
                     throw new ArgumentException("The FMOD DSP belongs to a different sound system.", nameof(dsp));
 
-                dspLock.EnterWriteLock();
-
-                try
-                {
-                    dsp.UseNative((nativeDSP, native) => native.removeDSP(nativeDSP).ThrowIfNotOkOfChannel(), channel.native);
-                }
-                finally
-                {
-                    dspLock.ExitWriteLock();
-                }
+                dsp.UseNative((nativeDSP, native) => native.removeDSP(nativeDSP).ThrowIfNotOkOfChannel(), channel.native);
             }
 
             public int IndexOf(Processing.DSP dsp)
@@ -126,20 +90,11 @@ namespace RuniOS.Sounds
                 if (dsp.system != channel.system)
                     throw new ArgumentException("The FMOD DSP belongs to a different sound system.", nameof(dsp));
 
-                dspLock.EnterReadLock();
-
-                try
+                return dsp.UseNative((nativeDSP, native) =>
                 {
-                    return dsp.UseNative((nativeDSP, native) =>
-                    {
-                        native.getDSPIndex(nativeDSP, out int index);
-                        return index;
-                    }, channel.native);
-                }
-                finally
-                {
-                    dspLock.ExitReadLock();
-                }
+                    native.getDSPIndex(nativeDSP, out int index);
+                    return index;
+                }, channel.native);
             }
         }
     }
