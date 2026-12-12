@@ -141,7 +141,7 @@ flowchart TD
 
 1. ① `setSoftwareChannels`, `setSoftwareFormat`, `setDSPBufferSize`는 FMOD가 **`init` 전에만** 받는 설정입니다. 값이 `null`인 필드는 부르지 않으므로 FMOD `System` 객체에 남아 있는 값(처음이면 FMOD 기본값)이 쓰입니다.
 2. ② `init`의 두 인자는 매번 넘겨야 하므로, `null`이면 이 코드의 기본값(4095, `NORMAL`)을 씁니다.
-3. ③ 실제로 적용된 값을 FMOD에서 다시 읽어 필드에 둡니다. [`outputSampleRate`](../Runtime/Sounds/SoundSystem.cs#L115), [`maxChannels`](../Runtime/Sounds/SoundSystem.cs#L122), [`softwareChannelCount`](../Runtime/Sounds/SoundSystem.cs#L129) 속성은 이 필드를 `Volatile.Read`로 읽기만 하므로 잠금 없이 어느 스레드에서나 읽을 수 있습니다.
+3. ③ 실제로 적용된 값을 FMOD에서 다시 읽어 필드에 둡니다. [`outputSampleRate`](../Runtime/Sounds/SoundSystem.cs#L131), [`maxChannels`](../Runtime/Sounds/SoundSystem.cs#L138), [`softwareChannelCount`](../Runtime/Sounds/SoundSystem.cs#L145) 속성은 이 필드를 `Volatile.Read`로 읽기만 하므로 잠금 없이 어느 스레드에서나 읽을 수 있습니다.
 4. ④ 마스터 그룹에 믹스 스탬프 DSP를 붙입니다([6장](06-dsp-clock-and-mix-stamp.md#63-믹스-스탬프-무엇을-왜)). `init`할 때마다 새로 만들어야 하므로 `Reset`에서도 이 메서드를 거칩니다.
 
 설정 타입은 모든 필드가 nullable인 레코드입니다.
@@ -164,7 +164,7 @@ flowchart TD
 
 ## 1.5 수명 상태
 
-시스템의 상태는 [`LifecycleState`](../Runtime/Sounds/SoundSystem.cs#L11) 네 값 중 하나입니다. 필드 [`lifecycleState`](../Runtime/Sounds/SoundSystem.cs#L109)는 `volatile`이고, 바꾸는 곳은 모두 `nativeLock` 쓰기 잠금 안이나 생성자입니다.
+시스템의 상태는 [`LifecycleState`](../Runtime/Sounds/SoundSystem.cs#L11) 네 값 중 하나입니다. 필드 [`lifecycleState`](../Runtime/Sounds/SoundSystem.cs#L125)는 `volatile`이고, 바꾸는 곳은 모두 `nativeLock` 쓰기 잠금 안이나 생성자입니다.
 
 ```mermaid
 stateDiagram-v2
@@ -186,7 +186,7 @@ stateDiagram-v2
 | `Faulted` | `InvalidOperationException` | `false` | 위와 같음 |
 | `Disposed` | `ObjectDisposedException` | `false` | 위와 같음 (`Register`는 `ObjectDisposedException`) |
 
-일반 API가 던지는 예외는 [`ThrowIfUnavailableUnsafe`](../Runtime/Sounds/SoundSystem.ThrowMethods.cs#L6)가 정합니다. 상태 전이 자체를 막는 검사는 [`ThrowIfLifecycleChangeUnavailable`](../Runtime/Sounds/SoundSystem.cs#L389)입니다. `Disposed`와 `Resetting`에서만 던지므로 **`Faulted`에서는 다시 `Reset`하거나 `Dispose`할 수 있습니다.**
+일반 API가 던지는 예외는 [`ThrowIfUnavailableUnsafe`](../Runtime/Sounds/SoundSystem.ThrowMethods.cs#L6)가 정합니다. 상태 전이 자체를 막는 검사는 [`ThrowIfLifecycleChangeUnavailable`](../Runtime/Sounds/SoundSystem.cs#L414)입니다. `Disposed`와 `Resetting`에서만 던지므로 **`Faulted`에서는 다시 `Reset`하거나 `Dispose`할 수 있습니다.**
 
 ## 1.6 `Reset`
 
@@ -235,7 +235,7 @@ stateDiagram-v2
 ```
 
 1. ① 현재 스레드가 이 시스템의 `nativeLock`을 어떤 형태로든 들고 있으면 바로 `InvalidOperationException`을 던집니다. `ReaderWriterLockSlim`은 읽기 잠금을 쓰기 잠금으로 올릴 수 없어서, `Execute`나 `onUpdate` 안에서 `Reset`을 부르면 첫 쓰기 잠금(⑤의 `BeginResourceRelease`)에서 예외가 나거나 멈춥니다. 그 전에 분명한 오류로 막습니다.
-2. ② [`lifecycleLock`](../Runtime/Sounds/SoundSystem.cs#L98)은 `Reset`과 `Dispose` 전체를 한 줄로 세웁니다. 두 작업이 동시에 리소스를 해제하지 않습니다.
+2. ② [`lifecycleLock`](../Runtime/Sounds/SoundSystem.cs#L114)은 `Reset`과 `Dispose` 전체를 한 줄로 세웁니다. 두 작업이 동시에 리소스를 해제하지 않습니다.
 3. ③ `onResetting` 처리기 안에서 다시 `Reset`이나 `Dispose`를 부르는 것을 막습니다. `System.Threading.Lock`은 같은 스레드의 재진입을 허용하므로 ②만으로는 막히지 않습니다.
 4. ④ **상태를 바꾸기 전에** `onResetting`을 부릅니다. 처리기는 아직 `Active`인 시스템에서 옛 DSP 클록을 읽거나, 자기 리소스를 먼저 정리할 수 있습니다.
 5. ⑤ 상태를 `Resetting`으로 바꾸고 소유 리소스 목록을 넘겨받은 뒤, 잠금 밖에서 하나씩 해제합니다([2장](02-resource-ownership.md#25-시스템이-리소스를-한꺼번에-해제하는-경로)).
@@ -262,7 +262,7 @@ sequenceDiagram
 
 `Reset`이 받는 `settings`는 **저장된 설정과 합쳐지지 않습니다.** `init` 전 설정 세 개는 `null`이면 FMOD 객체에 남은 값이 유지되지만, `maxChannels`와 `initFlags`는 `null`이면 4095와 `NORMAL`이 됩니다.
 
-> **관찰된 동작:** `SoundSystem.main.Reset()`을 기본 설정으로 부르면 `initFlags`가 `NORMAL`이 되어, 정적 생성자에서 준 `VOL0_BECOMES_VIRTUAL`([`SoundSystem.cs#L36`](../Runtime/Sounds/SoundSystem.cs#L36))이 빠집니다([`SoundSystem.cs#L355`](../Runtime/Sounds/SoundSystem.cs#L355)).
+> **관찰된 동작:** `SoundSystem.main.Reset()`을 기본 설정으로 부르면 `initFlags`가 `NORMAL`이 되어, 정적 생성자에서 준 `VOL0_BECOMES_VIRTUAL`([`SoundSystem.cs#L36`](../Runtime/Sounds/SoundSystem.cs#L36))이 빠집니다([`SoundSystem.cs#L377`](../Runtime/Sounds/SoundSystem.cs#L377)).
 
 ## 1.7 `Dispose`
 

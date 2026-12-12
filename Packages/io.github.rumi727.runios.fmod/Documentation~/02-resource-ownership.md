@@ -139,65 +139,65 @@
 
 ```csharp
 // Runtime/Sounds/SoundSystem.cs
-368 List<ISoundSystemResource> BeginResourceRelease(LifecycleState nextState)
+393 List<ISoundSystemResource> BeginResourceRelease(LifecycleState nextState)
     {
-370     nativeLock.EnterWriteLock();                                                 // ①
-372     try
+395     nativeLock.EnterWriteLock();                                                 // ①
+397     try
         {
-374         ThrowIfLifecycleChangeUnavailable();
-376         lifecycleState = nextState;                                              // ②
-377         Interlocked.Exchange(ref queuedDisposals, null);
-379         List<ISoundSystemResource> resources = new(ownedResources.Select(x => x.Key));   // ③
-380         ownedResources.Clear();
-381         return resources;
+399         ThrowIfLifecycleChangeUnavailable();
+401         lifecycleState = nextState;                                              // ②
+402         Interlocked.Exchange(ref queuedDisposals, null);
+404         List<ISoundSystemResource> resources = new(ownedResources.Select(x => x.Key));   // ③
+405         ownedResources.Clear();
+406         return resources;
         }
-383     finally
+408     finally
         {
-385         nativeLock.ExitWriteLock();
+410         nativeLock.ExitWriteLock();
         }
     }
 
-398 void ReleaseOwnedResources(List<ISoundSystemResource> resources)
+423 void ReleaseOwnedResources(List<ISoundSystemResource> resources)
     {
-400     lock (resourceDisposalLock)
+425     lock (resourceDisposalLock)
         {
-402         while (activeResourceDisposals != 0)                                     // ④
-403             Monitor.Wait(resourceDisposalLock);
+427         while (activeResourceDisposals != 0)                                     // ④
+428             Monitor.Wait(resourceDisposalLock);
         }
-406     // 진행 중이던 즉시 해제가 실패해 되돌린 소유권까지 현재 lifecycle 작업으로 넘깁니다.
-407     resources.AddRange(ownedResources.Select(x => x.Key));                       // ⑤
-408     ownedResources.Clear();
-409     resources.Sort((left, right) => GetReleaseOrder(left).CompareTo(GetReleaseOrder(right)));   // ⑥
-411     int previousOrder = 0;
-412     bool hasPreviousOrder = false;
-414     foreach (ISoundSystemResource resource in resources)
+431     // 진행 중이던 즉시 해제가 실패해 되돌린 소유권까지 현재 lifecycle 작업으로 넘깁니다.
+432     resources.AddRange(ownedResources.Select(x => x.Key));                       // ⑤
+433     ownedResources.Clear();
+434     resources.Sort((left, right) => GetReleaseOrder(left).CompareTo(GetReleaseOrder(right)));   // ⑥
+436     // Channels are not registered resources; they are released first, in the same order as channel groups.
+437     int previousOrder = -1;
+438     bool hasPreviousOrder = StopAllChannels();                                 // ⑥-1
+440     foreach (ISoundSystemResource resource in resources)
         {
-416         int currentOrder = GetReleaseOrder(resource);
-418         if (nativeInitialized && hasPreviousOrder && previousOrder < currentOrder)
-419             native.update().LogErrorIfNotOk();                                   // ⑦
-421         try
+442         int currentOrder = GetReleaseOrder(resource);
+444         if (nativeInitialized && hasPreviousOrder && previousOrder < currentOrder)
+445             native.update().LogErrorIfNotOk();                                   // ⑦
+447         try
             {
-423             resource.ReleaseUnmanagedResources();                                // ⑧
+449             resource.ReleaseUnmanagedResources();                                // ⑧
             }
-425         catch (Exception exception)
+451         catch (Exception exception)
             {
-427             Debug.LogException(exception);
+453             Debug.LogException(exception);
             }
-431         GC.SuppressFinalize(resource);
-433         previousOrder = currentOrder;
-434         hasPreviousOrder = true;
+457         GC.SuppressFinalize(resource);
+459         previousOrder = currentOrder;
+460         hasPreviousOrder = true;
         }
-437     if (nativeInitialized)
-438         native.update().LogErrorIfNotOk();                                       // ⑨
+463     if (nativeInitialized)
+464         native.update().LogErrorIfNotOk();                                       // ⑨
     }
 
-441 static int GetReleaseOrder(ISoundSystemResource resource) => resource switch
+467 static int GetReleaseOrder(ISoundSystemResource resource) => resource switch
     {
-443     SoundChannel => -1,
-444     SoundChannelGroup => -1,
-445     Processing.DSP => 1,
-446     WaveAudioClip => 2,
-447     _ => 0
+469     SoundChannelGroup => -1,
+470     Processing.DSP => 1,
+471     WaveAudioClip => 2,
+472     _ => 0
     };
 ```
 
@@ -206,7 +206,7 @@
 3. ③ 소유 목록을 일반 리스트로 옮기고 비웁니다. 약한 참조 표가 종료된 래퍼를 계속 들고 있지 않게 하고, 외부 구현을 부르기 전에 시스템의 소유 상태를 정리합니다. (리스트와 LINQ 할당은 드물게 일어나는 종료 경로라 허용됩니다.)
 4. ④ 잠금 밖에서 진행 중인 직접 해제가 모두 끝날 때까지 기다립니다.
 5. ⑤ 그 해제 중 실패해 [§2.3](#23-직접-해제-disposeresource) ⑤에서 소유권이 되돌아온 리소스도 이번 작업이 맡습니다.
-6. ⑥ 종류별 순서로 정렬합니다. **채널·그룹 → 기타 → DSP → 클립** 순입니다. 같은 순서 값끼리의 순서는 정하지 않습니다.
+6. ⑥ 종류별 순서로 정렬합니다. **그룹 → 기타 → DSP → 클립** 순입니다. 같은 순서 값끼리의 순서는 정하지 않습니다. 채널은 등록 리소스가 아니므로, 정렬 뒤 [`StopAllChannels`](../Runtime/Sounds/SoundSystem.Channels.cs#L118)가 그룹보다 먼저(같은 순서 값 `-1`) 시스템의 모든 채널을 멈춥니다([5장 §5.3](05-channel.md#53-종료-콜백과-onstop)).
 7. ⑦ 순서 값이 커질 때마다 `native.update()`를 한 번 부릅니다. 앞 단계(예: 채널 정지)의 변경을 FMOD가 `update`에서 반영하게 한 뒤에, 그 단계가 쓰던 것(채널에 붙어 있던 DSP, 채널이 재생하던 Sound)을 해제하려는 순서입니다.
 8. ⑧ 실패는 기록만 하고 계속합니다. 남은 리소스와 시스템 해제가 멈추면 안 되기 때문입니다.
 9. ⑨ 마지막 단계의 해제도 FMOD가 처리하게 합니다.
@@ -222,7 +222,8 @@ sequenceDiagram
     SS->>SS: ReleaseOwnedResources — active == 0까지 대기
     T->>R: clip.ReleaseUnmanagedResources()
     T->>SS: active-- → PulseAll
-    SS->>R: 채널·그룹 해제
+    SS->>SS: StopAllChannels()
+    SS->>R: 그룹 해제
     SS->>SS: native.update()
     SS->>R: DSP 해제
     SS->>SS: native.update()
@@ -237,11 +238,11 @@ sequenceDiagram
 | [`WaveAudioClip`](../Runtime/Sounds/WaveAudioClip.cs#L98) | `Dispose()` | 쓰기 잠금 → `Sound.release()` → 잠금 밖에서 `nativeLifetime.Dispose()` | `nativeLock` (재귀) | `ERR_INVALID_HANDLE`은 성공으로 봄 |
 | [`SoundChannelGroup`](../Runtime/Sounds/SoundChannelGroup.cs#L71) | `Dispose()` | 쓰기 잠금 → `ChannelGroup.release()` → 핸들 비움 | `nativeLock` (재귀) | 입력 채널·그룹 래퍼는 해제하지 않음 |
 | [`Processing.DSP`](../Runtime/Sounds/Processing/DSP.cs#L161) | `Dispose()` | 쓰기 잠금 → 관리 표에서 제거 → `DSP.release()` → `OnNativeReleaseAccepted()` | `nativeLock` (재귀) | [7장](07-dsp-wrappers.md) |
-| [`SoundChannel`](../Runtime/Sounds/SoundChannel.cs#L106) | `Stop()` | `Stop()` | 없음 | `Dispose()`가 없음. FMOD 종료 콜백이 등록을 풂([5장](05-channel.md#53-종료-콜백과-onstop)) |
+| [`SoundChannel`](../Runtime/Sounds/SoundChannel.cs#L20) | `Stop()` | 없음 (등록 리소스가 아님) | 슬롯의 잠금들 | `readonly struct` 핸들. FMOD 종료 콜백이 슬롯을 풀고, 시스템 종료 때는 `StopAllChannels`가 멈춤([5장](05-channel.md#53-종료-콜백과-onstop)) |
 
 세 클래스(클립, 그룹, DSP)는 같은 모양입니다. 해제 직전에 **자기 쓰기 잠금**을 잡고 `_isDisposed`를 세웁니다. 쓰기 잠금은 진행 중인 `UseNative` 콜백(읽기 잠금)이 모두 끝나기를 기다리므로, 콜백이 쓰고 있는 핸들을 해제하는 일이 없습니다.
 
-`SoundChannel`은 다릅니다. 채널 핸들은 FMOD가 재생이 끝나거나 채널을 다른 소리에 빼앗기면(stolen) 스스로 무효로 만듭니다. 그래서 채널 래퍼는 잠금 대신 FMOD의 핸들 검사에 맡기고, 무효 핸들 오류를 `ObjectDisposedException`으로 바꿉니다([5장](05-channel.md#54-잠금)).
+`SoundChannel`은 다릅니다. 시스템 소유 목록에 등록하지 않고, 시스템의 핸들 표와 재사용 슬롯으로 관리합니다([5장 §5.2](05-channel.md#52-슬롯과-핸들-표)). 채널 핸들은 FMOD가 재생이 끝나거나 채널을 다른 소리에 빼앗기면(stolen) 스스로 무효로 만듭니다. 그래서 채널은 수명 잠금 대신 FMOD의 핸들 검사에 맡기고, 무효 핸들 오류를 `ObjectDisposedException`으로 바꿉니다([5장](05-channel.md#54-잠금)).
 
 ## 2.7 리소스 쪽 잠금: `UseNative`와 `Execute`
 

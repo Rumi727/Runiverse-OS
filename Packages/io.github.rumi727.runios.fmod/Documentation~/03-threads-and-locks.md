@@ -211,9 +211,9 @@ flowchart LR
 | 잠금 | 종류 | 보호하는 것 | 잡는 곳 |
 | --- | --- | --- | --- |
 | [`systemLifetimeLock`](../Runtime/Sounds/SoundSystem.cs#L21) | 정적 `Lock` | 모든 시스템의 `System_Create`/`release` | 생성자, `Dispose` |
-| [`lifecycleLock`](../Runtime/Sounds/SoundSystem.cs#L98) | `Lock` | `Reset`/`Dispose` 전체 | `Reset`, `Dispose` |
-| [`nativeLock`](../Runtime/Sounds/SoundSystem.cs#L97) | `ReaderWriterLockSlim` (재귀) | 상태와 `native` 핸들 | 일반 API(읽기), 상태 전이·네이티브 해제(쓰기) |
-| [`resourceDisposalLock`](../Runtime/Sounds/SoundSystem.cs#L106) | `Monitor` | `activeResourceDisposals` | [2장 §2.3](02-resource-ownership.md#23-직접-해제-disposeresource), [§2.5](02-resource-ownership.md#25-시스템이-리소스를-한꺼번에-해제하는-경로) |
+| [`lifecycleLock`](../Runtime/Sounds/SoundSystem.cs#L114) | `Lock` | `Reset`/`Dispose` 전체 | `Reset`, `Dispose` |
+| [`nativeLock`](../Runtime/Sounds/SoundSystem.cs#L113) | `ReaderWriterLockSlim` (재귀) | 상태와 `native` 핸들 | 일반 API(읽기), 상태 전이·네이티브 해제(쓰기) |
+| [`resourceDisposalLock`](../Runtime/Sounds/SoundSystem.cs#L122) | `Monitor` | `activeResourceDisposals` | [2장 §2.3](02-resource-ownership.md#23-직접-해제-disposeresource), [§2.5](02-resource-ownership.md#25-시스템이-리소스를-한꺼번에-해제하는-경로) |
 | 클립·그룹·DSP `nativeLock` | `ReaderWriterLockSlim` (재귀) | 자기 핸들과 `_isDisposed` | [2장 §2.7](02-resource-ownership.md#27-리소스-쪽-잠금-usenative와-execute) |
 | 채널 `playbackLock` 등 | `ReaderWriterLockSlim` (재귀 없음) | 여러 FMOD 호출로 된 읽기-수정-쓰기 | [5장 §5.4](05-channel.md#54-잠금) |
 | `SoundFileStream.streamLock` | `Lock` | 관리 `Stream`의 위치 | [4장 §4.5](04-clip-creation.md#45-soundfilestream-파일-콜백) |

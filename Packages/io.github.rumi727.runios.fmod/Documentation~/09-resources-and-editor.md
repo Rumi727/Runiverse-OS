@@ -107,7 +107,7 @@ flowchart LR
 | 출력 지연 보정 | 있음(`outputTime`) | 없음 |
 | 결과 | 믹서가 위치를 계산한 순간 기준으로 정확 | 계단만 없앤 근사(`min(channelTime + 경과, length)`) |
 
-`Player.isPlaying`은 채널이 있는지로 판단합니다. 채널이 끝나면 `onStop`이 업데이트 스레드에서 오므로, 필드 정리는 [`EditorThreadDispatcher`](../Editor/Sounds/AudioPreview.Player.cs#L208)로 메인 스레드에 넘깁니다.
+`Player.isPlaying`은 채널이 있는지로 판단합니다. 채널이 끝나면 `onStop`이 업데이트 스레드에서 오므로, 필드 정리는 [`EditorThreadDispatcher`](../Editor/Sounds/AudioPreview.Player.cs#L209)로 메인 스레드에 넘깁니다.
 
 ## 9.3 에디터 리스너 동기화
 

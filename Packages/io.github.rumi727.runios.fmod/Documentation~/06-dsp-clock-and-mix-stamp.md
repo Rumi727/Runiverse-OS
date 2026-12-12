@@ -16,9 +16,9 @@ FMOD는 소리를 블록 단위로 미리 계산하므로, 클록 값만으로�
 
 ## 6.1 DSP 클록과 믹스 블록
 
-FMOD 믹서는 출력 샘플을 **블록 단위**로 계산합니다. 블록 길이(`bufferLength`)와 블록 개수(`bufferCount`)는 `System::getDSPBufferSize`로 읽고, [`SoundSystemSettings.dspBuffer`](01-system-lifecycle.md#14-initializenative와-설정)로 지정할 수 있습니다([`SoundSystem.cs#L351`](../Runtime/Sounds/SoundSystem.cs#L351)).
+FMOD 믹서는 출력 샘플을 **블록 단위**로 계산합니다. 블록 길이(`bufferLength`)와 블록 개수(`bufferCount`)는 `System::getDSPBufferSize`로 읽고, [`SoundSystemSettings.dspBuffer`](01-system-lifecycle.md#14-initializenative와-설정)로 지정할 수 있습니다([`SoundSystem.cs#L373`](../Runtime/Sounds/SoundSystem.cs#L373)).
 
-- **DSP 클록**은 지금까지 믹스한 출력 샘플 수입니다. 마스터 채널 그룹의 `getDSPClock`이 돌려주며, 이 패키지는 [`GetMasterDSPClock()`](../Runtime/Sounds/SoundSystem.cs#L158)으로 노출합니다. 단위는 **출력 샘플**(`outputSampleRate` 기준)입니다.
+- **DSP 클록**은 지금까지 믹스한 출력 샘플 수입니다. 마스터 채널 그룹의 `getDSPClock`이 돌려주며, 이 패키지는 [`GetMasterDSPClock()`](../Runtime/Sounds/SoundSystem.cs#L174)으로 노출합니다. 단위는 **출력 샘플**(`outputSampleRate` 기준)입니다.
 - 믹서는 블록 하나를 다 계산한 뒤 클록을 `bufferLength`만큼 올립니다. 그래서 클록은 매끄럽게 흐르지 않고 **블록 단위 계단**으로 움직입니다. 채널 재생 위치(`timeSample`)도 같은 계단으로 바뀝니다.
 - 믹스된 블록은 곧바로 스피커로 가지 않고 `bufferCount`개짜리 링 버퍼에서 기다립니다. 믹서가 제때 따라가고 있으면 버퍼가 가득 차 있으므로, **실제로 스피커에서 나오는 샘플은 믹스 위치보다 `bufferLength · bufferCount` 샘플 뒤**에 있습니다.
 
@@ -84,7 +84,7 @@ public readonly record struct SoundMixStamp(ulong dspClock, ulong outputClock, l
 
 ### 어떻게 블록마다 끼어드는가
 
-[`CreateMixStampDSPUnsafe`](../Runtime/Sounds/SoundSystem.MixStamp.cs#L135)는 `InitializeNative` 마지막에 호출되어([`SoundSystem.cs#L365`](../Runtime/Sounds/SoundSystem.cs#L365)), 소리를 바꾸지 않는 커스텀 DSP를 **마스터 채널 그룹의 HEAD**에 붙입니다.
+[`CreateMixStampDSPUnsafe`](../Runtime/Sounds/SoundSystem.MixStamp.cs#L135)는 `InitializeNative` 마지막에 호출되어([`SoundSystem.cs#L390`](../Runtime/Sounds/SoundSystem.cs#L390)), 소리를 바꾸지 않는 커스텀 DSP를 **마스터 채널 그룹의 HEAD**에 붙입니다.
 
 ```csharp
 // Runtime/Sounds/SoundSystem.MixStamp.cs
