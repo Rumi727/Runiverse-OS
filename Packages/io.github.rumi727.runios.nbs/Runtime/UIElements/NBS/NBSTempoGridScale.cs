@@ -56,15 +56,29 @@ namespace RuniOS.UIElements.NBS
                     high = middle;
             }
 
-            // Tempo changes can be closer together than their labels are wide, so a label that would overlap the last shown one is left out.
-            double nextLabelTick = double.NegativeInfinity;
-            for (int i = low; i < changes.Length && changes[i].tick <= range.end; i++)
+            int first = low;
+
+            // Find the first change that is right of the range.
+            high = changes.Length;
+            while (low < high)
+            {
+                int middle = (low + high) >> 1;
+                if (changes[middle].tick <= range.end)
+                    low = middle + 1;
+                else
+                    high = middle;
+            }
+
+            // Tempo changes can be closer together than their labels are wide, so a label that would overlap a label shown after it is left out.
+            // The changes are walked from the right, because the later change is the one in effect, so its label wins.
+            double labelLimitTick = double.PositiveInfinity;
+            for (int i = low - 1; i >= first; i--)
             {
                 string? label = null;
-                if (measureLabel != null && changes[i].tick >= nextLabelTick)
+                if (measureLabel != null && changes[i].tick < labelLimitTick && changes[i].tick + (measureLabel(labels[i]) / pixelsPerUnit) <= labelLimitTick)
                 {
                     label = labels[i];
-                    nextLabelTick = changes[i].tick + (measureLabel(label) / pixelsPerUnit);
+                    labelLimitTick = changes[i].tick;
                 }
 
                 lines.Add(new GridLine(changes[i].tick, 1, label));
