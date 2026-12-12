@@ -110,7 +110,7 @@ namespace RuniOS.Editor.Sounds
                         if (channel == null)
                             return 0;
 
-                        double channelTime = channel.time;
+                        double channelTime = channel.Value.time;
                         double now = EditorApplication.timeSinceStartup;
                         if (!channelTime.Approximately(lastChannelTime))
                         {
@@ -132,8 +132,8 @@ namespace RuniOS.Editor.Sounds
 
                     try
                     {
-                        if (channel != null)
-                            channel.time = value;
+                        if (channel is { } current)
+                            current.time = value;
                         else
                             Play(value);
                     }
@@ -174,17 +174,18 @@ namespace RuniOS.Editor.Sounds
 
                 if (channel == null)
                 {
-                    if (!SoundSystem.main.Execute(system => system.PlaySound(clip, true), out channel) || channel == null)
+                    if (!SoundSystem.main.Execute(system => system.PlaySound(clip, true), out SoundChannel newChannel))
                         return;
 
+                    channel = newChannel;
                     lastChannelTime = double.NaN;
 
-                    channel.volume = volume;
-                    channel.loop = loop;
-                    channel.time = startTime;
+                    newChannel.volume = volume;
+                    newChannel.loop = loop;
+                    newChannel.time = startTime;
 
-                    channel.onStop += OnStop;
-                    channel.isPaused = false;
+                    newChannel.onStop += OnStop;
+                    newChannel.isPaused = false;
                 }
                 else
                     time = startTime;
@@ -192,10 +193,10 @@ namespace RuniOS.Editor.Sounds
 
             public void Stop()
             {
-                if (channel != null)
+                if (channel is { } current)
                 {
-                    channel.onStop -= OnStop;
-                    channel.Stop();
+                    current.onStop -= OnStop;
+                    current.Stop();
                 }
 
                 channel = null;
@@ -216,10 +217,10 @@ namespace RuniOS.Editor.Sounds
             {
                 try
                 {
-                    if (channel != null)
+                    if (channel is { } current)
                     {
-                        channel.volume = volume;
-                        channel.loop = loop;
+                        current.volume = volume;
+                        current.loop = loop;
                     }
                 }
                 catch (ObjectDisposedException) { }

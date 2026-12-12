@@ -603,7 +603,7 @@ namespace RuniOS.Sounds
                 if (channel == null)
                     return;
 
-                action.Invoke(channel);
+                action.Invoke(channel.Value);
             }
             catch (ObjectDisposedException)
             {
@@ -615,7 +615,7 @@ namespace RuniOS.Sounds
             }
 
             if (lostChannel != null)
-                HandleChannelLost(lostChannel);
+                HandleChannelLost(lostChannel.Value);
         }
 
         T GetAliveChannelValue<T>(Func<SoundChannel, T> func, T defaultValue)
@@ -628,7 +628,7 @@ namespace RuniOS.Sounds
                 if (channel == null)
                     return defaultValue;
 
-                return func.Invoke(channel);
+                return func.Invoke(channel.Value);
             }
             catch (ObjectDisposedException)
             {
@@ -640,7 +640,7 @@ namespace RuniOS.Sounds
             }
 
             if (lostChannel != null)
-                HandleChannelLost(lostChannel);
+                HandleChannelLost(lostChannel.Value);
 
             return defaultValue;
         }
@@ -711,34 +711,34 @@ namespace RuniOS.Sounds
                     return;
                 }
 
-                if (channel != null)
+                if (channel is { } current)
                 {
                     if (!mixerAdvanced)
                     {
-                        double setTime = channel.time;
+                        double setTime = current.time;
                         SyncInterpolatedTime(setTime);
-                        SyncOutputTimeToLatestMixStamp(channel, setTime);
+                        SyncOutputTimeToLatestMixStamp(current, setTime);
                     }
-                    else if (TryGetChannelTimeAtMixStamp(channel, out double channelTime, out SoundMixStamp stamp))
+                    else if (TryGetChannelTimeAtMixStamp(current, out double channelTime, out SoundMixStamp stamp))
                     {
                         SyncInterpolatedTime(channelTime, stamp.timestamp);
-                        SyncOutputTimeToMixStamp(channelTime, stamp, channel.system.outputSampleRate);
+                        SyncOutputTimeToMixStamp(channelTime, stamp, current.system.outputSampleRate);
                     }
                 }
                 else
                 {
-                    if (scope.asset.system.Execute(system => system.PlaySound(scope.asset, true), out SoundChannel? newChannel) && newChannel != null)
+                    if (scope.asset.system.Execute(system => system.PlaySound(scope.asset, true), out SoundChannel newChannel))
                     {
                         channelLock.EnterWriteLock();
 
                         try
                         {
                             channel = newChannel;
-                            channel.onStop += HandleChannelLost;
+                            newChannel.onStop += HandleChannelLost;
 
-                            channel.time = currentTime;
+                            newChannel.time = currentTime;
 
-                            UnsafeUpdateChannelProperty(channel);
+                            UnsafeUpdateChannelProperty(newChannel);
                         }
                         finally
                         {
@@ -759,7 +759,7 @@ namespace RuniOS.Sounds
             }
 
             if (lostChannel != null)
-                HandleChannelLost(lostChannel);
+                HandleChannelLost(lostChannel.Value);
         }
 
         // 그냥 Stop 하면 onStop 이벤트가 즉시 호출되기 때문에 미리 해제해주어야합니다.
@@ -775,13 +775,13 @@ namespace RuniOS.Sounds
 
             try
             {
-                if (channel == null)
+                if (channel is not { } current)
                     return;
 
-                UnsafeReleasePitchDSPList(channel);
+                UnsafeReleasePitchDSPList(current);
 
-                channel.onStop -= HandleChannelLost;
-                channel.Stop();
+                current.onStop -= HandleChannelLost;
+                current.Stop();
                 channel = null;
 
                 lastTimeSamples = uint.MaxValue;
@@ -802,9 +802,9 @@ namespace RuniOS.Sounds
                 if (channel != lostChannel)
                     return;
 
-                UnsafeReleasePitchDSPList(channel);
+                UnsafeReleasePitchDSPList(lostChannel);
 
-                channel.onStop -= HandleChannelLost;
+                lostChannel.onStop -= HandleChannelLost;
                 channel = null;
 
                 lastTimeSamples = uint.MaxValue;

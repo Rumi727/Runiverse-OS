@@ -79,7 +79,7 @@ namespace RuniOS.NBS
                 ? ToClock(startClock + ((remainingSource / (ratio * absolutePitch)) * snapshot.sampleRate))
                 : 0;
 
-            if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out SoundChannel? channel) || channel == null)
+            if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out SoundChannel channel))
                 return;
 
             Voice voice = new Voice(channel, plan.mapIndex, plan.position, clip, ratio, startClock, endClock);
