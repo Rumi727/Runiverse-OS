@@ -216,14 +216,14 @@ FMOD가 알려 주는 마스터 클록은 "믹스 중인 블록의 시작"일 �
 
 | 호출 | 소스 쪽 순서 | 스케줄러 알림 |
 | --- | --- | --- |
-| `time = v` ([#L146](../Runtime/NBS/NoteBlockSource.cs#L149)) | `base.time = v` → `AnchorUnsafe(v)` | `Resync()` |
+| `time = v` ([#L146](../Runtime/NBS/NoteBlockSource.cs#L146)) | `base.time = v` → `AnchorUnsafe(v)` | `Resync()` |
 | `Play(start)` | `RuniAudioSource.Play` → `_isPlaying = true` → `time = start`(위 행) → `OnPlay`(비어 있음) | `Resync()` (time setter 안) |
 | `Stop()` | `RuniAudioSource.Stop` → `_isPlaying = false` → `time = 0`(Resync: 재생 중이 아니라 전부 정지) → `OnStop` | `Stop()` |
-| `tempo = v` ([#L193](../Runtime/NBS/NoteBlockSource.cs#L198)) | `MoveAnchorUnsafe()`(옛 tempo로) → `base.tempo = v` → `SyncTimeToAnchorUnsafe()` | `OnRateChanged()` |
-| `pitch = v` ([#L218](../Runtime/NBS/NoteBlockSource.cs#L223)) | `base.pitch = v` (타임라인과 무관하므로 앵커 그대로) | `OnRateChanged()` |
+| `tempo = v` ([#L193](../Runtime/NBS/NoteBlockSource.cs#L193)) | `MoveAnchorUnsafe()`(옛 tempo로) → `base.tempo = v` → `SyncTimeToAnchorUnsafe()` | `OnRateChanged()` |
+| `pitch = v` ([#L218](../Runtime/NBS/NoteBlockSource.cs#L218)) | `base.pitch = v` (타임라인과 무관하므로 앵커 그대로) | `OnRateChanged()` |
 | `Pause()` | `RuniAudioSource.Pause` → `_isPaused = true` → `OnPause`: `MoveAnchorUnsafe()` | `Pause()` |
 | `UnPause()` | `RuniAudioSource.UnPause` → `_isPaused = false` → `OnUnPause`: `MoveAnchorUnsafe()` | `UnPause()` |
-| `loop`·`loopStart`·`loopEnd`·`useFileLoopSettings` | `ChangeLoop`([#L361](../Runtime/NBS/NoteBlockSource.cs#L366)): `MoveAnchorUnsafe()`(옛 범위로 접기) → 값 변경 | `OnLoopChanged()` |
+| `loop`·`loopStart`·`loopEnd`·`useFileLoopSettings` | `ChangeLoop`([#L361](../Runtime/NBS/NoteBlockSource.cs#L361)): `MoveAnchorUnsafe()`(옛 범위로 접기) → 값 변경 | `OnLoopChanged()` |
 | `volume`·`panStereo`·3D 속성 | base 값 변경 → `scheduler?.X = v` | (믹스만, [6장](06-commands-lifecycle.md#69-믹스-속성)) |
 
 `tempo` setter가 `SyncTimeToAnchorUnsafe()`를 **두 번** 부르는 이유(`MoveAnchorUnsafe` 안에서 한 번, 끝에서 한 번):
@@ -252,8 +252,8 @@ FMOD가 알려 주는 마스터 클록은 "믹스 중인 블록의 시작"일 �
 ```
 
 - 접기는 **진행 방향의 경계에서만** 일어납니다. 정방향 재생이 `start` 이전(intro)에 있으면 그대로 진행해 반복 구간에 들어옵니다.
-- `NoteBlockSource`는 앵커에 선형 위치를 저장하고 **읽을 때 접습니다.** `time` getter([#L146](../Runtime/NBS/NoteBlockSource.cs#L149)), `outputTime`([#L136](../Runtime/NBS/NoteBlockSource.cs#L137)), `FoldTime`([Clock.cs#L127](../Runtime/NBS/NoteBlockSource.Clock.cs#L127)), 스케줄러의 `TryTakeClockSnapshot`이 그렇게 합니다.
-- 반복 범위는 [`loopRange`](../Runtime/NBS/NoteBlockSource.cs#L350)가 정합니다.
+- `NoteBlockSource`는 앵커에 선형 위치를 저장하고 **읽을 때 접습니다.** `time` getter([#L146](../Runtime/NBS/NoteBlockSource.cs#L146)), `outputTime`([#L136](../Runtime/NBS/NoteBlockSource.cs#L136)), `FoldTime`([Clock.cs#L127](../Runtime/NBS/NoteBlockSource.Clock.cs#L127)), 스케줄러의 `TryTakeClockSnapshot`이 그렇게 합니다.
+- 반복 범위는 [`loopRange`](../Runtime/NBS/NoteBlockSource.cs#L345)가 정합니다.
   - `loop`가 꺼져 있으면 `null`입니다.
   - `useFileLoopSettings`가 켜져 있고 NBS 헤더 반복이 켜져 있으면 `[TickToTime(header.loopStartTick), clip.length]`입니다.
   - 그 밖에는 `loopStart`·`loopEnd`를 곡 길이로 제한한 범위입니다.

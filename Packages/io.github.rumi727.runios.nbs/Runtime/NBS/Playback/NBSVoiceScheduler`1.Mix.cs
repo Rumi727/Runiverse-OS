@@ -1,7 +1,6 @@
 #nullable enable
 using System.Threading;
 using RuniOS.Sounds;
-using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
@@ -119,12 +118,8 @@ namespace RuniOS.NBS
         readonly Lock mixLock = new();
         readonly List<Voice> mixSnapshot = [];
 
-        static readonly ProfilerMarker setMixMarker = new("NBSVoiceScheduler.SetMix");
-
         void SetMix<T>(ref T field, T value, Action<NBSVoiceScheduler<TTransport>, Voice> apply, bool compare = true)
         {
-            using ProfilerMarker.AutoScope profilerScope = setMixMarker.Auto();
-
             lock (mixLock)
             {
                 if (compare && EqualityComparer<T>.Default.Equals(field, value))

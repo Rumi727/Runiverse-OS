@@ -191,8 +191,8 @@ stateDiagram-v2
 
 ```csharp
 // Editor/NBS/NBSPreviewTransport.cs
-22   public sealed class NBSPreviewTransport : INBSTransport, IPlayControl, IPausable, IStoppable, ISeekable, ILoopControl, ITempoControl, IPitchControl, IDisposable
-36   public NBSPreviewTransport(NoteBlockClip clip, NBSInstrumentBank bank)
+21   public sealed class NBSPreviewTransport : INBSTransport, IPlayControl, IPausable, IStoppable, ISeekable, ILoopControl, ITempoControl, IPitchControl, IDisposable
+35   public NBSPreviewTransport(NoteBlockClip clip, NBSInstrumentBank bank)
      {
          this.clip = clip;
          _loop = clip.header.loop;                                          // ① 반복 여부의 초기값은 파일 설정
@@ -301,7 +301,7 @@ stateDiagram-v2
 
 **반복 범위는 파일 설정으로 고정**입니다.
 
-- `loopStart`는 `TickToTime(header.loopStartTick)`, `loopEnd`는 `clip.length`입니다. setter는 아무것도 하지 않습니다([`#L119`](../Editor/NBS/NBSPreviewTransport.cs#L124)).
+- `loopStart`는 `TickToTime(header.loopStartTick)`, `loopEnd`는 `clip.length`입니다. setter는 아무것도 하지 않습니다([`#L119`](../Editor/NBS/NBSPreviewTransport.cs#L119)).
 - 켜고 끌 수 있는 것은 `loop`뿐입니다.
 
 ### 사운드 시스템 리셋

@@ -1,6 +1,5 @@
 #nullable enable
 using RuniOS.Sounds;
-using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
@@ -36,8 +35,6 @@ namespace RuniOS.NBS
         /// </exception>
         public NBSTimeline(NBSMap map, NBSInstrumentBank bank)
         {
-            using ProfilerMarker.AutoScope profilerScope = createMarker.Auto();
-
             ArgumentNullException.ThrowIfNull(map);
             ArgumentNullException.ThrowIfNull(bank);
 
@@ -73,8 +70,6 @@ namespace RuniOS.NBS
 
             lengthClasses = CreateLengthClasses(bases);
         }
-
-        static readonly ProfilerMarker createMarker = new("NBSTimeline.ctor");
 
         readonly WaveAudioClip?[] clips;
         readonly double[] ratios;

@@ -124,7 +124,7 @@ sequenceDiagram
 | `resyncRequest` | `Resync`가 잠금 없이 올리는 요청 수입니다. `handledResyncRequest`와 다르면 워커가 다음 순회에서 다시 맞춥니다(4.5). |
 | `committedRate` | `OnRateChanged`가 "무엇에서 무엇으로 바뀌었는가"를 알기 위한 이전 값(6장). |
 
-생성자([`#L76`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.cs#L76))는 `NBSTimeline`을 만들고, `committedRate = ReadRate()`로 초기화한 뒤 **워커에 등록**합니다. 처음에는 `hasCursor == false`이므로 첫 `Tick`에서 Resync가 일어납니다.
+생성자([`#L75`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.cs#L75))는 `NBSTimeline`을 만들고, `committedRate = ReadRate()`로 초기화한 뒤 **워커에 등록**합니다. 처음에는 `hasCursor == false`이므로 첫 `Tick`에서 Resync가 일어납니다.
 
 ## 4.4 거리(distance)와 `ClockSnapshot`
 
@@ -166,45 +166,45 @@ sequenceDiagram
 
 ```csharp
 // NBSVoiceScheduler`1.Tick.cs
-11  void NBSPlaybackWorker.IClient.Tick()
+8   void NBSPlaybackWorker.IClient.Tick()
     {
-17      long observedGeneration = Volatile.Read(ref generation);      // ① 먼저 세대를 기억
-18      long observedResyncRequest = Volatile.Read(ref resyncRequest);
-19      bool resync = observedResyncRequest != handledResyncRequest;  //    처리하지 않은 Resync 요청이 있는가
-20      if (!resync && (!transport.isPlaying || transport.isPaused))  // ② 요청도 없고 재생 중도 아니면 할 일 없음
-21          return;
-23      NBSPlaybackRate rate = ReadRate();                            // ③ tempo, pitch, 정렬 (트랜스포트 읽기)
-24      NBSLoopRange? loop = ReadLoop();                              //    반복 범위 (트랜스포트 읽기)
-25      bool hasSnapshot = TryTakeClockSnapshot(rate, loop, out ClockSnapshot snapshot);
-26      if (!resync && (!rate.canPlace || !hasSnapshot))              // ④ tempo/pitch 0, 클록 없음
-27          return;
-29      lock (gate)
+12      long observedGeneration = Volatile.Read(ref generation);      // ① 먼저 세대를 기억
+13      long observedResyncRequest = Volatile.Read(ref resyncRequest);
+14      bool resync = observedResyncRequest != handledResyncRequest;  //    처리하지 않은 Resync 요청이 있는가
+15      if (!resync && (!transport.isPlaying || transport.isPaused))  // ② 요청도 없고 재생 중도 아니면 할 일 없음
+16          return;
+18      NBSPlaybackRate rate = ReadRate();                            // ③ tempo, pitch, 정렬 (트랜스포트 읽기)
+19      NBSLoopRange? loop = ReadLoop();                              //    반복 범위 (트랜스포트 읽기)
+20      bool hasSnapshot = TryTakeClockSnapshot(rate, loop, out ClockSnapshot snapshot);
+21      if (!resync && (!rate.canPlace || !hasSnapshot))              // ④ tempo/pitch 0, 클록 없음
+22          return;
+24      lock (gate)
         {
-31          if (isDisposed || observedGeneration != Volatile.Read(ref generation))   // ⑤ 그 사이 명령이 끼어들었으면 이번 순회 폐기
-32              return;
-36          if (resync)                                               // ⑥ Resync 요청 처리
+26          if (isDisposed || observedGeneration != Volatile.Read(ref generation))   // ⑤ 그 사이 명령이 끼어들었으면 이번 순회 폐기
+27              return;
+31          if (resync)                                               // ⑥ Resync 요청 처리
             {
-38              handledResyncRequest = observedResyncRequest;         //    ①에서 본 요청까지만 처리한 것으로 기록
-39              if (snapshot.sampleRate > 0)
-40                  ResyncUnsafe(rate, loop, snapshot);
+33              handledResyncRequest = observedResyncRequest;         //    ①에서 본 요청까지만 처리한 것으로 기록
+34              if (snapshot.sampleRate > 0)
+35                  ResyncUnsafe(rate, loop, snapshot);
                 else
                 {
-43                  StopAllVoicesUnsafe();                            //    클록이 없으면 정지만 하고
-44                  hasCursor = false;                                //    클록이 돌아오면 다시 Resync
+38                  StopAllVoicesUnsafe();                            //    클록이 없으면 정지만 하고
+39                  hasCursor = false;                                //    클록이 돌아오면 다시 Resync
                 }
-47              return;
+42              return;
             }
-50          if (!ReferenceEquals(clip.map, timeline.map) || !hasCursor)   // ⑦ 맵이 바뀌었거나 커서 없음
+45          if (!ReferenceEquals(clip.map, timeline.map) || !hasCursor)   // ⑦ 맵이 바뀌었거나 커서 없음
             {
-52              ResyncUnsafe(rate, loop, snapshot);                   //    → 처음부터 다시
-53              return;
+47              ResyncUnsafe(rate, loop, snapshot);                   //    → 처음부터 다시
+48              return;
             }
-56          double absoluteTempo = Math.Abs((double)rate.tempo);
-57          double fromDistance = snapshot.ToDistance(cursorClock, absoluteTempo);   // ⑧ 이미 예약한 곳까지의 거리
-58          double toDistance = NBSPlaybackSettings.schedulingLookahead * absoluteTempo;   // ⑨ lookahead 끝까지의 거리
-59          if (toDistance <= fromDistance)                           // ⑩ 이미 충분히 앞까지 예약됨
-60              return;
-62          ScheduleUnsafe(rate, loop, snapshot, fromDistance, false, toDistance);   // ⑪ (from, to] 구간 예약
+51          double absoluteTempo = Math.Abs((double)rate.tempo);
+52          double fromDistance = snapshot.ToDistance(cursorClock, absoluteTempo);   // ⑧ 이미 예약한 곳까지의 거리
+53          double toDistance = NBSPlaybackSettings.schedulingLookahead * absoluteTempo;   // ⑨ lookahead 끝까지의 거리
+54          if (toDistance <= fromDistance)                           // ⑩ 이미 충분히 앞까지 예약됨
+55              return;
+57          ScheduleUnsafe(rate, loop, snapshot, fromDistance, false, toDistance);   // ⑪ (from, to] 구간 예약
         }
     }
 ```
@@ -224,31 +224,31 @@ sequenceDiagram
 ## 4.6 `ScheduleUnsafe`와 `ResyncUnsafe`
 
 ```csharp
-68  void ScheduleUnsafe(in NBSPlaybackRate rate, NBSLoopRange? loop, in ClockSnapshot snapshot, double fromDistance, bool includeFrom, double toDistance)
+61  void ScheduleUnsafe(in NBSPlaybackRate rate, NBSLoopRange? loop, in ClockSnapshot snapshot, double fromDistance, bool includeFrom, double toDistance)
     {
-72      planned.Clear();
-73      timeline.Query(snapshot.position, rate, loop, fromDistance, includeFrom, toDistance, planned);   // 5장
-74      for (int i = 0; i < planned.Count; i++)
-75          CreateVoiceUnsafe(planned[i], rate, snapshot);
-77      cursorClock = snapshot.ToClock(toDistance, Math.Abs((double)rate.tempo));   // 커서를 창 끝으로
-78      hasCursor = true;
+63      planned.Clear();
+64      timeline.Query(snapshot.position, rate, loop, fromDistance, includeFrom, toDistance, planned);   // 5장
+65      for (int i = 0; i < planned.Count; i++)
+66          CreateVoiceUnsafe(planned[i], rate, snapshot);
+68      cursorClock = snapshot.ToClock(toDistance, Math.Abs((double)rate.tempo));   // 커서를 창 끝으로
+69      hasCursor = true;
     }
 
-83  void ResyncUnsafe(in NBSPlaybackRate rate, NBSLoopRange? loop, in ClockSnapshot snapshot)
+72  void ResyncUnsafe(in NBSPlaybackRate rate, NBSLoopRange? loop, in ClockSnapshot snapshot)
     {
-87      StopAllVoicesUnsafe();                       // ① 예약·재생 중인 채널 전부 정지
-88      hasCursor = false;
-89      committedRate = rate;
-91      NBSMap map = clip.map;
-92      if (!ReferenceEquals(map, timeline.map))
-93          Volatile.Write(ref timeline, new NBSTimeline(map, bank));   // ② 편집된 맵이면 타임라인 재생성 (currentTimeline은 잠금 없이 읽음)
-95      if (!transport.isPlaying || transport.isPaused || !rate.canPlace)
-96          return;                                  // ③ 멈춘 상태면 정지만 하고 끝
-98      planned.Clear();
-99      timeline.QueryActive(snapshot.position, rate, loop, planned);   // ④ 지금 위치에서 '이미 울리고 있어야 할' 소리
-100     for (int i = 0; i < planned.Count; i++)
-101         CreateVoiceUnsafe(planned[i], rate, snapshot);              //    중간부터 재생
-103     ScheduleUnsafe(rate, loop, snapshot, 0, true, NBSPlaybackSettings.schedulingLookahead * Math.Abs((double)rate.tempo));   // ⑤ [0, lookahead] 예약
+74      StopAllVoicesUnsafe();                       // ① 예약·재생 중인 채널 전부 정지
+75      hasCursor = false;
+76      committedRate = rate;
+78      NBSMap map = clip.map;
+79      if (!ReferenceEquals(map, timeline.map))
+80          Volatile.Write(ref timeline, new NBSTimeline(map, bank));   // ② 편집된 맵이면 타임라인 재생성 (currentTimeline은 잠금 없이 읽음)
+82      if (!transport.isPlaying || transport.isPaused || !rate.canPlace)
+83          return;                                  // ③ 멈춘 상태면 정지만 하고 끝
+85      planned.Clear();
+86      timeline.QueryActive(snapshot.position, rate, loop, planned);   // ④ 지금 위치에서 '이미 울리고 있어야 할' 소리
+87      for (int i = 0; i < planned.Count; i++)
+88          CreateVoiceUnsafe(planned[i], rate, snapshot);              //    중간부터 재생
+90      ScheduleUnsafe(rate, loop, snapshot, 0, true, NBSPlaybackSettings.schedulingLookahead * Math.Abs((double)rate.tempo));   // ⑤ [0, lookahead] 예약
     }
 ```
 
@@ -261,46 +261,46 @@ sequenceDiagram
 
 ```csharp
 // NBSVoiceScheduler`1.Voices.cs
-66  void CreateVoiceUnsafe(in NBSPlannedVoice plan, in NBSPlaybackRate rate, in ClockSnapshot snapshot)
+58  void CreateVoiceUnsafe(in NBSPlannedVoice plan, in NBSPlaybackRate rate, in ClockSnapshot snapshot)
     {
-70      WaveAudioClip? clip = timeline.GetClip(plan.mapIndex);
-71      if (clip == null || clip.isDisposed)                      // ① 악기 소리가 없으면 무음
-72          return;
-74      double ratio = timeline.GetRatio(plan.mapIndex);         // ② 노트 음높이 배율 (key, 미세 피치)
-75      double sourceScale = plan.placement.sourceScale;         // ③ 타임라인 1초당 소리 몇 초 = ratio / timelineScale
-76      bool forwardSource = plan.placement.startsAtAttack;      // ④ entry가 어택 = 소리 시간이 증가하는 방향
-77      double sourceLength = plan.length * sourceScale;         // ⑤ 이 노트가 낼 소리 길이(초, Stopper로 잘렸을 수 있음)
-80      double sourceTime = plan.sourceTime;
-81      if (plan.distance < 0)                                   // ⑥ 늦은 시작: 이미 들렸어야 할 부분을 건너뜀
-82          sourceTime += (forwardSource ? -plan.distance : plan.distance) * sourceScale;
-84      double remainingSource = forwardSource ? sourceLength - sourceTime : sourceTime;   // ⑦ 남은 소리
-85      if (!(remainingSource > 0))                              //    이미 끝난 짧은 소리는 소급 재생하지 않음
-86          return;
-88      double absolutePitch = Math.Abs((double)rate.pitch);
-89      ulong startClock = Math.Max(snapshot.clock,              // ⑧ 시작 클록 (다음 믹스 클록보다 이르지 않게)
+60      WaveAudioClip? clip = timeline.GetClip(plan.mapIndex);
+61      if (clip == null || clip.isDisposed)                      // ① 악기 소리가 없으면 무음
+62          return;
+64      double ratio = timeline.GetRatio(plan.mapIndex);         // ② 노트 음높이 배율 (key, 미세 피치)
+65      double sourceScale = plan.placement.sourceScale;         // ③ 타임라인 1초당 소리 몇 초 = ratio / timelineScale
+66      bool forwardSource = plan.placement.startsAtAttack;      // ④ entry가 어택 = 소리 시간이 증가하는 방향
+67      double sourceLength = plan.length * sourceScale;         // ⑤ 이 노트가 낼 소리 길이(초, Stopper로 잘렸을 수 있음)
+70      double sourceTime = plan.sourceTime;
+71      if (plan.distance < 0)                                   // ⑥ 늦은 시작: 이미 들렸어야 할 부분을 건너뜀
+72          sourceTime += (forwardSource ? -plan.distance : plan.distance) * sourceScale;
+74      double remainingSource = forwardSource ? sourceLength - sourceTime : sourceTime;   // ⑦ 남은 소리
+75      if (!(remainingSource > 0))                              //    이미 끝난 짧은 소리는 소급 재생하지 않음
+76          return;
+78      double absolutePitch = Math.Abs((double)rate.pitch);
+79      ulong startClock = Math.Max(snapshot.clock,              // ⑧ 시작 클록 (다음 믹스 클록보다 이르지 않게)
             ToClock(snapshot.ToClock(Math.Max(0, plan.distance), Math.Abs((double)rate.tempo))));
-90      ulong endClock = plan.stopped && forwardSource           // ⑨ Stopper로 잘린 정방향 소리만 정지 클록
-91          ? ToClock(startClock + ((remainingSource / (ratio * absolutePitch)) * snapshot.sampleRate))
-92          : 0;
-97      if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out channel))
-98          return;                                              // ⑩ 일시 정지 상태로 채널 생성
-101     Voice voice = new Voice(channel, plan.mapIndex, plan.position, clip, ratio, timeline.GetMix(plan.mapIndex), startClock, endClock);
-102     try
+80      ulong endClock = plan.stopped && forwardSource           // ⑨ Stopper로 잘린 정방향 소리만 정지 클록
+81          ? ToClock(startClock + ((remainingSource / (ratio * absolutePitch)) * snapshot.sampleRate))
+82          : 0;
+86      if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out channel))
+86          return;                                              // ⑩ 일시 정지 상태로 채널 생성
+87      Voice voice = new Voice(channel, plan.mapIndex, plan.position, clip, ratio, timeline.GetMix(plan.mapIndex), startClock, endClock);
+88      try
         {
-104         channel.frequency = (float)(clip.frequency * ratio * absolutePitch * Math.Sign(rate.pitch));   // ⑪ 음수 = 역재생
-105         channel.timeSample = (uint)Math.Clamp(Math.Round(sourceTime * clip.frequency), 0, clip.samples - 1d);   // ⑫ 시작 샘플
-106         channel.SetDelay(startClock, endClock);              // ⑬ DSP 클록 예약
-109         lock (mixLock)                                       // ⑭ 믹스 적용과 목록 등록을 믹스 변경과 원자적으로
+90          channel.frequency = (float)(clip.frequency * ratio * absolutePitch * Math.Sign(rate.pitch));   // ⑪ 음수 = 역재생
+91          channel.timeSample = (uint)Math.Clamp(Math.Round(sourceTime * clip.frequency), 0, clip.samples - 1d);   // ⑫ 시작 샘플
+92          channel.SetDelay(startClock, endClock);              // ⑬ DSP 클록 예약
+95          lock (mixLock)                                       // ⑭ 믹스 적용과 목록 등록을 믹스 변경과 원자적으로
             {
-111             ApplyMix(voice);                                 //    음량, 팬, 3D (6장)
-112             lock (voiceLock)
-113                 voices.Add(voice);
+97              ApplyMix(voice);                                 //    음량, 팬, 3D (6장)
+98              lock (voiceLock)
+99                  voices.Add(voice);
             }
-117         channel.onStop += removeVoiceHandler;                // ⑮ 자연 종료 시 목록에서 제거
-118         channel.UnPause();                                   // ⑯ 이제 믹서가 startClock을 기다림
+103         channel.onStop += removeVoiceHandler;                // ⑮ 자연 종료 시 목록에서 제거
+104         channel.UnPause();                                   // ⑯ 이제 믹서가 startClock을 기다림
         }
-120     catch (ObjectDisposedException)                          // 그 사이 채널이 사라짐(리셋 등)
-122         RemoveVoice(channel);
+106     catch (ObjectDisposedException)                          // 그 사이 채널이 사라짐(리셋 등)
+108         RemoveVoice(channel);
     }
 ```
 
@@ -308,7 +308,7 @@ sequenceDiagram
 2. ④ 5장의 8가지 배치에서 `entry == attack`은 정확히 **pitch > 0**인 경우입니다. 이때 소리 위치가 0에서 커집니다. pitch < 0이면 소리 끝 쪽에서 시작해 0으로 줄어듭니다(FMOD 역재생).
 3. ⑥ 거리가 음수라는 것은 노트 시작이 이미 지났다는 뜻입니다. 예를 들어 워커가 늦게 깨어 커서를 지난 경우입니다. 지난 타임라인 거리만큼 소리도 진행시킵니다. 역재생이면 소리 위치가 줄어드는 쪽으로 옮깁니다.
 4. ⑦ README의 **"이미 끝난 짧은 소리는 소급해서 재생하지 않는다"**가 이 줄입니다.
-5. ⑧ 늦은 노트(`distance < 0`)는 거리를 0으로 잘라 **다음 믹스 클록에 바로** 시작합니다. 그 밖의 노트는 앵커 직선 위의 정확한 클록에 시작합니다. `ToClock`([#L58](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L61))은 반올림하고 `[0, ulong.MaxValue]`로 포화합니다.
+5. ⑧ 늦은 노트(`distance < 0`)는 거리를 0으로 잘라 **다음 믹스 클록에 바로** 시작합니다. 그 밖의 노트는 앵커 직선 위의 정확한 클록에 시작합니다. `ToClock`([#L56](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L56))은 반올림하고 `[0, ulong.MaxValue]`로 포화합니다.
 6. ⑨ 소리 길이 `remainingSource`(초)를 재생 속도 `ratio·|pitch|`로 나누면 벽시계 초가 됩니다. 정지 클록이 필요한 경우는 다음뿐입니다.
    - 잘리지 않은 소리는 끝까지 자연 재생되므로 필요 없습니다.
    - 역재생 소리는 잘린 지점에서 **시작**해 샘플 0에서 자연히 끝나므로 필요 없습니다.
@@ -322,23 +322,23 @@ sequenceDiagram
 ## 4.8 Voice 목록과 정리
 
 ```csharp
-10  sealed class Voice(SoundChannel channel, int mapIndex, double startPosition, WaveAudioClip clip, double ratio, NBSNoteMix mix, ulong startClock, ulong endClock)
+9   sealed class Voice(SoundChannel channel, int mapIndex, double startPosition, WaveAudioClip clip, double ratio, NBSNoteMix mix, ulong startClock, ulong endClock)
     {
         …
-21      public readonly NBSNoteMix mix = mix;          // 노트 믹스 (믹스 변경이 timeline을 읽지 않게)
-23      public ulong startClock = startClock;          // tempo 변경 시 다시 계산됨
-24      public ulong endClock = endClock;              // 0 = 정지 예약 없음
-27      public double heldEndDistance = double.NaN;    // 일시 정지·tempo 0 동안 보관한 '정지점까지 남은 거리' (6장)
+20      public readonly NBSNoteMix mix = mix;          // 노트 믹스 (믹스 변경이 timeline을 읽지 않게)
+22      public ulong startClock = startClock;          // tempo 변경 시 다시 계산됨
+23      public ulong endClock = endClock;              // 0 = 정지 예약 없음
+26      public double heldEndDistance = double.NaN;    // 일시 정지·tempo 0 동안 보관한 '정지점까지 남은 거리' (6장)
     }
 ```
 
 | 메서드 | 동작 |
 | --- | --- |
-| [`RemoveVoice(channel)`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L126) | `voiceLock` 안에서 그 채널의 Voice를 목록에서 제거. `onStop`(FMOD 업데이트 스레드)에서도 불립니다. |
-| [`SnapshotVoicesUnsafe()`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L142) | `voiceLock` 안에서 재사용 버퍼 `voiceSnapshot`에 복사해 반환. 순회 중에 `onStop`이 목록을 바꿔도 안전합니다. 버퍼를 공유하므로 `gate` 안에서만 부릅니다. 믹스 변경은 `mixLock` 안에서 자기 버퍼 `mixSnapshot`을 씁니다. |
-| [`StopVoice(voice)`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L151) | `onStop` 구독 해제 → 목록 제거 → `channel.Stop()`. 먼저 구독을 끊어서 콜백이 두 번 오지 않게 합니다. |
+| [`RemoveVoice(channel)`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L112) | `voiceLock` 안에서 그 채널의 Voice를 목록에서 제거. `onStop`(FMOD 업데이트 스레드)에서도 불립니다. |
+| [`SnapshotVoicesUnsafe()`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L128) | `voiceLock` 안에서 재사용 버퍼 `voiceSnapshot`에 복사해 반환. 순회 중에 `onStop`이 목록을 바꿔도 안전합니다. 버퍼를 공유하므로 `gate` 안에서만 부릅니다. 믹스 변경은 `mixLock` 안에서 자기 버퍼 `mixSnapshot`을 씁니다. |
+| [`StopVoice(voice)`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L137) | `onStop` 구독 해제 → 목록 제거 → `channel.Stop()`. 먼저 구독을 끊어서 콜백이 두 번 오지 않게 합니다. |
 | `StopAllVoicesUnsafe()` | 전부 `StopVoice` |
-| [`CancelPendingVoicesUnsafe(now)`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L171) | `startClock > now`, 즉 **아직 시작하지 않은** Voice만 정지 |
+| [`CancelPendingVoicesUnsafe(now)`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Voices.cs#L153) | `startClock > now`, 즉 **아직 시작하지 않은** Voice만 정지 |
 
 `voices`에 잠금이 따로 있는 이유: `onStop`은 FMOD 업데이트 스레드에서 옵니다. 거기서 `gate`를 잡으면 `gate`를 쥔 채 `SoundSystem`을 부르는 스케줄러와 잠금 순서가 엇갈립니다. `voiceLock`은 목록 조작에만 아주 짧게 쓰이고, 그 안에서 다른 잠금을 잡지 않습니다.
 

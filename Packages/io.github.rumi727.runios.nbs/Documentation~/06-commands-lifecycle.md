@@ -42,7 +42,7 @@ seek, 재생 시작, 정지(`time = 0`), 사운드 시스템 리셋 뒤에 부�
 
 ```csharp
 // NBSVoiceScheduler`1.Commands.cs
-22  public void Resync()
+21  public void Resync()
     {
         Interlocked.Increment(ref resyncRequest);   // 요청 수 (세대보다 먼저)
         Interlocked.Increment(ref generation);      // 진행 중인 Tick 순회를 무효화
@@ -64,13 +64,13 @@ seek, 재생 시작, 정지(`time = 0`), 사운드 시스템 리셋 뒤에 부�
 tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
 
 ```csharp
-46  public void OnRateChanged()
+43  public void OnRateChanged()
     {
         NBSPlaybackRate rate = ReadRate();
         NBSLoopRange? loop = ReadLoop();
         if (!TryTakeClockSnapshot(rate, loop, out ClockSnapshot snapshot))
             return;
-57      ulong changeClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);   // tempo가 바뀐 클록
+52      ulong changeClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);   // tempo가 바뀐 클록
         lock (gate)
         {
             if (isDisposed) return;
@@ -86,15 +86,15 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
 
             double previousTempo = Math.Abs((double)previous.tempo);
             double tempo = Math.Abs((double)rate.tempo);
-85          bool keepsSchedule = previousTempo > 0 && tempo > 0 &&       // ③ 예약을 '비례 이동'으로 살릴 수 있는가
+80          bool keepsSchedule = previousTempo > 0 && tempo > 0 &&       // ③ 예약을 '비례 이동'으로 살릴 수 있는가
                 Math.Sign(previous.tempo) == Math.Sign(rate.tempo) &&
                 Math.Sign(previous.pitch) == Math.Sign(rate.pitch) &&
                 previous.alignment == rate.alignment &&
                 !rate.entryDependsOnLength;
-92          bool paused = transport.isPaused;
+87          bool paused = transport.isPaused;
 
             foreach Voice voice in SnapshotVoicesUnsafe():
-100            if (voice.startClock > snapshot.clock && !keepsSchedule)  // ④ 아직 시작 안 한 소리 + 비례 이동 불가 → 취소
+95             if (voice.startClock > snapshot.clock && !keepsSchedule)  // ④ 아직 시작 안 한 소리 + 비례 이동 불가 → 취소
                     { StopVoice(voice); continue; }
                 SetFrequency(voice, rate.pitch);                          // ⑤ 모든 소리: pitch 즉시 반영
                 if (voice.startClock > snapshot.clock)
@@ -105,7 +105,7 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
             if (tempo == 0)
                 hasCursor = false;                                        // ⑧ tempo 0: 새 예약 중단
             else if (keepsSchedule && hasCursor)
-121             cursorClock = changeClock + (((cursorClock - changeClock) * previousTempo) / tempo);   // ⑨ 커서도 비례 이동
+116             cursorClock = changeClock + (((cursorClock - changeClock) * previousTempo) / tempo);   // ⑨ 커서도 비례 이동
             else
                 { cursorClock = snapshot.clock; hasCursor = true; }       // ⑩ 커서를 지금으로 (취소된 것들을 다시 예약)
         }
@@ -125,7 +125,7 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
 
    하나라도 어긋나면 ④처럼 대기 중인 소리를 취소하고, ⑩에서 커서를 지금으로 되돌려 워커가 새 규칙으로 다시 예약하게 합니다.
 2. ⑤ pitch는 이미 **울리고 있는 소리의 frequency도 즉시** 바꿉니다. tempo만 바뀌어도 frequency를 다시 쓰지만 값은 같습니다.
-3. ⑥ [`RetimePendingVoice`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Commands.cs#L269):
+3. ⑥ [`RetimePendingVoice`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Commands.cs#L248):
 
    ```csharp
    double length = timeline.GetLength(voice.mapIndex, rate, out bool stopped);   // 새 D (Stopper 다시 적용)
@@ -144,7 +144,7 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
    ```
 
    시작 클록뿐 아니라 배치도 다시 계산합니다. pitch가 바뀌면 `D`와 `sourceScale`이 바뀌어, 시작 시 소리 위치와 Stopper 정지점이 달라지기 때문입니다. 예를 들어 Stopper로 잘린 역방향 소리는 **잘린 지점부터** 시작하는데, 그 지점은 `D'`에 따라 정해집니다.
-4. ⑦ [`RetimeStopPoint`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Commands.cs#L297): Stopper 정지점은 **타임라인의 고정 위치**입니다. 남은 거리를 보존하고 클록만 새 tempo로 바꿉니다.
+4. ⑦ [`RetimeStopPoint`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Commands.cs#L276): Stopper 정지점은 **타임라인의 고정 위치**입니다. 남은 거리를 보존하고 클록만 새 tempo로 바꿉니다.
    - 일시 정지 중에는 건너뜁니다. 정지점이 `heldEndDistance`로 보관되어 있고 `UnPause`가 복원합니다.
    - tempo가 0이 되면 거리를 `heldEndDistance`에 보관하고 정지 예약(`endClock`)을 지웁니다. 타임라인이 멈춰 있으니 정지점에 영원히 도달하지 않기 때문입니다.
    - tempo가 다시 0이 아니게 되면 보관한 거리로 정지 클록을 다시 계산합니다.
@@ -157,7 +157,7 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
 ![Pause와 heldEndDistance](images/pause-hold.svg)
 
 ```csharp
-138  public void Pause()
+131  public void Pause()
      {
          if (!TryTakeClockSnapshot(ReadRate(), ReadLoop(), out ClockSnapshot snapshot)) return;
          lock (gate)
@@ -170,7 +170,7 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
                  voice.channel.Pause();                                                 // ② 울리는 소리는 그 자리에서 멈춤
                  if (voice.endClock != 0)                                               // ③ Stopper 정지점이 있으면
                  {
-170                  voice.heldEndDistance = tempo > 0 ? (((double)voice.endClock - snapshot.clock) / snapshot.sampleRate) * tempo : voice.heldEndDistance;
+161                  voice.heldEndDistance = tempo > 0 ? (((double)voice.endClock - snapshot.clock) / snapshot.sampleRate) * tempo : voice.heldEndDistance;
                      voice.endClock = 0;
                      voice.channel.SetDelay(voice.startClock);                          //    정지 예약 해제
                  }
@@ -183,7 +183,7 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
 - 일시 정지 중에는 워커 `Tick`이 바로 반환하므로 `Signal`을 부르지 않습니다.
 
 ```csharp
-191  public void UnPause()
+180  public void UnPause()
      {
          if (!TryTakeClockSnapshot(…)) return;
          lock (gate)
@@ -194,12 +194,12 @@ tempo나 pitch를 바꾼 뒤 부릅니다. 가장 복잡한 명령입니다.
              foreach Voice voice:
                  if (tempo > 0 && double.IsFinite(voice.heldEndDistance))
                  {
-214                  voice.endClock = ToClock(snapshot.clock + ((voice.heldEndDistance / tempo) * snapshot.sampleRate));   // ① 보관한 거리 → 새 정지 클록
+201                  voice.endClock = ToClock(snapshot.clock + ((voice.heldEndDistance / tempo) * snapshot.sampleRate));   // ① 보관한 거리 → 새 정지 클록
                      voice.heldEndDistance = double.NaN;
                      voice.channel.SetDelay(voice.startClock, voice.endClock);
                  }
                  voice.channel.UnPause();                                               // ② 소리 위치는 멈춘 곳에서 이어짐
-228          cursorClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);     // ③ 재개 앵커부터 다시 예약
+215          cursorClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);     // ③ 재개 앵커부터 다시 예약
              hasCursor = tempo > 0;
          }
          NBSPlaybackWorker.Signal();
@@ -211,7 +211,7 @@ README의 "Pause는 소리 위치까지 멈춥니다"가 이것입니다. 울리
 ## 6.5 `Stop`
 
 ```csharp
-241  public void Stop()
+226  public void Stop()
      {
          lock (gate)
          {
@@ -228,15 +228,15 @@ README의 "Pause는 소리 위치까지 멈춥니다"가 이것입니다. 울리
 ## 6.6 `OnLoopChanged`
 
 ```csharp
-262  public void OnLoopChanged()
+243  public void OnLoopChanged()
      {
          if (!TryTakeClockSnapshot(…)) return;
          lock (gate)
          {
              if (isDisposed) return;
              Interlocked.Increment(ref generation);
-276          ulong changeClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);
-277          CancelPendingVoicesUnsafe(changeClock);           // ① 변경 지점 이후에 시작하는 예약만 취소
+255          ulong changeClock = Math.Min(transport.clockAnchor.dspClock, snapshot.clock);
+256          CancelPendingVoicesUnsafe(changeClock);           // ① 변경 지점 이후에 시작하는 예약만 취소
              cursorClock = changeClock;                         // ② 거기서부터 새 범위로 다시 예약
              hasCursor = hasCursor && committedRate.tempo != 0;
          }
@@ -281,16 +281,16 @@ README의 "Pause는 소리 위치까지 멈춥니다"가 이것입니다. 울리
 
 ```csharp
 // NBSVoiceScheduler`1.Mix.cs
-14   public float volume
+13   public float volume
      {
          get => _volume;
          set => SetMix(ref _volume, value, static (scheduler, voice) => voice.channel.volume = voice.mix.volume * scheduler._volume);
      }
 
-119  readonly Lock mixLock = new();
-120  readonly List<Voice> mixSnapshot = [];
+118  readonly Lock mixLock = new();
+119  readonly List<Voice> mixSnapshot = [];
 
-124  void SetMix<T>(ref T field, T value, Action<NBSVoiceScheduler<TTransport>, Voice> apply, bool compare = true)
+121  void SetMix<T>(ref T field, T value, Action<NBSVoiceScheduler<TTransport>, Voice> apply, bool compare = true)
      {
          lock (mixLock)
          {
@@ -303,7 +303,7 @@ README의 "Pause는 소리 위치까지 멈춥니다"가 이것입니다. 울리
          }
      }
 
-154  float GetPan(Voice voice) => Mathf.Lerp(voice.mix.panning, _panStereo, Math.Abs(_panStereo));
+149  float GetPan(Voice voice) => Mathf.Lerp(voice.mix.panning, _panStereo, Math.Abs(_panStereo));
 ```
 
 - 믹스는 `gate`가 아니라 **`mixLock`**으로 보호합니다. 지켜야 할 것은 "값을 바꾸고 모든 Voice에 적용"과 "새 Voice에 값을 적용하고 목록에 등록"이 섞이지 않는 것뿐이고, 커서나 예약과는 관계가 없습니다. 워커는 Voice 하나를 만들 때만 `mixLock`을 잡으므로([4.7 ⑭](04-worker-scheduling.md#47-createvoiceunsafe-노트-하나--fmod-채널-하나-줄-단위)), 매 프레임 들어오는 `spatialState`가 워커의 다시 맞추기 전체를 기다리지 않습니다.
@@ -311,8 +311,8 @@ README의 "Pause는 소리 위치까지 멈춥니다"가 이것입니다. 울리
 - 적용 람다는 모두 `static`이고 스케줄러를 인자로 받습니다. 매번 클로저를 할당하지 않기 위해서입니다.
 - 최종 음량 = 노트 믹스 음량(레이어 × velocity, 2장) × 소스 음량.
 - 팬: 소스 `panStereo`가 0이면 노트 팬 그대로, ±1이면 소스 팬으로 완전히 덮어씁니다. 그 사이는 `|pan|` 비율로 보간합니다.
-- [`spatialState`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Mix.cs#L98)는 매 프레임(`NoteBlockSource.Update`) 들어옵니다. `AudioSpatialState`는 `IEquatable`이 없어서 `EqualityComparer` 비교가 박싱을 일으키므로, 위치·속도·회전을 직접 비교하고 `compare: false`로 넘깁니다. `spatialBlend == 0`(완전 2D)이면 채널에 쓰지 않습니다.
-- 새 Voice는 생성 시 [`ApplyMix`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Mix.cs#L151)로 현재 값을 한 번에 받습니다.
+- [`spatialState`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Mix.cs#L97)는 매 프레임(`NoteBlockSource.Update`) 들어옵니다. `AudioSpatialState`는 `IEquatable`이 없어서 `EqualityComparer` 비교가 박싱을 일으키므로, 위치·속도·회전을 직접 비교하고 `compare: false`로 넘깁니다. `spatialBlend == 0`(완전 2D)이면 채널에 쓰지 않습니다.
+- 새 Voice는 생성 시 [`ApplyMix`](../Runtime/NBS/Playback/NBSVoiceScheduler%601.Mix.cs#L146)로 현재 값을 한 번에 받습니다.
 
 ## 6.10 리로드와 생명주기 (`NoteBlockSource`)
 

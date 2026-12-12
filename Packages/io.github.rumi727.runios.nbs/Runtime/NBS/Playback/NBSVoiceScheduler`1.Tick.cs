@@ -1,17 +1,12 @@
 #nullable enable
 using System.Threading;
-using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
     public sealed partial class NBSVoiceScheduler<TTransport>
     {
-        static readonly ProfilerMarker tickMarker = new("NBSVoiceScheduler.Tick");
-
         void NBSPlaybackWorker.IClient.Tick()
         {
-            using ProfilerMarker.AutoScope profilerScope = tickMarker.Auto();
-
             // The transport is read before the gate to keep the lock order transport -> scheduler.
             // A command that runs in between bumps the generation, and this pass is skipped.
             long observedGeneration = Volatile.Read(ref generation);
@@ -63,12 +58,8 @@ namespace RuniOS.NBS
             }
         }
 
-        static readonly ProfilerMarker scheduleMarker = new("NBSVoiceScheduler.ScheduleUnsafe");
-
         void ScheduleUnsafe(in NBSPlaybackRate rate, NBSLoopRange? loop, in ClockSnapshot snapshot, double fromDistance, bool includeFrom, double toDistance)
         {
-            using ProfilerMarker.AutoScope profilerScope = scheduleMarker.Auto();
-
             planned.Clear();
             timeline.Query(snapshot.position, rate, loop, fromDistance, includeFrom, toDistance, planned);
             for (int i = 0; i < planned.Count; i++)
@@ -78,12 +69,8 @@ namespace RuniOS.NBS
             hasCursor = true;
         }
 
-        static readonly ProfilerMarker resyncMarker = new("NBSVoiceScheduler.ResyncUnsafe");
-
         void ResyncUnsafe(in NBSPlaybackRate rate, NBSLoopRange? loop, in ClockSnapshot snapshot)
         {
-            using ProfilerMarker.AutoScope profilerScope = resyncMarker.Auto();
-
             StopAllVoicesUnsafe();
             hasCursor = false;
             committedRate = rate;

@@ -1,6 +1,5 @@
 #nullable enable
 using RuniOS.Sounds;
-using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
@@ -35,13 +34,9 @@ namespace RuniOS.NBS
             public double ToDistance(double clockValue, double absoluteTempo) => ((clockValue - clock) / sampleRate) * absoluteTempo;
         }
 
-        static readonly ProfilerMarker clockSnapshotMarker = new("NBSVoiceScheduler.TryTakeClockSnapshot");
-
         /// <summary>Reads the first unmixed clock and the transport position there, both on the DSP clock, so no wall clock is involved.</summary>
         bool TryTakeClockSnapshot(in NBSPlaybackRate rate, NBSLoopRange? loop, out ClockSnapshot snapshot)
         {
-            using ProfilerMarker.AutoScope profilerScope = clockSnapshotMarker.Auto();
-
             snapshot = default;
             int sampleRate = system.outputSampleRate;
             if (sampleRate <= 0 || !NBSClockAnchor.TryGetNextMixClock(system, out ulong clock))
@@ -60,13 +55,8 @@ namespace RuniOS.NBS
 
         static ulong ToClock(double value) => value <= 0 ? 0 : value >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(value);
 
-        static readonly ProfilerMarker createVoiceMarker = new("NBSVoiceScheduler.CreateVoiceUnsafe");
-        static readonly ProfilerMarker playSoundMarker = new("NBSVoiceScheduler.PlaySound");
-
         void CreateVoiceUnsafe(in NBSPlannedVoice plan, in NBSPlaybackRate rate, in ClockSnapshot snapshot)
         {
-            using ProfilerMarker.AutoScope profilerScope = createVoiceMarker.Auto();
-
             WaveAudioClip? clip = timeline.GetClip(plan.mapIndex);
             if (clip == null || clip.isDisposed)
                 return;
@@ -91,12 +81,8 @@ namespace RuniOS.NBS
                 ? ToClock(startClock + ((remainingSource / (ratio * absolutePitch)) * snapshot.sampleRate))
                 : 0;
 
-            SoundChannel channel;
-            using (playSoundMarker.Auto())
-            {
-                if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out channel))
-                    return;
-            }
+            if (!system.Execute(static (soundSystem, sound) => soundSystem.PlaySound(sound, true), clip, out SoundChannel channel))
+                return;
 
             Voice voice = new Voice(channel, plan.mapIndex, plan.position, clip, ratio, timeline.GetMix(plan.mapIndex), startClock, endClock);
             try
@@ -157,12 +143,8 @@ namespace RuniOS.NBS
             voice.channel.Stop();
         }
 
-        static readonly ProfilerMarker stopAllVoicesMarker = new("NBSVoiceScheduler.StopAllVoicesUnsafe");
-
         void StopAllVoicesUnsafe()
         {
-            using ProfilerMarker.AutoScope profilerScope = stopAllVoicesMarker.Auto();
-
             List<Voice> snapshot = SnapshotVoicesUnsafe();
             for (int i = 0; i < snapshot.Count; i++)
                 StopVoice(snapshot[i]);

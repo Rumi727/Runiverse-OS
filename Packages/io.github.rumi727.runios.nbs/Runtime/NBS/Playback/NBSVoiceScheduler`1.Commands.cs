@@ -1,6 +1,5 @@
 #nullable enable
 using System.Threading;
-using Unity.Profiling;
 
 namespace RuniOS.NBS
 {
@@ -28,8 +27,6 @@ namespace RuniOS.NBS
             NBSPlaybackWorker.Signal();
         }
 
-        static readonly ProfilerMarker onRateChangedMarker = new("NBSVoiceScheduler.OnRateChanged");
-
         /// <summary>
         /// Applies a tempo, pitch, or <see cref="reversePitchAlignment"/> change.<br/>
         /// tempo, pitch, 또는 <see cref="reversePitchAlignment"/> 변경을 적용합니다.
@@ -45,8 +42,6 @@ namespace RuniOS.NBS
         /// </remarks>
         public void OnRateChanged()
         {
-            using ProfilerMarker.AutoScope profilerScope = onRateChangedMarker.Auto();
-
             NBSPlaybackRate rate = ReadRate();
             NBSLoopRange? loop = ReadLoop();
             if (!TryTakeClockSnapshot(rate, loop, out ClockSnapshot snapshot))
@@ -129,16 +124,12 @@ namespace RuniOS.NBS
             NBSPlaybackWorker.Signal();
         }
 
-        static readonly ProfilerMarker pauseMarker = new("NBSVoiceScheduler.Pause");
-
         /// <summary>
         /// Pauses the sounds at their current sound position and cancels the scheduled sounds that have not started.<br/>
         /// 소리를 현재 소리 위치에서 일시 정지하고 아직 시작하지 않은 예약 소리를 취소합니다.
         /// </summary>
         public void Pause()
         {
-            using ProfilerMarker.AutoScope profilerScope = pauseMarker.Auto();
-
             if (!TryTakeClockSnapshot(ReadRate(), ReadLoop(), out ClockSnapshot snapshot))
                 return;
 
@@ -182,16 +173,12 @@ namespace RuniOS.NBS
             }
         }
 
-        static readonly ProfilerMarker unPauseMarker = new("NBSVoiceScheduler.UnPause");
-
         /// <summary>
         /// Resumes the paused sounds from their sound position and continues scheduling from the current transport position.<br/>
         /// 일시 정지된 소리를 소리 위치에서 재개하고 현재 트랜스포트 위치부터 예약을 이어 갑니다.
         /// </summary>
         public void UnPause()
         {
-            using ProfilerMarker.AutoScope profilerScope = unPauseMarker.Auto();
-
             if (!TryTakeClockSnapshot(ReadRate(), ReadLoop(), out ClockSnapshot snapshot))
                 return;
 
@@ -232,16 +219,12 @@ namespace RuniOS.NBS
             NBSPlaybackWorker.Signal();
         }
 
-        static readonly ProfilerMarker stopMarker = new("NBSVoiceScheduler.Stop");
-
         /// <summary>
         /// Stops every sound.<br/>
         /// 모든 소리를 멈춥니다.
         /// </summary>
         public void Stop()
         {
-            using ProfilerMarker.AutoScope profilerScope = stopMarker.Auto();
-
             lock (gate)
             {
                 if (isDisposed)
@@ -253,16 +236,12 @@ namespace RuniOS.NBS
             }
         }
 
-        static readonly ProfilerMarker onLoopChangedMarker = new("NBSVoiceScheduler.OnLoopChanged");
-
         /// <summary>
         /// Applies a loop change. Sounds that already started keep ringing, and the sounds that have not started are scheduled again.<br/>
         /// 반복 변경을 적용합니다. 이미 시작한 소리는 계속 울리고, 아직 시작하지 않은 소리는 다시 예약합니다.
         /// </summary>
         public void OnLoopChanged()
         {
-            using ProfilerMarker.AutoScope profilerScope = onLoopChangedMarker.Auto();
-
             if (!TryTakeClockSnapshot(ReadRate(), ReadLoop(), out ClockSnapshot snapshot))
                 return;
 
