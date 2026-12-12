@@ -15,13 +15,17 @@ namespace RuniOS.Resource
         
         public TAsset asset { get; }
 
+        // 핸들의 assetScopes에서 이 스코프의 위치. 이미 반환했으면 -1입니다.
+        internal int index;
+
         /// <summary>
         /// <see cref="AssetScope{T}"/> 클래스의 새 인스턴스를 초기화합니다.
         /// </summary>
-        internal AssetScope(AssetHandle<TAsset> handle, TAsset asset)
+        internal AssetScope(AssetHandle<TAsset> handle, TAsset asset, int index)
         {
             this.handle = handle;
             this.asset = asset;
+            this.index = index;
         }
 
         /// <summary>

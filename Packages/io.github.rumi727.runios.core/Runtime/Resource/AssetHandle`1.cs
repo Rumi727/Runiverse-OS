@@ -43,6 +43,7 @@ namespace RuniOS.Resource
         readonly Subject<Unit> _unloadTrigger = new Subject<Unit>();
         IDisposable? _unloadSubscription;
 
+        // 순서에는 의미가 없습니다. 각 스코프는 자신의 위치를 AssetScope.index에 들고 있습니다.
         internal readonly List<WeakReference<AssetScope<TAsset>>> assetScopes = [];
 
         /// <summary>
@@ -99,7 +100,7 @@ namespace RuniOS.Resource
                 UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ExecuteUnload;
 #endif
 
-                AssetScope<TAsset> scope = new AssetScope<TAsset>(this, assetObject);
+                AssetScope<TAsset> scope = new AssetScope<TAsset>(this, assetObject, assetScopes.Count);
                 assetScopes.Add(new WeakReference<AssetScope<TAsset>>(scope));
 
                 CancelUnloadWatch();
@@ -116,41 +117,32 @@ namespace RuniOS.Resource
         /// <param name="assetScope">반환할 에셋 스코프입니다.</param>
         internal void ReturnScope(AssetScope<TAsset> assetScope)
         {
-            bool scopeFound = false;
-            for (int i = assetScopes.Count - 1; i >= 0; i--)
-            {
-                WeakReference<AssetScope<TAsset>> weakRef = assetScopes[i];
-
-                if (weakRef.TryGetTarget(out AssetScope<TAsset>? outAssetScope))
-                {
-                    // 1. 현재 제거하려는 Scope를 찾았을 경우
-                    if (assetScope == outAssetScope)
-                    {
-                        assetScopes.RemoveAt(i);
-                        scopeFound = true;
-
-                        break;
-                    }
-                }
-                else
-                {
-                    // 2. WeakReference가 만료되었을 경우 (GC된 경우)
-                    // 청소 목적으로 제거
-                    assetScopes.RemoveAt(i);
-                }
-            }
-
-            if (!scopeFound)
+            int index = assetScope.index;
+            if (index < 0)
             {
                 Debug.RuntimeLogWarning
                 (
-                    $"Invalid or already-returned AssetScope detected! Scope for asset '{displayName}' was not found in the handle's list.\n" +
-                    "Possible causes: 1. Scope was returned twice. 2. Scope was disposed outside of its lifecycle.",
+                    $"Already-returned AssetScope detected! Scope for asset '{displayName}' was returned twice.",
                     GetType().Name
                 );
 
                 return;
             }
+
+            // 마지막 항목을 빈 자리로 옮겨서, 스코프 수와 관계없이 바로 제거합니다.
+            int lastIndex = assetScopes.Count - 1;
+            WeakReference<AssetScope<TAsset>> last = assetScopes[lastIndex];
+
+            assetScopes[index] = last;
+            if (last.TryGetTarget(out AssetScope<TAsset>? movedScope))
+                movedScope.index = index;
+
+            assetScopes.RemoveAt(lastIndex);
+            assetScope.index = -1;
+
+            // 반환되지 않고 GC된 스코프를 정리합니다. 살아 있는 스코프가 없으면 목록이 모두 비워집니다.
+            while (assetScopes.Count > 0 && !assetScopes[^1].TryGetTarget(out _))
+                assetScopes.RemoveAt(assetScopes.Count - 1);
 
             if (assetScopes.Count <= 0)
             {
