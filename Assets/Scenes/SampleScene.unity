@@ -53,7 +53,7 @@ LightmapSettings:
     m_EnableBakedLightmaps: 1
     m_EnableRealtimeLightmaps: 0
   m_LightmapEditorSettings:
-    serializedVersion: 12
+    serializedVersion: 13
     m_Resolution: 2
     m_BakeResolution: 40
     m_AtlasSize: 1024
@@ -155,7 +155,7 @@ MonoBehaviour:
   _loopStart: 0
   _loopEnd: 1.7976931348623157e+308
   _panStereo: 0
-  _spatialBlend: 1
+  _spatialBlend: 0
   _dopplerLevel: 1
   _spread: 0
   _minDistance: 1000000
@@ -2698,15 +2698,6 @@ MonoBehaviour:
     iterations: 1
     visibility: 5
     downsample: 1
-  maskS: {fileID: 4800000, guid: d34929b9c38eca0468464df890ac685b, type: 3}
-  dilateS: {fileID: 4800000, guid: 82ddfce7c50c8ee4ebb425cf11001ed8, type: 3}
-  compS: {fileID: 4800000, guid: ddee61a3964f01644b93c5ca53384b09, type: 3}
-  minS: {fileID: 4800000, guid: cefa352d690c3744b91a4ef8eec5c9c3, type: 3}
-  jfaInitS: {fileID: 4800000, guid: 4b2132fa620069d4fa02cdc388a25680, type: 3}
-  jfaFloodS: {fileID: 4800000, guid: 12c506ce2ec4f9344910b6314a2ba4c8, type: 3}
-  jfaCompS: {fileID: 4800000, guid: b749e860498256a489ca938fe9c05d97, type: 3}
-  blurS: {fileID: 4800000, guid: 640256b0251b4a519436d9176090a99e, type: 3}
-  compBlurS: {fileID: 4800000, guid: 8bbedac8f4e141cd952e70b844035c59, type: 3}
 --- !u!114 &963194232
 MonoBehaviour:
   m_ObjectHideFlags: 0
