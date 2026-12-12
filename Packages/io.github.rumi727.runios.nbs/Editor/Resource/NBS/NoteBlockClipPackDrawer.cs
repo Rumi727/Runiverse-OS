@@ -31,7 +31,7 @@ namespace RuniOS.Editor.Resource.NBS
         // Created with the drawer, because the inspector can ask for the toolbar before OnEnable runs. Prototypes without a target have none.
         readonly NBSPreview? preview = targets.Length == 1 ? new NBSPreview(GetNamespace(targets[0].path)) : null;
 
-        public NBSNoteGridView grid => field ??= new NBSNoteGridView();
+        public NBSNoteGridView grid => field ??= new NBSNoteGridView { grid = { fitsToContent = true } };
         public NBSPreviewToolbar toolbar => field ??= new NBSPreviewToolbar();
 
         // Loading continues after the drawer is disabled, and the clips loaded then are destroyed instead of kept.

@@ -148,10 +148,10 @@ namespace RuniOS.UIElements.NBS
         public GridView grid { get; }
 
         /// <summary>
-        /// Gets or sets the clip to show, or <see langword="null"/> to show nothing. Setting it rebuilds the layers and scrolls to the start.<br/>
+        /// Gets or sets the clip to show, or <see langword="null"/> to show nothing. Setting it rebuilds the layers and scrolls to the start, or keeps the view fitted to the song while <see cref="GridView.fitsToContent"/> of <see cref="grid"/> is <see langword="true"/>.<br/>
         /// The rows end at the last layer that has a note or that differs from the defaults, such as a name or a lock.
         /// <br/><br/>
-        /// 표시할 클립을 가져오거나 설정하며, 아무것도 표시하지 않으려면 <see langword="null"/>입니다. 설정하면 레이어를 다시 만들고 처음으로 스크롤합니다.<br/>
+        /// 표시할 클립을 가져오거나 설정하며, 아무것도 표시하지 않으려면 <see langword="null"/>입니다. 설정하면 레이어를 다시 만들고 처음으로 스크롤하며, <see cref="grid"/>의 <see cref="GridView.fitsToContent"/>가 <see langword="true"/>이면 뷰를 곡에 맞춘 채로 둡니다.<br/>
         /// 행은 노트가 있거나 이름, 잠금처럼 기본값과 다른 마지막 레이어까지입니다.
         /// </summary>
         public NoteBlockClip? clip
@@ -241,7 +241,11 @@ namespace RuniOS.UIElements.NBS
             }
 
             grid.axis.scrollRange = new GridRange(0, songLength);
-            grid.axis.SetView(0, grid.axis.pixelsPerUnit);
+
+            // Setting the view would turn fitting off. The grid fits the new range and tracks by itself.
+            if (!grid.fitsToContent)
+                grid.axis.SetView(0, grid.axis.pixelsPerUnit);
+
             grid.ScheduleRefresh();
         }
 

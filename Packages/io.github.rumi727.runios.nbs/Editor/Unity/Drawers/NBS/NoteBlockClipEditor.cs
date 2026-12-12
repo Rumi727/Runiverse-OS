@@ -53,7 +53,7 @@ namespace RuniOS.Editor.Unity.Drawers.NBS
         public override VisualElement CreatePreview(VisualElement inspectorPreviewWindow)
         {
             NBSPreview.Player player = preview.GetOrCreatePlayer(target);
-            NBSNoteGridView grid = new() { clip = target, player = player };
+            NBSNoteGridView grid = new() { grid = { fitsToContent = true }, clip = target, player = player };
 
             inspectorPreviewWindow.Add(grid);
             inspectorPreviewWindow.Q("toolbar")?.Add(new NBSPreviewToolbar { player = player });
