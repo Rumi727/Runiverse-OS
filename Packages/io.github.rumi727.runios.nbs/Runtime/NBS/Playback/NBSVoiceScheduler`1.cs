@@ -107,6 +107,10 @@ namespace RuniOS.NBS
         long generation;
         bool isDisposed;
 
+        /// <summary>Counts the calls of <see cref="Resync"/>. The worker resyncs while it differs from <see cref="handledResyncRequest"/>.</summary>
+        long resyncRequest;
+        long handledResyncRequest;
+
         /// <summary>
         /// Gets the timeline that the scheduler currently places notes with.<br/>
         /// 스케줄러가 현재 노트를 배치하는 데 사용하는 타임라인을 가져옵니다.

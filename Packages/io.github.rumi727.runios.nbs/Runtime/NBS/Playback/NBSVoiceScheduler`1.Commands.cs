@@ -1,4 +1,6 @@
 #nullable enable
+using System.Threading;
+
 namespace RuniOS.NBS
 {
     public sealed partial class NBSVoiceScheduler<TTransport>
@@ -9,29 +11,19 @@ namespace RuniOS.NBS
         /// </summary>
         /// <remarks>
         /// Call this after a seek, after playback starts, and after the clip map changes.<br/>
-        /// seek 후, 재생 시작 후, 클립 맵이 바뀐 후에 호출합니다.
+        /// The work is done by <see cref="NBSPlaybackWorker"/> on its next pass, at the transport position of that pass, so the caller does not wait for it.
+        /// Calls before that pass restart the sounds once.
+        /// <br/><br/>
+        /// seek 후, 재생 시작 후, 클립 맵이 바뀐 후에 호출합니다.<br/>
+        /// 작업은 <see cref="NBSPlaybackWorker"/>가 다음 순회에서 그 순회 시점의 트랜스포트 위치로 하므로, 호출자는 기다리지 않습니다.
+        /// 그 순회 전에 여러 번 호출해도 소리는 한 번만 다시 시작합니다.
         /// </remarks>
         public void Resync()
         {
-            NBSPlaybackRate rate = ReadRate();
-            NBSLoopRange? loop = ReadLoop();
-            TryTakeClockSnapshot(rate, loop, out ClockSnapshot snapshot);
-
-            lock (gate)
-            {
-                if (isDisposed)
-                    return;
-
-                generation++;
-                if (snapshot.sampleRate > 0)
-                    ResyncUnsafe(rate, loop, snapshot);
-                else
-                {
-                    StopAllVoicesUnsafe();
-                    hasCursor = false;
-                }
-            }
-
+            // Only the request is recorded, so a seek never waits for a pass of the worker.
+            // The request is counted before the generation, so a pass that sees the new generation also sees the request.
+            Interlocked.Increment(ref resyncRequest);
+            Interlocked.Increment(ref generation);
             NBSPlaybackWorker.Signal();
         }
 
@@ -75,9 +67,11 @@ namespace RuniOS.NBS
                     return;
                 }
 
+                // Restoring the current position is the work of Resync, so it is left to the worker as well.
                 if (previous.pitch == 0 || !float.IsFinite(previous.pitch))
                 {
-                    ResyncUnsafe(rate, loop, snapshot);
+                    Interlocked.Increment(ref resyncRequest);
+                    NBSPlaybackWorker.Signal();
                     return;
                 }
 
