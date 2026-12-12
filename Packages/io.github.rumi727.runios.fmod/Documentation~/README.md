@@ -14,7 +14,7 @@ flowchart TB
         ss["SoundSystem<br/>FMOD.System · 수명 · nativeLock"]
         mgr["SoundSystemManager<br/>업데이트 스레드 10 ms"]
         clip["WaveAudioClip<br/>FMOD.Sound"]
-        ch["SoundChannel<br/>FMOD.Channel"]
+        ch["SoundChannel<br/>슬롯 핸들 · FMOD.Channel"]
         grp["SoundChannelGroup"]
         dsp["Processing.*DSP"]
         stamp["믹스 스탬프<br/>(클록, 벽시계)"]
@@ -45,7 +45,7 @@ flowchart TB
 
 **핵심 아이디어 세 가지**
 
-1. **리소스는 시스템이 소유하고, 해제권은 하나뿐입니다.** 클립·채널·그룹·DSP는 만들어질 때 시스템의 약한 참조 표에 등록됩니다. 직접 `Dispose`, 채널 종료 콜백, 시스템 종료 중 그 표에서 리소스를 먼저 꺼낸 호출만 네이티브 해제를 합니다. 시스템은 `ReaderWriterLockSlim` 하나로 일반 호출(읽기)과 `Reset`/`Dispose`(쓰기)를 나누고, 리소스 구현은 잠금 밖에서 부릅니다. → [1장](01-system-lifecycle.md), [2장](02-resource-ownership.md), [3장](03-threads-and-locks.md)
+1. **리소스는 시스템이 소유하고, 해제권은 하나뿐입니다.** 클립·그룹·DSP는 만들어질 때 시스템의 약한 참조 표에 등록됩니다. 직접 `Dispose`나 시스템 종료 중 그 표에서 리소스를 먼저 꺼낸 호출만 네이티브 해제를 합니다. 채널은 시스템이 재활용하는 슬롯을 가리키는 구조체 핸들이고, 시스템의 핸들 표와 종료 콜백이 슬롯을 돌려받습니다. 시스템은 `ReaderWriterLockSlim` 하나로 일반 호출(읽기)과 `Reset`/`Dispose`(쓰기)를 나누고, 리소스 구현은 잠금 밖에서 부릅니다. → [1장](01-system-lifecycle.md), [2장](02-resource-ownership.md), [3장](03-threads-and-locks.md)
 2. **믹서가 블록을 끝낼 때마다 (클록, 벽시계) 짝을 찍습니다.** 마스터 그룹 HEAD에 소리를 바꾸지 않는 DSP를 붙여, 믹서 스레드가 블록마다 단일 writer seqlock으로 스탬프를 씁니다. 다른 스레드는 잠금 없이 최신 스탬프를 읽어 "그 위치가 계산된 시각"과 "지금 스피커 위치"를 압니다. → [6장](06-dsp-clock-and-mix-stamp.md)
 3. **`WaveAudioSource`는 채널을 상태의 그림자로 다룹니다.** 재생 상태와 시간은 기반 클래스가 가지고, 채널은 재생 중일 때만 만들어 속성을 반영합니다. 채널 위치가 바뀔 때(새 블록)마다 스탬프와 짝을 맞춰 보간 기준점을 다시 잡고, `tempo`와 `pitch`의 분리는 피치 시프트 DSP 단계로 합니다. → [8장](08-wave-audio-source.md)
 
@@ -57,7 +57,7 @@ flowchart TB
 | [2. 리소스 소유권](02-resource-ownership.md) | `ISoundSystemResource`, 등록, 해제권, `QueueDispose`, 해제 순서, 리소스 쪽 잠금 | **줄 단위** |
 | [3. 스레드와 잠금](03-threads-and-locks.md) | 스레드 지도, 업데이트 스레드, `onUpdate`, `Execute`/`UseNative`, 잠금 표 | 핵심만 |
 | [4. 클립 생성과 데이터](04-clip-creation.md) | `Create*`, NONBLOCKING 스트림, 파일 콜백, 속성, PCM 읽기, planar 잡 | 핵심만 |
-| [5. SoundChannel과 그룹](05-channel.md) | `PlaySound`, 종료 콜백, 잠금, 위치 보류와 재시도, 루프, 페이드, 그룹 | **줄 단위** |
+| [5. SoundChannel과 그룹](05-channel.md) | `PlaySound`, 슬롯과 핸들 표, 종료 콜백, 잠금, 위치 보류와 재시도, 루프, 페이드, 그룹 | **줄 단위** |
 | [6. DSP 클록과 믹스 스탬프](06-dsp-clock-and-mix-stamp.md) | 믹스 블록, `SetDelay`, 스탬프 DSP, seqlock 쓰기·읽기, 계산 | **줄 단위** |
 | [7. DSP 래퍼](07-dsp-wrappers.md) | `CreateDSP`, 기반 클래스, 파라미터 접근자, 내장 DSP 목록 | 요약 |
 | [8. WaveAudioSource](08-wave-audio-source.md) | 리로드, `UnsafeSyncChannel`, 블록마다 기준점, 피치 DSP 단계, 채널 상실 | **줄 단위** |
@@ -94,11 +94,11 @@ flowchart TB
 
 | 영역 | 파일 |
 | --- | --- |
-| 시스템 (`Runtime/Sounds`) | `SoundSystem.cs`, `.Reset`, `.Update`, `.Execute`, `.UseNative`, `.ThrowMethods`, `.LogUndisposedResource`, `.Listeners`, `SoundSystemSettings.cs`, `SoundSystemManager.cs` |
+| 시스템 (`Runtime/Sounds`) | `SoundSystem.cs`, `.Channels`, `.ChannelTable`, `.Reset`, `.Update`, `.Execute`, `.UseNative`, `.ThrowMethods`, `.LogUndisposedResource`, `.Listeners`, `SoundSystemSettings.cs`, `SoundSystemManager.cs` |
 | 리소스 계약 | `ISoundSystemResource.cs`, `FMODException.cs`, `SoundUtility.cs` |
 | 생성 | `SoundSystem.CreateSound(Async)`, `.CreatePCM(Async)`, `.CreateStream(Async)`, `.CreateChannelGroup`, `.CreateDSP`, `.Play`, `Streams/SoundFileStream.cs` |
 | 클립 | `WaveAudioClip.cs`, `.Properties`, `.Music`, `.Data`, `.Execute`, `.UseNative`, `.PlanarSamples`, `.PCM8/16/24/32PlanarJob`, `.FloatPlanarJob`, `PCMDoubleView.cs`, `PCMFormat.cs`, `SoundType.cs`, `SoundOpenState(s).cs` |
-| 채널 | `SoundChannel.cs`, `.Playback`, `.Mixing`, `.Mixing.ReverbWetLevel`, `.Spatial`, `.DSP`, `.Group`, `SoundRolloffMode.cs` |
+| 채널 | `SoundChannel.cs`, `.Slot`, `.Playback`, `.Mixing`, `.Mixing.ReverbWetLevel`, `.Spatial`, `.DSP`, `.Group`, `SoundRolloffMode.cs` |
 | 그룹 | `SoundChannelGroup.cs`, `.UseNative`, `.Execute`, `.Hierarchy`, `.DSP` |
 | 믹스 스탬프 | `SoundSystem.MixStamp.cs`, `.MixStamp.Callbacks.cs`, `SoundMixStamp.cs` |
 | DSP (`Runtime/Sounds/Processing`) | `DSP.cs`, `DSP.UseNative.cs`, `DSP.Parameter.*.cs`, `DSPIndex.cs`, `BuiltInDSPOptions.cs`, 내장 래퍼 33개, `Custom/*`(Obsolete) |

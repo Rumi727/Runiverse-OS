@@ -38,7 +38,7 @@
 ```
 
 1. ① 리소스 시스템에서 받은 스코프입니다. 스코프가 살아 있는 동안 클립이 언로드되지 않습니다. `Reload`에서만 바꿉니다.
-2. ② 채널은 **재생 중일 때만** 있습니다. 정지하면 버리고, 다시 재생하면 새로 만듭니다.
+2. ② 채널은 **재생 중일 때만** 있습니다. 정지하면 버리고, 다시 재생하면 새로 만듭니다. `SoundChannel`은 구조체 핸들이라([5장 §5.2](05-channel.md#52-슬롯과-핸들-표)) 이 필드는 `Nullable<SoundChannel>`이고, 쓰는 곳은 `channel is { } current`처럼 값을 지역 변수로 꺼내 씁니다.
 3. ③ `tempo`와 `pitch`를 따로 바꾸기 위해 채널에 붙인 피치 시프트 DSP들입니다([§8.5](#85-피치-dsp-단계)).
 4. ④ 마지막으로 본 채널 위치입니다. 바뀌면 새 블록이 믹스됐다는 뜻입니다([§8.4](#84-새-블록마다-기준점-다시-잡기)).
 
@@ -130,31 +130,31 @@
 710             StopChannel();                                                           // ②
 711             return;
             }
-714         if (channel != null)
+714         if (channel is { } current)
             {
 716             if (!mixerAdvanced)                                                      // ③
                 {
-718                 double setTime = channel.time;
+718                 double setTime = current.time;
 719                 SyncInterpolatedTime(setTime);
-720                 SyncOutputTimeToLatestMixStamp(channel, setTime);
+720                 SyncOutputTimeToLatestMixStamp(current, setTime);
                 }
-722             else if (TryGetChannelTimeAtMixStamp(channel, out double channelTime, out SoundMixStamp stamp))   // ④
+722             else if (TryGetChannelTimeAtMixStamp(current, out double channelTime, out SoundMixStamp stamp))   // ④
                 {
 724                 SyncInterpolatedTime(channelTime, stamp.timestamp);
-725                 SyncOutputTimeToMixStamp(channelTime, stamp, channel.system.outputSampleRate);
+725                 SyncOutputTimeToMixStamp(channelTime, stamp, current.system.outputSampleRate);
                 }
             }
             else
             {
-730             if (scope.asset.system.Execute(system => system.PlaySound(scope.asset, true), out SoundChannel? newChannel) && newChannel != null)   // ⑤
+730             if (scope.asset.system.Execute(system => system.PlaySound(scope.asset, true), out SoundChannel newChannel))   // ⑤
                 {
 732                 channelLock.EnterWriteLock();
 734                 try
                     {
 736                     channel = newChannel;
-737                     channel.onStop += HandleChannelLost;                             // ⑥
-739                     channel.time = currentTime;                                      // ⑦
-741                     UnsafeUpdateChannelProperty(channel);                            // ⑧
+737                     newChannel.onStop += HandleChannelLost;                          // ⑥
+739                     newChannel.time = currentTime;                                   // ⑦
+741                     UnsafeUpdateChannelProperty(newChannel);                         // ⑧
                     }
 743                 finally
                     {
@@ -173,7 +173,7 @@
 758         channelLock.ExitUpgradeableReadLock();
         }
 761     if (lostChannel != null)
-762         HandleChannelLost(lostChannel);
+762         HandleChannelLost(lostChannel.Value);
     }
 ```
 
@@ -374,11 +374,11 @@ FMOD의 피치 시프트 DSP 하나는 0.5~2배만 다루므로, 이 범위를 �
 774     channelLock.EnterWriteLock();
 776     try
         {
-778         if (channel == null)
+778         if (channel is not { } current)
 779             return;
-781         UnsafeReleasePitchDSPList(channel);                           // ①
-783         channel.onStop -= HandleChannelLost;                          // ②
-784         channel.Stop();
+781         UnsafeReleasePitchDSPList(current);                           // ①
+783         current.onStop -= HandleChannelLost;                          // ②
+784         current.Stop();
 785         channel = null;
 787         lastTimeSamples = uint.MaxValue;                              // ③
         }
@@ -393,8 +393,8 @@ FMOD의 피치 시프트 DSP 하나는 0.5~2배만 다루므로, 이 범위를 �
 801         // 채널이 새롭게 교채된 후에도 기존 채널이 onStop을 호출할 수 있기 때문에 확인해야합니다.
 802         if (channel != lostChannel)                                   // ④
 803             return;
-805         UnsafeReleasePitchDSPList(channel);
-807         channel.onStop -= HandleChannelLost;
+805         UnsafeReleasePitchDSPList(lostChannel);
+807         lostChannel.onStop -= HandleChannelLost;
 808         channel = null;
 810         lastTimeSamples = uint.MaxValue;
         }

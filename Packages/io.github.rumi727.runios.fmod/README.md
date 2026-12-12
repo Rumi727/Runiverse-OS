@@ -13,7 +13,7 @@
 - `SoundSystem` 인스턴스의 FMOD Core `System`을 초기화·갱신합니다.
 - 인코딩된 바이트, raw PCM, `Stream`, `IONode`에서 `WaveAudioClip`을 만듭니다.
 - `WaveAudioClip`을 재생해 개별 재생 세션인 `SoundChannel`을 반환하고, `SoundChannelGroup`으로 출력 하이어라키를 구성합니다.
-- 생성한 clip/channel/channel group을 시스템에 등록하고, 종료 시 남은 리소스의 해제가 끝난 뒤 FMOD System을 해제합니다.
+- 생성한 clip/channel group을 시스템에 등록하고, 재생 중인 채널은 시스템의 핸들 표로 추적합니다. 종료 시 남은 채널을 멈추고 리소스의 해제가 끝난 뒤 FMOD System을 해제합니다.
 - `ReaderWriterLockSlim`으로 일반 FMOD 호출과 시스템 해제가 동시에 실행되지 않게 합니다.
 - 무거운 생성 작업은 `UniTask.RunOnThreadPool`로 옮깁니다. FMOD `MODE.NONBLOCKING`은 스트림(`CreateStream`)에만 쓰며, 이때도 `READY`가 될 때까지 폴링한 뒤 반환합니다.
 - `WaveAudioAssetRegistry`와 연결해 리소스 팩의 사운드 파일을 필요할 때 `WaveAudioClip`으로 로드합니다.
@@ -27,13 +27,13 @@
 flowchart TD
     system["SoundSystem<br/>FMOD.System"]
     clip["WaveAudioClip<br/>FMOD.Sound"]
-    channel["SoundChannel<br/>FMOD.Channel 재생 세션"]
+    channel["SoundChannel<br/>재생 세션 핸들 · FMOD.Channel"]
     group["SoundChannelGroup<br/>FMOD.ChannelGroup"]
     stream["SoundFileStream<br/>선택적 Stream 수명"]
     source["WaveAudioSource<br/>Unity 재생 컨트롤러"]
 
     system -->|등록·소유| clip
-    system -->|등록·소유| channel
+    system -->|슬롯 재활용·핸들 표| channel
     system -->|등록·소유| group
     channel -->|재생 대상 참조| clip
     channel -->|출력| group
@@ -47,17 +47,17 @@ flowchart TD
 | --- | --- | --- |
 | `SoundSystem` | 자신의 FMOD Core System과 등록 리소스의 루트 소유자 | 인스턴스 수명 소유자가 자식 리소스를 정리한 뒤 `Dispose()`합니다. |
 | `WaveAudioClip` | `FMOD.Sound`의 관리형 래퍼. 길이, 샘플 수, 포맷, 루프, stream 상태를 제공합니다. | 사용이 끝나면 `Dispose()`합니다. `CreateStream`으로 만들었다면 연결된 `Stream`도 기본적으로 이때 닫힙니다. |
-| `SoundChannel` | 한 번의 재생을 나타내는 `FMOD.Channel` 래퍼 | `Stop()`이 네이티브 채널을 중지하고, FMOD 종료 콜백이 시스템 등록에서 제거합니다. `Dispose()`는 없습니다. |
+| `SoundChannel` | 한 번의 재생을 가리키는 구조체 핸들. 시스템이 재활용하는 슬롯과 세대 번호를 담습니다. | `Stop()`이 네이티브 채널을 중지하고, FMOD 종료 콜백이 핸들 표에서 빼고 슬롯을 돌려받습니다. 슬롯이 다음 재생에 쓰여도 세대가 달라 이전 핸들은 `isDisposed`가 됩니다. `Dispose()`는 없습니다. |
 | `SoundChannelGroup` | `FMOD.ChannelGroup`의 관리형 래퍼. channel/group 입력을 섞는 submix입니다. | `Dispose()`가 group만 release합니다. FMOD는 입력 channel/group을 master group으로 옮기며, 입력 wrapper를 dispose하지 않습니다. |
 | `WaveAudioSource` | `AssetRef<WaveAudioClip>`을 재생하는 Unity `MonoBehaviour` | 재생 시간 보간, 속성 동기화, 3D 위치 갱신을 담당하는 상위 컨트롤러입니다. `SoundSystem` 자체의 수명 소유자는 아닙니다. |
 
-`WaveAudioClip`, `SoundChannel`, `SoundChannelGroup`은 생성 시 자동으로 해당 `SoundSystem`에 등록됩니다. 따라서
-시스템 해제 중에도 추적 가능한 리소스이며, 한 시스템에서 만든 clip은 다른 시스템의 `PlaySound`에
+`WaveAudioClip`, `SoundChannelGroup`은 생성 시 자동으로 해당 `SoundSystem`에 등록되고, `SoundChannel`은 시스템의 핸들 표에 들어갑니다. 따라서
+시스템 해제 중에도 추적 가능하며, 한 시스템에서 만든 clip은 다른 시스템의 `PlaySound`에
 전달할 수 없습니다.
 
 ## 리소스 해제와 시스템 종료 라이프사이클
 
-`SoundChannel`, `WaveAudioClip`, `SoundChannelGroup`은 생성될 때 `SoundSystem`에 등록됩니다. 등록된 리소스의 해제는
+`WaveAudioClip`, `SoundChannelGroup`은 생성될 때 `SoundSystem`에 등록됩니다(`SoundChannel`은 등록 리소스가 아니며 아래 [자연 종료한 `SoundChannel`](#자연-종료한-soundchannel)을 따릅니다). 등록된 리소스의 해제는
 "누가 먼저 해제권을 얻었는가"로 결정됩니다. `ownedResources.TryRemove(resource)`에 성공한 호출 하나만
 실제 `ReleaseUnmanagedResources()`를 실행하며, 나머지 직접·queued 해제 요청은 no-op입니다.
 
@@ -77,16 +77,16 @@ flowchart TD
 
 ### 자연 종료한 `SoundChannel`
 
-FMOD가 채널 종료를 보고하면 callback이 그 자리에서 일반 `Dispose(resource)` 경로로 채널을 등록 해제한 뒤
-`onStop`을 호출합니다. 자연 종료라면 이 callback은 `SoundSystem.Update()`의 `native.update()` 안에서,
+FMOD가 채널 종료를 보고하면 시스템마다 하나씩 맡은 정적 callback이 그 시스템의 핸들 표에서 슬롯을 찾아 재생을 끝낸 뒤
+`onStop`을 호출합니다. FMOD user data는 쓰지 않습니다. 자연 종료라면 이 callback은 `SoundSystem.Update()`의 `native.update()` 안에서,
 `Stop()`이라면 `Stop()`을 부른 스레드에서 즉시 실행됩니다.
 
 ```text
 FMOD CHANNELCONTROL_CALLBACK_TYPE.END   // native.update() 또는 channel.stop() 안
--> 핸들 표에서 제거, 보류 위치 재시도의 onUpdate 구독 해지
--> _isDisposed 0 → 1 (처음 한 번만 계속)
--> SoundSystem.Dispose(channel)
--> onStop
+-> channelLock 안에서 핸들 표에서 슬롯 제거 (없으면 이미 끝난 재생이므로 끝)
+-> stopLock 안에서 세대 증가, onStop 처리기 분리
+-> onStop                              // 잠금 밖, 처리기마다 예외를 기록하고 계속
+-> channelLock 안에서 슬롯을 쉬는 목록에 반납
 ```
 
 자연 종료 뒤의 명시적 `channel.Stop()`은 안전하지만 보통 필요하지 않습니다. 이미 끝난 채널의 `Stop()`은
@@ -127,7 +127,8 @@ write lock 획득                         // 기존 read 작업과 resource 해�
 -> 남은 ownedResources snapshot 후 Clear
 -> write lock 해제
 -> 이미 실행 중인 resource release 완료 대기
--> snapshot을 channel·group → 기타 → DSP → clip 순으로 정렬
+-> 재생 중인 채널을 모두 stop()       // END callback이 슬롯을 돌려받음
+-> snapshot을 group → 기타 → DSP → clip 순으로 정렬
 -> 각각 ReleaseUnmanagedResources() 호출  // SoundSystem lock 없음, 순서가 바뀔 때마다 native.update()
 -> write lock 획득
 -> FMOD.System.release()
@@ -154,7 +155,7 @@ SoundChannel.Stop()
 -> SoundSystem.Dispose()  // 시스템 종료·에디터 리로드 시점
 ```
 
-시스템 종료 시에는 종류별 순서(channel·group → 기타 → DSP → clip)만 정해져 있고, 같은 종류 안의 순서는
+시스템 종료 시에는 종류별 순서(channel → group → 기타 → DSP → clip)만 정해져 있고, 같은 종류 안의 순서는
 정해져 있지 않습니다. 그보다 세밀한 의존 관계가 있는 리소스는 시스템 종료 전에 호출자가 명시적으로 정리해야 합니다.
 
 그 밖의 수명 규칙:
@@ -286,7 +287,7 @@ async UniTask PlayOnce(SoundSystem system, IONode node)
         }
         finally
         {
-            // 자연 종료한 channel은 종료 콜백이 등록을 해제한다. 이미 끝난 channel의 Stop은 아무것도 하지 않는다.
+            // 자연 종료한 channel은 종료 콜백이 핸들 표에서 뺀다. 이미 끝난 channel의 Stop은 아무것도 하지 않는다.
             channel.Stop();
         }
     }
@@ -314,8 +315,9 @@ WaveAudioClip? clip = await system.CreatePCMAsync(
 
 ## `SoundChannel`이 제공하는 것
 
-`SoundChannel`은 재사용 가능한 AudioSource가 아니라 한 번 쓰고 끝나는 재생 세션입니다(`Stop()`으로 끝냄). 주요 기능은 다음과
-같습니다.
+`SoundChannel`은 재사용 가능한 AudioSource가 아니라 한 번 쓰고 끝나는 재생 세션입니다(`Stop()`으로 끝냄). 값 형식 핸들이라
+재생해도 관리 힙에 할당하지 않고, 채널이 없음을 나타낼 때는 `SoundChannel?`을 씁니다. 끝난 재생인지는 `null` 비교가 아니라
+`isDisposed`로 확인합니다. 주요 기능은 다음과 같습니다.
 
 - 재생 상태, 일시 정지, PCM sample/초 단위 위치, 루프 지점과 횟수
 - DSP clock 기반 시작/종료 예약과 볼륨 fade point

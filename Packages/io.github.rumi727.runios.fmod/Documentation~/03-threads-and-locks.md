@@ -123,7 +123,7 @@ flowchart LR
 1. ① FMOD의 주기 작업입니다. 채널 콜백(재생 끝 `END`)은 FMOD가 이 호출 안에서 부릅니다. 그래서 [`SoundChannel.onStop`](05-channel.md#53-종료-콜백과-onstop)은 자연 종료일 때 업데이트 스레드에서 실행됩니다.
 2. ② [`QueueDispose`](02-resource-ownership.md#24-미룬-해제-queuedispose)로 미룬 해제를 처리합니다.
 3. ③ 구독자를 부릅니다. `onUpdate`는 필드형 이벤트라 구독·해지는 잠금 없이 원자적으로 대리자를 바꾸고, 호출은 그 순간의 대리자 목록 하나를 읽어 끝까지 씁니다. `SafeInvoke`는 처리기마다 예외를 잡아 기록하므로 한 처리기의 예외가 다른 처리기를 막지 않습니다.
-   - 호출 중에도 다른 스레드가 구독·해지를 기다리지 않습니다. 그래서 처리기가 잡는 잠금을 든 채 구독·해지해도 교착하지 않습니다(예: 채널이 `playbackLock`을 든 채 재시도를 구독하는 [5장 §5.5](05-channel.md#55-위치-timesample과-time)).
+   - 호출 중에도 다른 스레드가 구독·해지를 기다리지 않습니다. 그래서 처리기가 잡는 잠금을 든 채 구독·해지해도 교착하지 않습니다(예: 채널이 `positionLock`을 든 채 재시도를 구독하는 [5장 §5.5](05-channel.md#55-위치-timesample과-time)).
    - 대신 해지가 돌아온 직후에도, 이미 읽힌 목록에 든 처리기는 이번 호출에서 한 번 더 실행될 수 있습니다.
    - FMOD가 `ERR_NOTREADY`로 미룬 채널 위치 지정의 재시도도 이 구독자 중 하나입니다([5장 §5.5](05-channel.md#55-위치-timesample과-time)).
 
@@ -215,8 +215,9 @@ flowchart LR
 | [`nativeLock`](../Runtime/Sounds/SoundSystem.cs#L113) | `ReaderWriterLockSlim` (재귀) | 상태와 `native` 핸들 | 일반 API(읽기), 상태 전이·네이티브 해제(쓰기) |
 | [`resourceDisposalLock`](../Runtime/Sounds/SoundSystem.cs#L122) | `Monitor` | `activeResourceDisposals` | [2장 §2.3](02-resource-ownership.md#23-직접-해제-disposeresource), [§2.5](02-resource-ownership.md#25-시스템이-리소스를-한꺼번에-해제하는-경로) |
 | 클립·그룹·DSP `nativeLock` | `ReaderWriterLockSlim` (재귀) | 자기 핸들과 `_isDisposed` | [2장 §2.7](02-resource-ownership.md#27-리소스-쪽-잠금-usenative와-execute) |
-| 채널 `playbackLock` 등 | `ReaderWriterLockSlim` (재귀 없음) | 여러 FMOD 호출로 된 읽기-수정-쓰기 | [5장 §5.4](05-channel.md#54-잠금) |
+| 채널 슬롯의 `stopLock`, `positionLock` 등 | `Lock` | 슬롯을 차지한 재생, 여러 FMOD 호출로 된 읽기-수정-쓰기 | [5장 §5.4](05-channel.md#54-잠금) |
+| [`channelLock`](../Runtime/Sounds/SoundSystem.Channels.cs#L29) | `Lock` | 채널 핸들 표와 쉬는 슬롯 목록 | `PlaySound`, 채널 `END` 콜백, 시스템 해제 |
 | `SoundFileStream.streamLock` | `Lock` | 관리 `Stream`의 위치 | [4장 §4.5](04-clip-creation.md#45-soundfilestream-파일-콜백) |
 | 믹스 스탬프 `sequence` | 잠금 없음(seqlock) | 스탬프 세 필드의 일관성 | [6장](06-dsp-clock-and-mix-stamp.md#64-쓰기-쪽-믹서-스레드-콜백) |
 
-잡는 순서는 바깥에서 안쪽으로 `lifecycleLock` → 시스템 `nativeLock` → 리소스 `nativeLock`입니다. `PlaySound`(시스템 읽기 → 클립 읽기)와 그룹 재생(그룹 읽기 → 시스템 읽기 → 클립 읽기)처럼 순서가 섞이는 호출도 있지만 모두 **읽기** 잠금이라 서로 막지 않습니다. 리소스의 쓰기 잠금은 그 리소스를 해제할 때만 잡고, 그때는 시스템 잠금을 들고 있지 않습니다([2장 §2.3](02-resource-ownership.md#23-직접-해제-disposeresource) ③).
+잡는 순서는 바깥에서 안쪽으로 `lifecycleLock` → 시스템 `nativeLock` → 리소스 `nativeLock`입니다. `PlaySound`(시스템 읽기 → 클립 읽기)와 그룹 재생(그룹 읽기 → 시스템 읽기 → 클립 읽기)처럼 순서가 섞이는 호출도 있지만 모두 **읽기** 잠금이라 서로 막지 않습니다. 리소스의 쓰기 잠금은 그 리소스를 해제할 때만 잡고, 그때는 시스템 잠금을 들고 있지 않습니다([2장 §2.3](02-resource-ownership.md#23-직접-해제-disposeresource) ③). 채널 `END` 콜백이 잡는 `channelLock`과 `stopLock`은 든 채로 FMOD를 부르지 않으므로, 이 순서와 엮이지 않습니다([5장 §5.4](05-channel.md#54-잠금)).

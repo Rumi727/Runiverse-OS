@@ -58,7 +58,8 @@ flowchart TB
 | worker `gate` | `NBSPlaybackWorker` (static) | `Lock` | 클라이언트 목록, 스레드 참조 |
 | `gate` | `NBSPreviewTransport` | `Lock` | 앵커, 그리고 앵커와 함께 읽는 재생 플래그 |
 | `nativeLock` | `SoundSystem` | `ReaderWriterLockSlim`, 재귀 허용 | FMOD 호출(읽기) ↔ Reset/Dispose(쓰기) |
-| `playbackLock` | `SoundChannel` | `ReaderWriterLockSlim` | 채널 위치 |
+| `channelLock` | `SoundSystem` | `Lock` | 채널 핸들 표와 쉬는 슬롯. `END` 콜백이 잡으므로 든 채 FMOD를 부르지 않음 |
+| `stopLock`, `positionLock` 등 | `SoundChannel` 슬롯 | `Lock` | 슬롯을 차지한 재생, 보류 위치 등 여러 FMOD 호출로 된 읽기-수정-쓰기. `onStop` 처리기는 이 잠금들 밖에서 불림 |
 | (seqlock) | 믹스 스탬프 | 잠금 없음 | 스탬프 3필드 |
 
 ## 7.3 잠금 순서
