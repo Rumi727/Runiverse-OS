@@ -17,9 +17,10 @@
 | FMOD | FMOD Core 오디오 시스템과 재생 |
 | NBS | Note Block Studio 파일 로드와 FMOD 재생 |
 | Texture | FreeImage·Burst 기반 런타임 이미지 로드 |
+| Input | 정확한 타이밍이 필요한 곳을 위한 키보드·마우스 입력. 구현은 Linux 패키지에 있음 |
 
-`Core Editor`는 직접 선택할 수 있으며, Sound, UI, Effects, FMOD, NBS의 종속 패키지로도 설치됩니다.
+`Core Editor`는 직접 선택할 수 있으며, Sound, UI, Effects, FMOD, NBS, Input의 종속 패키지로도 설치됩니다.
 
-종속 패키지로 UniTask, R3, LinkMerge, SoftMask for uGUI, Unity UI / TextMesh Pro, Newtonsoft Json, Burst, Unity Mathematics와 Unity 모듈 정의, `LibraryImport` 소스 생성기를 담은 `Microsoft.NETCore.App.Ref` NuGet 패키지 정의를 포함합니다.
+종속 패키지로 UniTask, R3, LinkMerge, SoftMask for uGUI, Unity UI / TextMesh Pro, Newtonsoft Json, Burst, Unity Mathematics, Input System과 Unity 모듈 정의, `LibraryImport` 소스 생성기를 담은 `Microsoft.NETCore.App.Ref` NuGet 패키지 정의를 포함합니다.
 
 FMOD for Unity는 프로젝트의 `Assets/Plugins/FMOD`에 별도로 제공해야 합니다.

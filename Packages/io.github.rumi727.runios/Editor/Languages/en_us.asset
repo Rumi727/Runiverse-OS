@@ -212,3 +212,9 @@ MonoBehaviour:
 
 
         Accepts memory, streams and RuniOS IO nodes.'
+    - key: installer.install_setting.input.label
+      value: Runiverse OS Input
+    - key: installer.install_setting.input.one_line
+      value: "Input for timing-critical code"
+    - key: installer.install_setting.input.description
+      value: "Receives keyboard and mouse input on a separate thread, independently of frames,\nfor code that needs exact timing such as rhythm game judgement.\nUse the Unity Input System, which is installed together, for normal input.\n\nThe only implementation is currently for Linux (X11 and XWayland),\nand it requires the Runiverse OS Linux package."
