@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
+using RuniOS.CodeAnalysis.Collections.Immutable;
 
 namespace RuniOS.CodeAnalysis.Generators;
 
-public readonly record struct PartialTypeDeclarations(string? nameSpace, ImmutableArray<PartialTypeDeclaration> declarations);
+public readonly record struct PartialTypeDeclarations(string? nameSpace, ImmutableEquatableArray<PartialTypeDeclaration> declarations);

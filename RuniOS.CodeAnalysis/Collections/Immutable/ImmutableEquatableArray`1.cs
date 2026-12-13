@@ -53,5 +53,5 @@ public readonly struct ImmutableEquatableArray<T>(ImmutableArray<T> array) : IRe
     public static bool operator !=(ImmutableEquatableArray<T> left, ImmutableEquatableArray<T> right) => !left.Equals(right);
 
     public static implicit operator ImmutableEquatableArray<T>(ImmutableArray<T> array) => new(array);
-    public static implicit operator ImmutableArray<T>(ImmutableEquatableArray<T> array) => array._array;
+    public static implicit operator ImmutableArray<T>(ImmutableEquatableArray<T> array) => array.array;
 }

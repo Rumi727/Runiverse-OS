@@ -14,7 +14,7 @@ public static class PartialTypeDeclarationsSerializer
                 errors |= new SerializeErrorResults(SerializeError.invalidIdentifier, declarations.nameSpace);
         }
 
-        for (int i = 0; i < declarations.declarations.Length; i++)
+        for (int i = 0; i < declarations.declarations.length; i++)
         {
             PartialTypeDeclaration declaration = declarations.declarations[i];
             errors |= RenderTypeDeclaration(writer, declaration);
@@ -22,7 +22,7 @@ public static class PartialTypeDeclarationsSerializer
             writer.BeginBlock();
         }
 
-        return new Scope(writer, declarations.nameSpace == null, declarations.declarations.Length);
+        return new Scope(writer, declarations.nameSpace == null, declarations.declarations.length);
     }
 
     public readonly ref struct Scope : IDisposable
@@ -88,15 +88,15 @@ public static class PartialTypeDeclarationsSerializer
 
         result |= RenderIdentifier(writer, declaration.name);
 
-        if (declaration.typeParameters.IsDefaultOrEmpty)
+        if (declaration.typeParameters.isEmpty)
             return result;
 
         writer.Append('<');
 
-        for (int i = 0; i < declaration.typeParameters.Length; i++)
+        for (int i = 0; i < declaration.typeParameters.length; i++)
         {
             result |= RenderIdentifier(writer, declaration.typeParameters[i]);
-            if (i < declaration.typeParameters.Length - 1)
+            if (i < declaration.typeParameters.length - 1)
                 writer.Append(", ");
         }
 
