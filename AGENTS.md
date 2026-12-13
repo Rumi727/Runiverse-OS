@@ -134,6 +134,14 @@
 - The general C# rule requiring `#nullable enable` does not apply to `RuniOS.CodeAnalysis`. Its project-level nullable configuration remains authoritative.
 - For `RuniOS.CodeAnalysis`, inspect its own project and source configuration instead of requiring Unity assembly files such as `GenericGlobalUsing`, `GenericEditorGlobalUsing`, or `AssemblyInfo`.
 
+### Generators and Diagnostics
+
+- A source generator must not emit code that fails to compile. When the input does not meet its requirements, skip that output instead of emitting broken code.
+- Generated code must compile with Unity's default C# version (C# 9) whenever the feature allows it. When a newer version enables better output, such as `params ReadOnlySpan` in C# 13, emit the better form there, fall back on older versions, and report the fallback as a warning.
+- Whenever a generator skips or degrades its output, an analyzer must tell the user why: which symbol or argument caused it, and what to change. Never skip silently.
+- A compiler error for the same code is not by itself a reason to omit or remove a diagnostic. Omit it only when the compiler message already explains the actual cause, or when the invalid state can no longer occur.
+- Report rules from analyzers, not from generators. A generator reports only what it alone can detect.
+
 ## Code design philosophy
 
 Prefer the smallest implementation that expresses the intended contract.
