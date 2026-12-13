@@ -7,8 +7,8 @@ using System.Resources;
 namespace RuniOS.CodeAnalysis.Diagnostics;
 
 /// <summary>
-/// Defines diagnostics reported by the type registry source generators.<br/>
-/// 타입 레지스트리 소스 생성기가 보고하는 진단을 정의합니다.
+/// Defines diagnostics reported by the type registry analyzers.<br/>
+/// 타입 레지스트리 분석기가 보고하는 진단을 정의합니다.
 /// </summary>
 static class TypeRegistryDiagnostics
 {
@@ -24,20 +24,6 @@ static class TypeRegistryDiagnostics
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers | SymbolDisplayMiscellaneousOptions.UseSpecialTypes
-    );
-
-    /// <summary>
-    /// Describes the diagnostic reported when a registry marker attribute targets a non-property.<br/>
-    /// 레지스트리 표식 특성이 속성이 아닌 대상에 지정된 경우의 진단 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor invalidGenerateTarget = new
-    (
-        "ROS0002",
-        Text("ROS0002_Title"),
-        Text("ROS0002_Message"),
-        category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true
     );
 
     /// <summary>
@@ -83,84 +69,14 @@ static class TypeRegistryDiagnostics
     );
 
     /// <summary>
-    /// Describes the diagnostic for a registry type unsupported by all available generators.<br/>
-    /// 사용 가능한 생성기가 지원하지 않는 레지스트리 타입인 경우의 진단 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor unsupportedRegistryType = new
-    (
-        "ROS0006",
-        Text("ROS0006_Title"),
-        Text("ROS0006_Message"),
-        category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true
-    );
-
-    /// <summary>
-    /// Describes the diagnostic for a registry type whose required constructor is inaccessible.<br/>
-    /// 필요한 생성자에 접근할 수 없는 레지스트리 타입의 진단 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor missingRegistryConstructor = new
-    (
-        "ROS0007",
-        Text("ROS0007_Title"),
-        Text("ROS0007_Message"),
-        category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true
-    );
-
-    /// <summary>
-    /// Describes the diagnostic for a generated member name that conflicts with an existing member.<br/>
-    /// 생성되는 멤버 이름이 기존 멤버와 충돌하는 경우의 진단 설명자입니다.
+    /// Describes the diagnostic for a registry property that already has a hand-written implementation.<br/>
+    /// 레지스트리 속성에 직접 쓴 구현이 이미 있는 경우의 진단 설명자입니다.
     /// </summary>
     public static readonly DiagnosticDescriptor generatedMemberConflict = new
     (
         "ROS0008",
         Text("ROS0008_Title"),
         Text("ROS0008_Message"),
-        category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true
-    );
-
-    /// <summary>
-    /// Describes the diagnostic for a registration target whose required assembly lifecycle APIs are missing.<br/>
-    /// 필요한 어셈블리 수명 주기 API가 없는 등록 대상의 진단 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor missingLifecycleApi = new
-    (
-        "ROS0009",
-        Text("ROS0009_Title"),
-        Text("ROS0009_Message"),
-        category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true
-    );
-
-    /// <summary>
-    /// Describes the warning for a manifest that cannot restore its registry property.<br/>
-    /// 매니페스트에서 레지스트리 속성을 복원할 수 없는 경우의 경고 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor invalidManifest = new
-    (
-        "ROS0010",
-        Text("ROS0010_Title"),
-        Text("ROS0010_Message"),
-        category,
-        DiagnosticSeverity.Warning,
-        isEnabledByDefault: true
-    );
-
-    /// <summary>
-    /// Describes the diagnostic for generated hint names with different stable identifiers.<br/>
-    /// 서로 다른 안정 식별자가 생성된 힌트 이름을 공유하는 경우의 진단 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor hintNameCollision = new
-    (
-        "ROS0011",
-        Text("ROS0011_Title"),
-        Text("ROS0011_Message"),
         category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true
@@ -181,20 +97,6 @@ static class TypeRegistryDiagnostics
     );
 
     /// <summary>
-    /// Describes the diagnostic for an attributed registry whose attribute type has an invalid base type.<br/>
-    /// 특성 기반 레지스트리의 특성 타입 기반이 유효하지 않은 경우의 진단 설명자입니다.
-    /// </summary>
-    public static readonly DiagnosticDescriptor invalidAttributeBase = new
-    (
-        "ROS0013",
-        Text("ROS0013_Title"),
-        Text("ROS0013_Message"),
-        category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true
-    );
-
-    /// <summary>
     /// Describes the diagnostic for an attribute argument that cannot be emitted as C# source.<br/>
     /// 특성 인수를 C# 소스로 내보낼 수 없는 경우의 진단 설명자입니다.
     /// </summary>
@@ -209,10 +111,10 @@ static class TypeRegistryDiagnostics
     );
 
     /// <summary>
-    /// Describes the diagnostic for an attribute or member inaccessible from generated code.<br/>
-    /// 특성 또는 해당 멤버를 생성된 코드에서 접근할 수 없는 경우의 진단 설명자입니다.
+    /// Describes the diagnostic for a type or member that generated code cannot access.<br/>
+    /// 생성된 코드에서 접근할 수 없는 타입 또는 멤버의 진단 설명자입니다.
     /// </summary>
-    public static readonly DiagnosticDescriptor inaccessibleAttribute = new
+    public static readonly DiagnosticDescriptor inaccessibleSymbol = new
     (
         "ROS0015",
         Text("ROS0015_Title"),
@@ -341,6 +243,34 @@ static class TypeRegistryDiagnostics
         Text("ROS0024_Message"),
         category,
         DiagnosticSeverity.Warning,
+        isEnabledByDefault: true
+    );
+
+    /// <summary>
+    /// Describes the warning reported when the generated registrations allocate arrays because of the language version.<br/>
+    /// 언어 버전 때문에 생성된 등록 코드가 배열을 할당하는 경우의 경고 설명자입니다.
+    /// </summary>
+    public static readonly DiagnosticDescriptor arrayAllocatingRegistration = new
+    (
+        "ROS0041",
+        Text("ROS0041_Title"),
+        Text("ROS0041_Message"),
+        category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true
+    );
+
+    /// <summary>
+    /// Describes the diagnostic for a <see langword="null"/> base type passed to an assignable registry marker.<br/>
+    /// 할당 기반 레지스트리 마커에 <see langword="null"/> 기본 타입을 넘긴 경우의 진단 설명자입니다.
+    /// </summary>
+    public static readonly DiagnosticDescriptor nullBaseType = new
+    (
+        "ROS0042",
+        Text("ROS0042_Title"),
+        Text("ROS0042_Message"),
+        category,
+        DiagnosticSeverity.Error,
         isEnabledByDefault: true
     );
 

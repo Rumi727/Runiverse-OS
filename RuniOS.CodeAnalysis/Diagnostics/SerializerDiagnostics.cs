@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RuniOS.CodeAnalysis.Generators;
 using System;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Resources;
@@ -43,6 +44,12 @@ public static class SerializerDiagnostics
     /// 직렬화기가 표현할 수 없는 타입 종류를 설명합니다.
     /// </summary>
     static readonly DiagnosticDescriptor unrepresentableType = CreateDescriptor("ROS0028");
+
+    /// <summary>
+    /// Gets every descriptor for analyzers that report serializer errors.<br/>
+    /// 직렬화 오류를 보고하는 분석기가 쓸 모든 설명자를 가져옵니다.
+    /// </summary>
+    public static ImmutableArray<DiagnosticDescriptor> descriptors { get; } = ImmutableArray.Create(invalidIdentifier, unsupportedArrayType, unsupportedFunctionPointer, unrepresentableType);
 
     /// <summary>
     /// Creates a diagnostic for one serializer error.<br/>

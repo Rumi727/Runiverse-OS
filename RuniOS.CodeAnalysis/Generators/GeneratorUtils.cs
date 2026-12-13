@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using System.Text;
 
 namespace RuniOS.CodeAnalysis.Generators;
@@ -52,6 +53,8 @@ public static class GeneratorUtils
             builder.Append(symbol.MetadataName);
         }
     }
+
+    public static string EscapeIdentifier(string identifier) => SyntaxFacts.GetKeywordKind(identifier) != SyntaxKind.None ? $"@{identifier}" : identifier;
 
     extension(ITypeSymbol type)
     {

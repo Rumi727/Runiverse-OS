@@ -33,11 +33,13 @@ internal static class TestCompilation
     (
         string source,
         NullableContextOptions nullable = NullableContextOptions.Enable,
+        LanguageVersion languageVersion = LanguageVersion.CSharp10,
+        string assemblyName = "SerializerTestFixture",
         params MetadataReference[] additionalReferences
     ) => CSharpCompilation.Create
     (
-        "SerializerTestFixture",
-        new[] { CSharpSyntaxTree.ParseText(source, ParseOptions, path: "Fixture.cs") },
+        assemblyName,
+        new[] { CSharpSyntaxTree.ParseText(source, ParseOptions.WithLanguageVersion(languageVersion), path: "Fixture.cs") },
         references.AddRange(additionalReferences),
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true,
             nullableContextOptions: nullable, concurrentBuild: false)

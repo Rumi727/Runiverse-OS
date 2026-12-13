@@ -118,6 +118,12 @@
       <Compile Update="Generators\SourceWriter.AppendLineRequiredByAssembly.cs">
         <DependentUpon>SourceWriter.cs</DependentUpon>
       </Compile>
+      <Compile Update="Generators\TypeRegistries\TypeRegistryGenerator.Property.cs">
+        <DependentUpon>TypeRegistryGenerator.cs</DependentUpon>
+      </Compile>
+      <Compile Update="Generators\TypeRegistries\TypeRegistryGenerator.Registration.cs">
+        <DependentUpon>TypeRegistryGenerator.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <Target Name="CopyAnalyzerToUnityPackage" AfterTargets="Build">

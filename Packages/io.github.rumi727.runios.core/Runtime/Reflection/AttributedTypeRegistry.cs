@@ -136,7 +136,7 @@ namespace RuniOS.Reflection
         /// </remarks>
         [EditorBrowsable(EditorBrowsableState.Never)]
         [Obsolete("This is for source generators only. Please use Register(Type) for manual registration.")]
-        // AttributedTypeRegistrySourceGenerator가 생성한 `RegistrationEntry<TAttribute>` 항목을 이 `ReadOnlySpan<RegistrationEntry<TAttribute>>` API로 전달합니다.
+        // AttributedTypeRegistryGenerator가 생성한 `RegistrationEntry<TAttribute>` 항목을 이 `ReadOnlySpan<RegistrationEntry<TAttribute>>` API로 전달합니다.
         public void DirectRegisterRange(params ReadOnlySpan<RegistrationEntry<TAttribute>> entries)
         {
             {

@@ -12,101 +12,59 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ROS0002_Title" xml:space="preserve">
-    <value>GenerateTypeRegistry 대상은 속성이어야 함</value>
-  </data>
-  <data name="ROS0002_Message" xml:space="preserve">
-    <value>'{0}'은(는) 속성에 적용되어야 합니다</value>
-  </data>
   <data name="ROS0003_Title" xml:space="preserve">
     <value>생성된 레지스트리 속성이 잘못됨</value>
   </data>
   <data name="ROS0003_Message" xml:space="preserve">
-    <value>레지스트리 속성 '{0}'은(는) public static partial get 전용이며 인덱서가 아니어야 합니다</value>
+    <value>레지스트리 속성 '{0}'을(를) 생성할 수 없습니다. 'public static partial'이고 본문 없는 get 접근자만 있어야 하며, 인덱서나 ref 반환이 아니어야 합니다</value>
   </data>
   <data name="ROS0004_Title" xml:space="preserve">
     <value>레지스트리 포함 타입이 잘못됨</value>
   </data>
   <data name="ROS0004_Message" xml:space="preserve">
-    <value>레지스트리 속성 '{0}'을(를) 포함하는 타입 계층은 public 및 partial이어야 합니다</value>
+    <value>레지스트리 속성 '{0}'을(를) 생성할 수 없습니다. 이 속성을 포함하는 타입은 클래스나 구조체여야 하고, 바깥 타입까지 모두 public partial이어야 합니다</value>
   </data>
   <data name="ROS0005_Title" xml:space="preserve">
-    <value>레지스트리 타입이 잘못됨</value>
+    <value>레지스트리 속성의 타입이 마커와 맞지 않음</value>
   </data>
   <data name="ROS0005_Message" xml:space="preserve">
-    <value>레지스트리 속성 '{0}'은(는) 구체적인 TypeRegistry 파생 타입을 사용해야 합니다</value>
-  </data>
-  <data name="ROS0006_Title" xml:space="preserve">
-    <value>지원되지 않는 레지스트리 타입</value>
-  </data>
-  <data name="ROS0006_Message" xml:space="preserve">
-    <value>어떤 TypeRegistry 소스 생성기도 레지스트리 타입 '{0}'을(를) 지원하지 않습니다</value>
-  </data>
-  <data name="ROS0007_Title" xml:space="preserve">
-    <value>레지스트리를 초기화할 수 없음</value>
-  </data>
-  <data name="ROS0007_Message" xml:space="preserve">
-    <value>레지스트리 타입 '{0}'에 소스 생성기가 요구하는 접근 가능한 생성자가 없습니다</value>
+    <value>레지스트리 속성 '{0}'의 타입은 '{1}'이어야 하지만 '{2}'입니다</value>
   </data>
   <data name="ROS0008_Title" xml:space="preserve">
-    <value>생성된 레지스트리 멤버가 기존 멤버와 충돌함</value>
+    <value>레지스트리 속성이 이미 구현되어 있음</value>
   </data>
   <data name="ROS0008_Message" xml:space="preserve">
-    <value>생성된 레지스트리 멤버 '{0}'이(가) '{1}'의 기존 멤버와 충돌합니다</value>
-  </data>
-  <data name="ROS0009_Title" xml:space="preserve">
-    <value>레지스트리 수명 주기 API를 사용할 수 없음</value>
-  </data>
-  <data name="ROS0009_Message" xml:space="preserve">
-    <value>생성된 레지스트리 등록에는 Unity.Scripting.LifecycleManagement.OnAssemblyLoaded 및 OnAssemblyUnloading이 필요합니다</value>
-  </data>
-  <data name="ROS0010_Title" xml:space="preserve">
-    <value>타입 레지스트리 매니페스트가 잘못됨</value>
-  </data>
-  <data name="ROS0010_Message" xml:space="preserve">
-    <value>어셈블리 '{0}'의 타입 레지스트리 매니페스트에서 public 레지스트리 속성 '{1}.{2}'을(를) 복원할 수 없습니다</value>
-  </data>
-  <data name="ROS0011_Title" xml:space="preserve">
-    <value>생성된 힌트 이름 충돌</value>
-  </data>
-  <data name="ROS0011_Message" xml:space="preserve">
-    <value>생성된 힌트 이름 '{0}'이(가) 안정 ID '{1}' 및 '{2}'에 대해 충돌합니다</value>
+    <value>'{1}'의 레지스트리 속성 '{0}'에 직접 쓴 구현이 있어 생성할 수 없습니다. 생성기가 구현하게 하려면 그 구현을, 직접 구현하려면 마커 특성을 지우세요</value>
   </data>
   <data name="ROS0012_Title" xml:space="preserve">
     <value>제네릭 레지스트리 소유자는 자동 등록을 받을 수 없음</value>
   </data>
   <data name="ROS0012_Message" xml:space="preserve">
-    <value>레지스트리 속성 '{0}'은(는) 제네릭 포함 타입에 선언되어 자동 어셈블리 수명 주기 등록을 받을 수 없습니다</value>
-  </data>
-  <data name="ROS0013_Title" xml:space="preserve">
-    <value>특성 기반 레지스트리 특성 타입이 잘못됨</value>
-  </data>
-  <data name="ROS0013_Message" xml:space="preserve">
-    <value>특성 기반 레지스트리 특성 타입 '{0}'은(는) RuniOS.Reflection.TypeRegistrationAttribute에서 파생되어야 합니다</value>
+    <value>레지스트리 속성 '{0}'은(는) 제네릭 타입 안에 선언되어 있어 자동 등록을 받을 수 없습니다. 제네릭이 아닌 타입으로 옮기세요</value>
   </data>
   <data name="ROS0014_Title" xml:space="preserve">
     <value>특성 인수를 생성할 수 없음</value>
   </data>
   <data name="ROS0014_Message" xml:space="preserve">
-    <value>특성 '{0}'에 C# 식으로 재현할 수 없는 인수가 포함되어 있습니다: {1}</value>
+    <value>특성 '{0}'의 인수 '{1}'을(를) 생성 코드에서 다시 만들 수 없습니다. 타입 '{2}'을(를) C# 식으로 쓸 수 없기 때문입니다</value>
   </data>
   <data name="ROS0015_Title" xml:space="preserve">
-    <value>특성을 생성 코드에서 사용할 수 없음</value>
+    <value>생성 코드에서 접근할 수 없음</value>
   </data>
   <data name="ROS0015_Message" xml:space="preserve">
-    <value>특성 '{0}' 또는 해당 생성자/명명된 멤버 중 하나에 생성 코드에서 접근할 수 없습니다</value>
+    <value>'{0}'에 생성 코드가 접근할 수 없어 '{1}'을(를) 생성하거나 등록할 수 없습니다. private, protected, file이 아니게 바꾸세요</value>
   </data>
   <data name="ROS0016_Title" xml:space="preserve">
     <value>추상 등록 후보를 건너뜀</value>
   </data>
   <data name="ROS0016_Message" xml:space="preserve">
-    <value>추상 후보 타입 '{0}'은(는) 특성 기반 레지스트리 등록에서 제외되었습니다</value>
+    <value>추상 타입 '{0}'은(는) 특성 기반 레지스트리에 등록되지 않습니다. 등록하려면 추상이 아니게 바꾸고, 아니면 등록 특성을 지우세요</value>
   </data>
   <data name="ROS0017_Title" xml:space="preserve">
     <value>타입 레지스트리에는 C# 13 이상이 필요함</value>
   </data>
   <data name="ROS0017_Message" xml:space="preserve">
-    <value>레지스트리 속성 '{0}'에는 C# 13 이상이 필요합니다. 생성된 구현에서 partial property를 사용하기 때문입니다</value>
+    <value>레지스트리 속성 '{0}'에는 C# 13 이상이 필요합니다. 생성된 구현이 partial 속성을 사용하기 때문입니다. 이 어셈블리의 LangVersion을 13 이상으로 올리세요</value>
   </data>
   <data name="ROS0018_Title" xml:space="preserve">
     <value>TypeRegistryManifestAttribute는 소스 생성기 전용임</value>
@@ -149,5 +107,17 @@
   </data>
   <data name="ROS0024_Message" xml:space="preserve">
     <value>타입 '{0}'은(는) requireDefaultConstructor=true인 AssignableTypeRegistry에 할당 가능하지만 공개 매개 변수 없는 생성자가 없습니다</value>
+  </data>
+  <data name="ROS0041_Title" xml:space="preserve">
+    <value>타입 등록이 배열을 할당함</value>
+  </data>
+  <data name="ROS0041_Message" xml:space="preserve">
+    <value>어셈블리 '{0}'은(는) C# {1}을(를) 사용하므로 생성된 타입 등록 코드가 배열을 할당합니다. LangVersion을 13 이상으로 올리면 할당 없이 등록합니다</value>
+  </data>
+  <data name="ROS0042_Title" xml:space="preserve">
+    <value>레지스트리 기본 타입이 null임</value>
+  </data>
+  <data name="ROS0042_Message" xml:space="preserve">
+    <value>레지스트리 속성 '{0}'의 마커에 null인 기본 타입이 있어 생성할 수 없습니다. null을 지우거나 typeof로 타입을 지정하세요</value>
   </data>
 </root>

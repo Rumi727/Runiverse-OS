@@ -12,101 +12,59 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ROS0002_Title" xml:space="preserve">
-    <value>GenerateTypeRegistry target must be a property</value>
-  </data>
-  <data name="ROS0002_Message" xml:space="preserve">
-    <value>'{0}' must be applied to a property</value>
-  </data>
   <data name="ROS0003_Title" xml:space="preserve">
     <value>Invalid generated registry property</value>
   </data>
   <data name="ROS0003_Message" xml:space="preserve">
-    <value>Registry property '{0}' must be public static partial, get-only, and non-indexed</value>
+    <value>Registry property '{0}' cannot be generated; it must be 'public static partial' with only a get accessor without a body, and must not be an indexer or return by reference</value>
   </data>
   <data name="ROS0004_Title" xml:space="preserve">
     <value>Invalid registry containing type</value>
   </data>
   <data name="ROS0004_Message" xml:space="preserve">
-    <value>Containing type hierarchy for registry property '{0}' must be public and partial</value>
+    <value>Registry property '{0}' cannot be generated; its containing type must be a class or struct, and it and all of its containing types must be public and partial</value>
   </data>
   <data name="ROS0005_Title" xml:space="preserve">
-    <value>Invalid registry type</value>
+    <value>Registry property type does not match the marker</value>
   </data>
   <data name="ROS0005_Message" xml:space="preserve">
-    <value>Registry property '{0}' must use a concrete TypeRegistry-derived type</value>
-  </data>
-  <data name="ROS0006_Title" xml:space="preserve">
-    <value>Unsupported registry type</value>
-  </data>
-  <data name="ROS0006_Message" xml:space="preserve">
-    <value>No TypeRegistry source generator supports registry type '{0}'</value>
-  </data>
-  <data name="ROS0007_Title" xml:space="preserve">
-    <value>Registry cannot be initialized</value>
-  </data>
-  <data name="ROS0007_Message" xml:space="preserve">
-    <value>Registry type '{0}' has no accessible constructor required by its source generator</value>
+    <value>The type of registry property '{0}' must be '{1}', but it is '{2}'</value>
   </data>
   <data name="ROS0008_Title" xml:space="preserve">
-    <value>Generated registry member conflicts with an existing member</value>
+    <value>Registry property is already implemented</value>
   </data>
   <data name="ROS0008_Message" xml:space="preserve">
-    <value>Generated registry member '{0}' conflicts with an existing member in '{1}'</value>
-  </data>
-  <data name="ROS0009_Title" xml:space="preserve">
-    <value>Registry lifecycle API is unavailable</value>
-  </data>
-  <data name="ROS0009_Message" xml:space="preserve">
-    <value>Generated registry registration requires Unity.Scripting.LifecycleManagement.OnAssemblyLoaded and OnAssemblyUnloading</value>
-  </data>
-  <data name="ROS0010_Title" xml:space="preserve">
-    <value>Invalid type registry manifest</value>
-  </data>
-  <data name="ROS0010_Message" xml:space="preserve">
-    <value>Type registry manifest in assembly '{0}' could not restore public registry property '{1}.{2}'</value>
-  </data>
-  <data name="ROS0011_Title" xml:space="preserve">
-    <value>Generated hint name collision</value>
-  </data>
-  <data name="ROS0011_Message" xml:space="preserve">
-    <value>Generated hint name '{0}' collides for stable IDs '{1}' and '{2}'</value>
+    <value>Registry property '{0}' in '{1}' has a hand-written implementation, so it cannot be generated; remove the implementation to use the generator, or remove the marker attribute to keep the implementation</value>
   </data>
   <data name="ROS0012_Title" xml:space="preserve">
     <value>Generic registry owner cannot receive automatic registrations</value>
   </data>
   <data name="ROS0012_Message" xml:space="preserve">
-    <value>Registry property '{0}' is declared in a generic containing type and cannot receive automatic assembly lifecycle registrations</value>
-  </data>
-  <data name="ROS0013_Title" xml:space="preserve">
-    <value>Invalid attributed registry attribute type</value>
-  </data>
-  <data name="ROS0013_Message" xml:space="preserve">
-    <value>Attributed registry attribute type '{0}' must derive from RuniOS.Reflection.TypeRegistrationAttribute</value>
+    <value>Registry property '{0}' is declared in a generic type and cannot receive automatic registrations; move it to a non-generic type</value>
   </data>
   <data name="ROS0014_Title" xml:space="preserve">
     <value>Attribute argument cannot be generated</value>
   </data>
   <data name="ROS0014_Message" xml:space="preserve">
-    <value>Attribute '{0}' contains an argument that cannot be reproduced as a C# expression: {1}</value>
+    <value>Argument '{1}' of attribute '{0}' cannot be recreated in generated code because type '{2}' cannot be written as a C# expression</value>
   </data>
   <data name="ROS0015_Title" xml:space="preserve">
-    <value>Attribute is inaccessible to generated code</value>
+    <value>Inaccessible to generated code</value>
   </data>
   <data name="ROS0015_Message" xml:space="preserve">
-    <value>Attribute '{0}' or one of its constructor/named members is not accessible from generated code</value>
+    <value>Generated code cannot access '{0}', so '{1}' cannot be generated or registered; change it so that it is not private, protected, or file</value>
   </data>
   <data name="ROS0016_Title" xml:space="preserve">
     <value>Abstract registration candidate was skipped</value>
   </data>
   <data name="ROS0016_Message" xml:space="preserve">
-    <value>Abstract candidate type '{0}' was excluded from attributed registry registration</value>
+    <value>Abstract type '{0}' is not registered in attributed registries; make it non-abstract to register it, or remove the registration attribute</value>
   </data>
   <data name="ROS0017_Title" xml:space="preserve">
     <value>Type registry requires C# 13 or later</value>
   </data>
   <data name="ROS0017_Message" xml:space="preserve">
-    <value>Registry property '{0}' requires C# 13 or later because its generated implementation uses a partial property</value>
+    <value>Registry property '{0}' requires C# 13 or later because its generated implementation uses a partial property; set LangVersion of this assembly to 13 or later</value>
   </data>
   <data name="ROS0018_Title" xml:space="preserve">
     <value>TypeRegistryManifestAttribute is generator-only</value>
@@ -149,5 +107,17 @@
   </data>
   <data name="ROS0024_Message" xml:space="preserve">
     <value>Type '{0}' is assignable to an AssignableTypeRegistry with requireDefaultConstructor=true but has no public parameterless constructor</value>
+  </data>
+  <data name="ROS0041_Title" xml:space="preserve">
+    <value>Type registrations allocate arrays</value>
+  </data>
+  <data name="ROS0041_Message" xml:space="preserve">
+    <value>Assembly '{0}' uses C# {1}, so its generated type registrations allocate arrays; set LangVersion to 13 or later to register without allocating</value>
+  </data>
+  <data name="ROS0042_Title" xml:space="preserve">
+    <value>Registry base type is null</value>
+  </data>
+  <data name="ROS0042_Message" xml:space="preserve">
+    <value>The marker of registry property '{0}' contains a null base type, so the registry cannot be generated; remove the null or specify a type with typeof</value>
   </data>
 </root>

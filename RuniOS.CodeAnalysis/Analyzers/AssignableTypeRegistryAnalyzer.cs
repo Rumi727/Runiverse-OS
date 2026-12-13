@@ -1,24 +1,26 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using RuniOS.CodeAnalysis.Collections.Immutable;
 using RuniOS.CodeAnalysis.Diagnostics;
-using RuniOS.CodeAnalysis.Generators.TypeRegistry;
-using System.Collections.Generic;
+using RuniOS.CodeAnalysis.Generators.TypeRegistries;
 using System.Collections.Immutable;
-using System.Linq;
 
 namespace RuniOS.CodeAnalysis.Analyzers;
 
+/// <summary>
+/// Explains why a type assignable to the base types of a registry is not registered.<br/>
+/// 레지스트리의 기본 타입에 할당할 수 있는 타입이 등록되지 않는 이유를 설명합니다.
+/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AssignableTypeRegistryAnalyzer : DiagnosticAnalyzer
 {
-    const string registryMetadataName = "RuniOS.Reflection.AssignableTypeRegistry";
-    const string markerMetadataName = "RuniOS.Reflection.GenerateAssignableTypeRegistryAttribute";
-    const string manifestMetadataName = "RuniOS.Reflection.TypeRegistryManifestAttribute";
-
-    readonly record struct RegistryConfiguration(ImmutableArray<ITypeSymbol> baseTypes);
-
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(TypeRegistryDiagnostics.assignableRegistrationRequiresDefaultConstructor);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
+        ImmutableArray.Create
+        (
+            TypeRegistryDiagnostics.assignableRegistrationRequiresDefaultConstructor,
+            TypeRegistryDiagnostics.inaccessibleSymbol
+        )
+        .AddRange(SerializerDiagnostics.descriptors);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -26,140 +28,36 @@ public sealed class AssignableTypeRegistryAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static context =>
         {
-            INamedTypeSymbol? registryType = context.Compilation.GetTypeByMetadataName(registryMetadataName);
-            INamedTypeSymbol? markerType = context.Compilation.GetTypeByMetadataName(markerMetadataName);
-            INamedTypeSymbol? manifestType = context.Compilation.GetTypeByMetadataName(manifestMetadataName);
-            if (registryType == null || markerType == null || manifestType == null)
-                return;
-
-            ImmutableArray<RegistryConfiguration> configurations = FindConfigurations(context.Compilation, registryType, markerType, manifestType);
-            if (configurations.IsEmpty)
-                return;
-
-            context.RegisterSymbolAction
-            (
-                symbolContext => AnalyzeType(symbolContext, configurations),
-                SymbolKind.NamedType
-            );
+            ImmutableArray<AssignableTypeRegistryInfo> registries = TypeRegistryManifest.FindRegistries<AssignableTypeRegistryInfo>(context.Compilation, AssignableTypeRegistryInfo.markerName, AssignableTypeRegistryInfo.Create);
+            if (!registries.IsEmpty)
+                context.RegisterSymbolAction(context => AnalyzeType(context, registries), SymbolKind.NamedType);
         });
     }
 
-    static void AnalyzeType(SymbolAnalysisContext context, ImmutableArray<RegistryConfiguration> configurations)
+    static void AnalyzeType(SymbolAnalysisContext context, ImmutableArray<AssignableTypeRegistryInfo> registries)
     {
-        if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } implementationType || HasPublicParameterlessConstructor(implementationType))
-            return;
+        INamedTypeSymbol type = (INamedTypeSymbol)context.Symbol;
+        ImmutableEquatableArray<string> typeIds = type.GetAssignableTypeIds();
+        bool hasDefaultConstructor = type.HasPublicParameterlessConstructor();
 
-        if (!configurations.Any(configuration => configuration.baseTypes.All(baseType => TypeRegistrySymbolHelpers.IsSameOrDerived(implementationType, baseType))))
-            return;
-
-        context.ReportDiagnostic
-        (
-            TypeRegistryDiagnostics.Create
-            (
-                TypeRegistryDiagnostics.assignableRegistrationRequiresDefaultConstructor,
-                TypeRegistrySymbolHelpers.GetLocation(implementationType),
-                context.Compilation,
-                implementationType
-            )
-        );
-    }
-
-    static bool HasPublicParameterlessConstructor(INamedTypeSymbol type) =>
-        type.InstanceConstructors.Any(constructor => constructor.Parameters.Length == 0 && constructor.DeclaredAccessibility == Accessibility.Public);
-
-    static ImmutableArray<RegistryConfiguration> FindConfigurations
-    (
-        Compilation compilation,
-        INamedTypeSymbol registryType,
-        INamedTypeSymbol markerType,
-        INamedTypeSymbol manifestType
-    )
-    {
-        ImmutableArray<RegistryConfiguration>.Builder result = ImmutableArray.CreateBuilder<RegistryConfiguration>();
-        foreach (INamedTypeSymbol type in EnumerateTypes(compilation.GlobalNamespace))
+        bool isCandidate = false;
+        bool lacksDefaultConstructor = false;
+        foreach (AssignableTypeRegistryInfo registry in registries)
         {
-            foreach (IPropertySymbol property in type.GetMembers().OfType<IPropertySymbol>())
-            {
-                if (property.Type is not INamedTypeSymbol propertyType || !SymbolEqualityComparer.Default.Equals(propertyType.OriginalDefinition, registryType))
-                    continue;
+            if (!registry.IsAssignable(typeIds))
+                continue;
 
-                AttributeData? marker = property.GetAttributes().FirstOrDefault(attribute =>
-                    attribute.AttributeClass != null && SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, markerType));
-                if (marker != null && TryDecode(marker.ConstructorArguments, isManifest: false, out ImmutableArray<ITypeSymbol> baseTypes, out bool requireDefaultConstructor) && requireDefaultConstructor)
-                    result.Add(new RegistryConfiguration(baseTypes));
-            }
+            if (registry.requireDefaultConstructor && !hasDefaultConstructor)
+                lacksDefaultConstructor = true;
+            else
+                isCandidate = true;
         }
 
-        foreach (IAssemblySymbol assembly in compilation.SourceModule.ReferencedAssemblySymbols)
-        {
-            foreach (AttributeData manifest in assembly.GetAttributes())
-            {
-                if (manifest.AttributeClass == null || !SymbolEqualityComparer.Default.Equals(manifest.AttributeClass, manifestType))
-                    continue;
-                if (TryDecode(manifest.ConstructorArguments, isManifest: true, out ImmutableArray<ITypeSymbol> baseTypes, out bool requireDefaultConstructor) && requireDefaultConstructor)
-                    result.Add(new RegistryConfiguration(baseTypes));
-            }
-        }
+        // 추상 타입과 인터페이스는 인스턴스를 만들 대상이 아니므로 생성자가 없어도 알리지 않습니다.
+        if (lacksDefaultConstructor && type is { TypeKind: TypeKind.Class, IsAbstract: false })
+            context.ReportDiagnostic(TypeRegistryDiagnostics.Create(TypeRegistryDiagnostics.assignableRegistrationRequiresDefaultConstructor, type.GetSourceLocation(), context.Compilation, type));
 
-        return result.ToImmutable();
-    }
-
-    static bool TryDecode
-    (
-        ImmutableArray<TypedConstant> arguments,
-        bool isManifest,
-        out ImmutableArray<ITypeSymbol> baseTypes,
-        out bool requireDefaultConstructor
-    )
-    {
-        int baseTypeIndex = isManifest ? 2 : 0;
-        requireDefaultConstructor = false;
-        if (isManifest && arguments.Length > 2 && arguments[2].Kind == TypedConstantKind.Primitive && arguments[2].Value is bool manifestValue)
-        {
-            requireDefaultConstructor = manifestValue;
-            baseTypeIndex = 3;
-        }
-        else if (!isManifest && arguments.Length > 0 && arguments[0].Kind == TypedConstantKind.Primitive && arguments[0].Value is bool markerValue)
-        {
-            requireDefaultConstructor = markerValue;
-            baseTypeIndex = 1;
-        }
-
-        ImmutableArray<TypedConstant> typeArguments = arguments.Length <= baseTypeIndex
-            ? ImmutableArray<TypedConstant>.Empty
-            : arguments[baseTypeIndex].Kind == TypedConstantKind.Array
-                ? arguments[baseTypeIndex].Values
-                : arguments.Skip(baseTypeIndex).ToImmutableArray();
-        ImmutableArray<ITypeSymbol>.Builder decoded = ImmutableArray.CreateBuilder<ITypeSymbol>(typeArguments.Length);
-        foreach (TypedConstant argument in typeArguments)
-        {
-            if (argument.Value is not ITypeSymbol type)
-            {
-                baseTypes = ImmutableArray<ITypeSymbol>.Empty;
-                return false;
-            }
-            decoded.Add(type);
-        }
-
-        baseTypes = decoded.ToImmutable();
-        return true;
-    }
-
-    static IEnumerable<INamedTypeSymbol> EnumerateTypes(INamespaceSymbol space)
-    {
-        foreach (INamespaceSymbol child in space.GetNamespaceMembers())
-            foreach (INamedTypeSymbol type in EnumerateTypes(child))
-                yield return type;
-        foreach (INamedTypeSymbol type in space.GetTypeMembers())
-            foreach (INamedTypeSymbol nested in EnumerateTypes(type))
-                yield return nested;
-    }
-
-    static IEnumerable<INamedTypeSymbol> EnumerateTypes(INamedTypeSymbol type)
-    {
-        yield return type;
-        foreach (INamedTypeSymbol nestedType in type.GetTypeMembers())
-            foreach (INamedTypeSymbol nested in EnumerateTypes(nestedType))
-                yield return nested;
+        if (isCandidate)
+            TypeRegistryImplementationType.TryGetSyntax(type, context.Compilation, context.ReportDiagnostic, out _);
     }
 }

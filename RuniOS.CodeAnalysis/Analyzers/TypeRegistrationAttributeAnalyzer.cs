@@ -1,8 +1,8 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using RuniOS.CodeAnalysis.Collections.Immutable;
 using RuniOS.CodeAnalysis.Diagnostics;
-using RuniOS.CodeAnalysis.Generators.TypeRegistry;
+using RuniOS.CodeAnalysis.Generators.TypeRegistries;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -16,13 +16,6 @@ namespace RuniOS.CodeAnalysis.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
 {
-    const string typeRegistrationAttributeMetadataName = "RuniOS.Reflection.TypeRegistrationAttribute";
-    const string attributedTypeRegistryMetadataName = "RuniOS.Reflection.AttributedTypeRegistry`1";
-    const string generateAttributedTypeRegistryAttributeMetadataName = "RuniOS.Reflection.GenerateAttributedTypeRegistryAttribute";
-    const string typeRegistryManifestAttributeMetadataName = "RuniOS.Reflection.TypeRegistryManifestAttribute";
-
-    readonly record struct ReferencedRegistryProperty(IPropertySymbol property, ITypeSymbol baseType);
-
     /// <summary>
     /// Gets the diagnostics reported for registrations without a matching registry, with an unresolvable generic target, or with mismatched generic constraints.<br/>
     /// 일치하는 레지스트리가 없거나 확인할 수 없는 제네릭 대상 또는 일치하지 않는 제네릭 제약 조건을 가진 등록에 대해 보고하는 진단 컬렉션을 가져옵니다.
@@ -30,12 +23,16 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create
         (
+            TypeRegistryDiagnostics.unemittableAttributeArgument,
+            TypeRegistryDiagnostics.inaccessibleSymbol,
+            TypeRegistryDiagnostics.abstractCandidate,
             TypeRegistryDiagnostics.registrationWithoutRegistry,
             TypeRegistryDiagnostics.registrationRequiresChildren,
             TypeRegistryDiagnostics.genericRegistrationParameterCountMismatch,
             TypeRegistryDiagnostics.genericRegistrationConstraintMismatch,
             TypeRegistryDiagnostics.genericRegistrationSuggestion
-        );
+        )
+        .AddRange(SerializerDiagnostics.descriptors);
 
     /// <summary>
     /// Registers analysis for types carrying attributes derived from <c>TypeRegistrationAttribute</c>.<br/>
@@ -51,71 +48,81 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static context =>
         {
-            INamedTypeSymbol? registrationAttribute = context.Compilation.GetTypeByMetadataName(typeRegistrationAttributeMetadataName);
-            INamedTypeSymbol? attributedRegistry = context.Compilation.GetTypeByMetadataName(attributedTypeRegistryMetadataName);
-            if (registrationAttribute == null || attributedRegistry == null)
-                return;
-
-            ImmutableArray<ReferencedRegistryProperty> referencedRegistryProperties = FindReferencedRegistryProperties(context.Compilation, attributedRegistry);
-            context.RegisterSymbolAction
-            (
-                symbolContext => AnalyzeType
-                (
-                    symbolContext,
-                    registrationAttribute,
-                    attributedRegistry,
-                    referencedRegistryProperties
-                ),
-                SymbolKind.NamedType
-            );
+            ImmutableArray<AttributedTypeRegistryInfo> registries = TypeRegistryManifest.FindRegistries<AttributedTypeRegistryInfo>(context.Compilation, AttributedTypeRegistryInfo.markerName, AttributedTypeRegistryInfo.Create);
+            context.RegisterSymbolAction(context => AnalyzeType(context, registries), SymbolKind.NamedType);
         });
     }
 
-    static void AnalyzeType
-    (
-        SymbolAnalysisContext context,
-        INamedTypeSymbol registrationAttribute,
-        INamedTypeSymbol attributedRegistry,
-        ImmutableArray<ReferencedRegistryProperty> referencedRegistryProperties
-    )
+    static void AnalyzeType(SymbolAnalysisContext context, ImmutableArray<AttributedTypeRegistryInfo> registries)
     {
         if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } implementationType)
             return;
 
-        bool canSuggestGenericImplementation = CanSuggestGenericImplementation(implementationType, registrationAttribute);
-        foreach (AttributeData attribute in implementationType.GetAttributes())
+        bool canSuggestGenericImplementation = CanSuggestGenericImplementation(implementationType);
+        ImmutableEquatableArray<string> typeIds = default;
+        string? implementationTypeSyntax = null;
+        bool isImplementationTypeChecked = false;
+
+        ImmutableArray<AttributeData> attributes = implementationType.GetAttributes();
+        for (int i = 0; i < attributes.Length; i++)
         {
-            if (attribute.AttributeClass == null || !TypeRegistrySymbolHelpers.IsSameOrDerived(attribute.AttributeClass, registrationAttribute))
+            AttributeData attribute = attributes[i];
+            if (attribute.AttributeClass is not { } attributeType || !attributeType.IsRegistrationAttribute())
                 continue;
 
-            if (!HasMatchingRegistry(implementationType, attribute.AttributeClass, attributedRegistry, referencedRegistryProperties))
+            if (typeIds.isEmpty)
+                typeIds = implementationType.GetAssignableTypeIds();
+
+            if (!HasMatchingRegistry(registries, typeIds, attributeType.GetAssignableTypeIds()))
             {
                 context.ReportDiagnostic
                 (
                     TypeRegistryDiagnostics.Create
                     (
                         TypeRegistryDiagnostics.registrationWithoutRegistry,
-                        TypeRegistrySymbolHelpers.GetLocation(attribute),
+                        attribute.GetSourceLocation(),
                         context.Compilation,
-                        attribute.AttributeClass.Name,
+                        attributeType.Name,
                         implementationType.Name
                     )
                 );
                 continue;
             }
 
-            AnalyzeGenericRegistration(context, attribute, attribute.AttributeClass, implementationType, canSuggestGenericImplementation);
+            // 생성기가 건너뛰는 이유를 같은 검사로 보고합니다. 구현 타입의 문제는 특성이 여러 개여도 한 번만 보고합니다.
+            if (!isImplementationTypeChecked)
+            {
+                isImplementationTypeChecked = true;
+                if (AttributedTypeCandidate.TryGetImplementationTypeSyntax(implementationType, context.Compilation, context.ReportDiagnostic, out string syntax))
+                    implementationTypeSyntax = syntax;
+            }
+
+            if (implementationTypeSyntax != null)
+                AttributedTypeCandidate.Create(implementationType, implementationTypeSyntax, attribute, i, context.Compilation, context.ReportDiagnostic);
+
+            AnalyzeGenericRegistration(context, attribute, attributeType, implementationType, canSuggestGenericImplementation);
         }
     }
 
-    static bool CanSuggestGenericImplementation(INamedTypeSymbol implementationType, INamedTypeSymbol registrationAttribute)
+    static bool HasMatchingRegistry(ImmutableArray<AttributedTypeRegistryInfo> registries, ImmutableEquatableArray<string> typeIds, ImmutableEquatableArray<string> attributeTypeIds)
+    {
+        foreach (AttributedTypeRegistryInfo registry in registries)
+        {
+            if (registry.IsMatch(typeIds, attributeTypeIds))
+                return true;
+        }
+
+        return false;
+    }
+
+    static bool CanSuggestGenericImplementation(INamedTypeSymbol implementationType)
     {
         ImmutableArray<ITypeParameterSymbol> firstTargetParameters = default;
         bool hasTarget = false;
 
         foreach (AttributeData attribute in implementationType.GetAttributes())
         {
-            if (attribute.AttributeClass == null || !TypeRegistrySymbolHelpers.IsSameOrDerived(attribute.AttributeClass, registrationAttribute))
+            if (!attribute.AttributeClass.IsRegistrationAttribute())
                 continue;
             if (attribute.ConstructorArguments.Length == 0 || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol targetType || !IsOpenGenericType(targetType))
                 return false;
@@ -156,7 +163,7 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
                 TypeRegistryDiagnostics.Create
                 (
                     TypeRegistryDiagnostics.registrationRequiresChildren,
-                    TypeRegistrySymbolHelpers.GetLocation(attribute),
+                    attribute.GetSourceLocation(),
                     context.Compilation,
                     attributeType.Name,
                     implementationType.Name,
@@ -182,7 +189,7 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
                 TypeRegistryDiagnostics.Create
                 (
                     TypeRegistryDiagnostics.genericRegistrationParameterCountMismatch,
-                    TypeRegistrySymbolHelpers.GetLocation(attribute),
+                    attribute.GetSourceLocation(),
                     context.Compilation,
                     attributeType.Name,
                     implementationType.Name,
@@ -204,7 +211,7 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
                 TypeRegistryDiagnostics.Create
                 (
                     TypeRegistryDiagnostics.genericRegistrationSuggestion,
-                    TypeRegistrySymbolHelpers.GetLocation(attribute),
+                    attribute.GetSourceLocation(),
                     context.Compilation,
                     attributeType.Name,
                     implementationType.Name,
@@ -224,7 +231,7 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
                     TypeRegistryDiagnostics.Create
                     (
                         TypeRegistryDiagnostics.genericRegistrationParameterCountMismatch,
-                        TypeRegistrySymbolHelpers.GetLocation(attribute),
+                        attribute.GetSourceLocation(),
                         context.Compilation,
                         attributeType.Name,
                         implementationType.Name,
@@ -244,7 +251,7 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
                 TypeRegistryDiagnostics.Create
                 (
                     TypeRegistryDiagnostics.genericRegistrationConstraintMismatch,
-                    TypeRegistrySymbolHelpers.GetLocation(attribute),
+                    attribute.GetSourceLocation(),
                     context.Compilation,
                     attributeType.Name,
                     implementationType.Name,
@@ -527,167 +534,5 @@ public sealed class TypeRegistrationAttributeAnalyzer : DiagnosticAnalyzer
         }
 
         return -1;
-    }
-
-    static bool HasMatchingRegistry
-    (
-        INamedTypeSymbol implementationType,
-        INamedTypeSymbol registrationAttribute,
-        INamedTypeSymbol attributedRegistry,
-        ImmutableArray<ReferencedRegistryProperty> referencedRegistryProperties
-    )
-    {
-        for (INamedTypeSymbol? current = implementationType; current != null; current = current.BaseType)
-        {
-            foreach (IPropertySymbol property in current.GetMembers().OfType<IPropertySymbol>())
-            {
-                if (!IsCurrentGeneratedRegistryProperty(property, attributedRegistry) || !MatchesRegistry(property, implementationType, registrationAttribute, GetCurrentRegistryBaseType(property)))
-                    continue;
-
-                return true;
-            }
-        }
-
-        foreach (ReferencedRegistryProperty registry in referencedRegistryProperties)
-        {
-            if (!MatchesRegistry(registry.property, implementationType, registrationAttribute, registry.baseType))
-                continue;
-
-            return true;
-        }
-
-        return false;
-    }
-
-    static bool IsCurrentGeneratedRegistryProperty(IPropertySymbol property, INamedTypeSymbol attributedRegistry)
-    {
-        if (!IsRegistryPropertyShape(property, attributedRegistry) || !HasPartialPropertyDefinition(property))
-            return false;
-        if (property.ContainingType.TypeKind != TypeKind.Class && property.ContainingType.TypeKind != TypeKind.Struct)
-            return false;
-        if (!TypeRegistrySymbolHelpers.IsPartialTypeHierarchy(property.ContainingType))
-            return false;
-
-        for (INamedTypeSymbol? current = property.ContainingType; current != null; current = current.ContainingType)
-        {
-            if (current.DeclaredAccessibility != Accessibility.Public)
-                return false;
-        }
-
-        return property.GetAttributes().Any(attribute =>
-            attribute.AttributeClass != null &&
-            GeneratorUtils.GetMetadataName(attribute.AttributeClass) == generateAttributedTypeRegistryAttributeMetadataName);
-    }
-
-    static bool IsRegistryPropertyShape(IPropertySymbol property, INamedTypeSymbol attributedRegistry)
-    {
-        return !property.IsIndexer &&
-            property.IsStatic &&
-            property.DeclaredAccessibility == Accessibility.Public &&
-            property.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
-            property.SetMethod == null &&
-            property.Type is INamedTypeSymbol registryType &&
-            SymbolEqualityComparer.Default.Equals(registryType.OriginalDefinition, attributedRegistry);
-    }
-
-    static bool HasPartialPropertyDefinition(IPropertySymbol property)
-    {
-        foreach (SyntaxReference reference in property.DeclaringSyntaxReferences)
-        {
-            if (reference.GetSyntax() is PropertyDeclarationSyntax declaration && TypeRegistrySymbolHelpers.IsPartialPropertyDefinition(declaration))
-                return true;
-        }
-
-        return false;
-    }
-
-    static bool MatchesRegistry(IPropertySymbol property, INamedTypeSymbol implementationType, INamedTypeSymbol registrationAttribute, ITypeSymbol? baseType)
-    {
-        if (baseType == null || property.Type is not INamedTypeSymbol registryType || registryType.TypeArguments.Length != 1)
-            return false;
-
-        return TypeRegistrySymbolHelpers.IsSameOrDerived(implementationType, baseType) &&
-            TypeRegistrySymbolHelpers.IsSameOrDerived(registrationAttribute, registryType.TypeArguments[0]);
-    }
-
-    static ITypeSymbol? GetCurrentRegistryBaseType(IPropertySymbol property)
-    {
-        foreach (AttributeData attribute in property.GetAttributes())
-        {
-            if (attribute.AttributeClass == null || GeneratorUtils.GetMetadataName(attribute.AttributeClass) != generateAttributedTypeRegistryAttributeMetadataName)
-                continue;
-
-            if (attribute.ConstructorArguments.Length != 0 && attribute.ConstructorArguments[0].Value is ITypeSymbol baseType)
-                return baseType;
-
-            return property.ContainingType;
-        }
-
-        return null;
-    }
-
-    static ImmutableArray<ReferencedRegistryProperty> FindReferencedRegistryProperties(Compilation compilation, INamedTypeSymbol attributedRegistry)
-    {
-        ImmutableArray<ReferencedRegistryProperty>.Builder properties = ImmutableArray.CreateBuilder<ReferencedRegistryProperty>();
-        HashSet<IPropertySymbol> seenProperties = new(SymbolEqualityComparer.Default);
-
-        foreach (IAssemblySymbol assembly in EnumerateReferencedAssemblies(compilation))
-        {
-            foreach (AttributeData manifest in assembly.GetAttributes())
-            {
-                if (manifest.AttributeClass == null || GeneratorUtils.GetMetadataName(manifest.AttributeClass) != typeRegistryManifestAttributeMetadataName)
-                    continue;
-                if (manifest.ConstructorArguments.Length < 2 ||
-                    manifest.ConstructorArguments[0].Value is not INamedTypeSymbol ownerType ||
-                    manifest.ConstructorArguments[1].Value is not string propertyName)
-                    continue;
-
-                IPropertySymbol? property = ownerType.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault();
-                if (property?.Type is not INamedTypeSymbol registryType || !SymbolEqualityComparer.Default.Equals(registryType.OriginalDefinition, attributedRegistry))
-                    continue;
-
-                ITypeSymbol? baseType = GetManifestBaseType(manifest, ownerType);
-                if (baseType != null && seenProperties.Add(property))
-                    properties.Add(new ReferencedRegistryProperty(property, baseType));
-            }
-        }
-
-        return properties.ToImmutable();
-    }
-
-    static ITypeSymbol? GetManifestBaseType(AttributeData manifest, INamedTypeSymbol ownerType)
-    {
-        if (manifest.ConstructorArguments.Length <= 2)
-            return ownerType;
-
-        TypedConstant argument = manifest.ConstructorArguments[2];
-        if (argument.Value is ITypeSymbol baseType)
-            return baseType;
-        if (argument.Kind == TypedConstantKind.Array && argument.Values.Length == 1)
-            return argument.Values[0].Value as ITypeSymbol;
-
-        return null;
-    }
-
-    static IEnumerable<IAssemblySymbol> EnumerateReferencedAssemblies(Compilation compilation)
-    {
-        HashSet<IAssemblySymbol> seen = new(SymbolEqualityComparer.Default);
-        Stack<IAssemblySymbol> pending = new();
-        foreach (IAssemblySymbol assembly in compilation.SourceModule.ReferencedAssemblySymbols)
-            pending.Push(assembly);
-
-        while (pending.Count != 0)
-        {
-            IAssemblySymbol assembly = pending.Pop();
-            if (!seen.Add(assembly))
-                continue;
-
-            yield return assembly;
-            foreach (IModuleSymbol module in assembly.Modules)
-            {
-                foreach (IAssemblySymbol referencedAssembly in module.ReferencedAssemblySymbols)
-                    pending.Push(referencedAssembly);
-            }
-        }
     }
 }
