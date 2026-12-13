@@ -1,5 +1,7 @@
 #nullable enable
 using Cysharp.Threading.Tasks;
+using RuniOS.Reflection;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RuniOS.Milestones
 {
@@ -10,6 +12,17 @@ namespace RuniOS.Milestones
 
         static readonly Dictionary<Type, Func<UniTask>> _asyncMethods = [];
         internal static IReadOnlyDictionary<Type, Func<UniTask>> asyncMethods { get; } = _asyncMethods.AsReadOnly();
+
+        [OnCodeLoaded]
+        static void OnCodeLoaded() => GeneratedInitialization.Invoke("RuniOS.Milestones.Generated.__RuniModuleInitialization", "Initialize");
+
+        // 일부 어셈블리만 다시 로드되어도 OnCodeLoaded는 모든 어셈블리를 다시 등록하므로 비워야 합니다.
+        [OnCodeUnloading]
+        static void OnCodeUnloading()
+        {
+            _methods.Clear();
+            _asyncMethods.Clear();
+        }
 
         public static void Register<T>(Action method) where T : MilestoneAttribute => Register(typeof(T), method);
 
