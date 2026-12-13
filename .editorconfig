@@ -55,6 +55,9 @@ resharper_parentheses_redundancy_style = remove_if_not_clarifies_precedence
 resharper_parentheses_same_type_operations = true
 resharper_arrange_redundant_parentheses_highlighting = none
 
+# 제발 꺼져!!!!!!!!!!!!
+resharper_inconsistent_naming_highlighting = none
+
 # 한정자 기본 설정
 dotnet_style_require_accessibility_modifiers = omit_if_default
 
