@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using RuniOS.Resource;
 using RuniOS.Sounds.Processing;
 using RuniOS.Tasks;
+using System.Diagnostics;
 using System.Threading;
 
 namespace RuniOS.Sounds
@@ -34,7 +35,10 @@ namespace RuniOS.Sounds
         /// <inheritdoc/>
         /// <remarks>
         /// It follows the channel position behind the software buffer of the sound system, corrected by the pitch DSP latency like <see cref="time"/>.<br/>
-        /// 사운드 시스템의 소프트웨어 버퍼만큼 뒤의 채널 위치를 따라가며, <see cref="time"/>처럼 피치 DSP 지연만큼 보정됩니다.
+        /// While playing without a moving channel, such as before 0 seconds or without a clip, it follows <see cref="time"/> behind the same buffer.
+        /// <br/><br/>
+        /// 사운드 시스템의 소프트웨어 버퍼만큼 뒤의 채널 위치를 따라가며, <see cref="time"/>처럼 피치 DSP 지연만큼 보정됩니다.<br/>
+        /// 0초 이전이거나 클립이 없을 때처럼 움직이는 채널 없이 재생 중이면 같은 버퍼만큼 뒤에서 <see cref="time"/>을 따라갑니다.
         /// </remarks>
         public override double outputTime => base.outputTime - pitchDSPTimeOffset;
 
@@ -55,9 +59,21 @@ namespace RuniOS.Sounds
 
                 try
                 {
+                    // The sound starts at 0 seconds, so a negative time only moves the clock at which it starts. A looping channel wraps it instead.
+                    if (isPlaying && !loop && value < 0 && tempo > 0)
+                    {
+                        SyncInterpolatedTime(value);
+                        TryGetAliveChannel(channel => UnsafeScheduleStart(channel, value));
+                        return;
+                    }
+
                     double channelTime = value + (isPlaying ? pitchDSPTimeOffset : 0);
                     SyncInterpolatedTime(channelTime);
-                    TryGetAliveChannel(channel => channel.time = channelTime);
+                    TryGetAliveChannel(channel =>
+                    {
+                        channel.time = channelTime;
+                        UnsafeCancelScheduledStart(channel);
+                    });
                 }
                 finally
                 {
@@ -92,7 +108,11 @@ namespace RuniOS.Sounds
                     if (clipSamples <= 0)
                         return;
 
-                    TryGetAliveChannel(channel => channel.timeSample = value.Clamp(0, clipSamples - 1));
+                    TryGetAliveChannel(channel =>
+                    {
+                        channel.timeSample = value.Clamp(0, clipSamples - 1);
+                        UnsafeCancelScheduledStart(channel);
+                    });
                 }
                 finally
                 {
@@ -133,29 +153,68 @@ namespace RuniOS.Sounds
         /// <inheritdoc/>
         /// <remarks>
         /// The getter does not acquire <see cref="RuniAudioSource.playingLock"/>.<br/>
-        /// The setter delegates to <see cref="RuniAudioSource.tempo"/>, which acquires the write lock, and updates the current channel after that lock is released.
+        /// The setter acquires the write lock while changing the tempo and updating the current channel.
         /// <br/><br/>
         /// getter는 <see cref="RuniAudioSource.playingLock"/>을 획득하지 않습니다.<br/>
-        /// setter는 쓰기 잠금을 획득하는 <see cref="RuniAudioSource.tempo"/>에 위임한 후, 해당 잠금이 해제되면 현재 채널을 갱신합니다.
+        /// setter는 템포를 변경하고 현재 채널을 갱신하는 동안 쓰기 잠금을 획득합니다.
         /// </remarks>
         public override float tempo
         {
             get => base.tempo;
             set
             {
-                base.tempo = value;
-                TryGetAliveChannel(UnsafeUnsafeUpdateChannelTempoAndPitch);
+                playingLock.EnterWriteLock();
+
+                try
+                {
+                    double currentTime = time;
+                    base.tempo = value;
+
+                    TryGetAliveChannel(channel =>
+                    {
+                        UnsafeUnsafeUpdateChannelTempoAndPitch(channel);
+                        if (startScheduled)
+                            UnsafeScheduleStart(channel, currentTime);
+                    });
+                }
+                finally
+                {
+                    playingLock.ExitWriteLock();
+                }
             }
         }
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// The getter does not acquire <see cref="RuniAudioSource.playingLock"/>.<br/>
+        /// The setter acquires the write lock while changing the pitch and updating the current channel.
+        /// <br/><br/>
+        /// getter는 <see cref="RuniAudioSource.playingLock"/>을 획득하지 않습니다.<br/>
+        /// setter는 피치를 변경하고 현재 채널을 갱신하는 동안 쓰기 잠금을 획득합니다.
+        /// </remarks>
         public override float pitch
         {
             get => base.pitch;
             set
             {
-                base.pitch = value;
-                TryGetAliveChannel(UnsafeUpdateChannelPitch);
+                playingLock.EnterWriteLock();
+
+                try
+                {
+                    double currentTime = time;
+                    base.pitch = value;
+
+                    TryGetAliveChannel(channel =>
+                    {
+                        UnsafeUpdateChannelPitch(channel);
+                        if (startScheduled)
+                            UnsafeScheduleStart(channel, currentTime);
+                    });
+                }
+                finally
+                {
+                    playingLock.ExitWriteLock();
+                }
             }
         }
 
@@ -315,6 +374,9 @@ namespace RuniOS.Sounds
 
         volatile uint lastTimeSamples = uint.MaxValue;
 
+        // Whether the current channel waits for a scheduled clock to start at 0 seconds. It is cleared once the mixer moves the channel.
+        volatile bool startScheduled;
+
 #if UNITY_PHYSICS_EXIST
         Rigidbody? rigidbody;
 #endif
@@ -450,6 +512,78 @@ namespace RuniOS.Sounds
         {
             if (channel.system.TryGetMixStamp(out SoundMixStamp stamp))
                 SyncOutputTimeToMixStamp(channelTime, stamp, channel.system.outputSampleRate);
+        }
+
+        // Used while the channel position does not move, so there is no position to pair with the stamp.
+        // The output time is placed behind the time at now, and the stamp only gives the software buffer.
+        void SyncOutputTimeToCurrentTime(double currentTime)
+        {
+            double outputDelay = 0;
+            if (SoundSystem.main.Execute(static system => (system.TryGetMixStamp(out SoundMixStamp stamp), stamp, system.outputSampleRate), out (bool hasStamp, SoundMixStamp stamp, int sampleRate) mix) && mix.hasStamp)
+                outputDelay = (mix.stamp.dspClock - mix.stamp.outputClock) / (double)mix.sampleRate;
+
+            SyncInterpolatedOutputTime(currentTime - (outputDelay * tempo), Stopwatch.GetTimestamp());
+        }
+
+        /// <summary>
+        /// Moves the time to <paramref name="currentTime"/> and schedules <paramref name="channel"/> to start at the DSP clock at which the time reaches 0 seconds.<br/>
+        /// The clock is fixed once scheduled, so this must be called again whenever the time, tempo, pitch, or paused state changes.
+        /// <br/><br/>
+        /// 시간을 <paramref name="currentTime"/>으로 옮기고, 시간이 0초에 도달하는 DSP 클록에 <paramref name="channel"/>이 시작되도록 예약합니다.<br/>
+        /// 예약한 클록은 고정되므로 시간, 템포, 피치 또는 일시 정지 상태가 바뀔 때마다 다시 호출해야 합니다.
+        /// </summary>
+        /// <param name="channel">
+        /// The channel to schedule, whose pitch DSPs are already up to date.<br/>
+        /// 피치 DSP가 이미 갱신된 예약할 채널입니다.
+        /// </param>
+        /// <param name="currentTime">
+        /// The current <see cref="time"/> in seconds.<br/>
+        /// 초 단위의 현재 <see cref="time"/>입니다.
+        /// </param>
+        /// <remarks>
+        /// The caller must hold the upgradeable read lock or write lock of <see cref="RuniAudioSource.playingLock"/> and a lock of the channel.<br/>
+        /// 호출자는 <see cref="RuniAudioSource.playingLock"/>의 업그레이드 가능 읽기 잠금 또는 쓰기 잠금과 채널 잠금을 보유해야 합니다.
+        /// </remarks>
+        void UnsafeScheduleStart(SoundChannel channel, double currentTime)
+        {
+            // The channel runs ahead of the time by the pitch DSP latency, so it also starts that much earlier.
+            double channelTime = currentTime + pitchDSPTimeOffset;
+            long timestamp = Stopwatch.GetTimestamp();
+
+            SyncInterpolatedTime(channelTime, timestamp);
+            SyncOutputTimeToCurrentTime(channelTime);
+
+            SoundSystem system = channel.system;
+            if (!system.TryGetMixStamp(out SoundMixStamp stamp))
+            {
+                ulong clock = channel.GetDSPClock().parentClock;
+                stamp = new SoundMixStamp(clock, clock, timestamp);
+            }
+
+            // A tempo that does not move toward 0 seconds never starts the channel.
+            float tempo = this.tempo;
+            ulong startClock = ulong.MaxValue;
+            if (tempo > 0)
+            {
+                double stampTime = channelTime - (((timestamp - stamp.timestamp) / (double)Stopwatch.Frequency) * tempo);
+                startClock = stamp.dspClock + (ulong)(-stampTime / tempo * system.outputSampleRate).Clamp(0);
+            }
+
+            // The clock is set first, so a channel that was already playing is silent before its position moves.
+            channel.SetDelay(startClock);
+            channel.time = channelTime.Clamp(0);
+
+            startScheduled = true;
+        }
+
+        void UnsafeCancelScheduledStart(SoundChannel channel)
+        {
+            // A source being stopped sets the time before it stops the channel, and must not start it in between.
+            if (!startScheduled || !isPlaying)
+                return;
+
+            channel.SetDelay();
+            startScheduled = false;
         }
 
         /// <remarks>
@@ -664,14 +798,28 @@ namespace RuniOS.Sounds
         /// Called while the current thread holds the write lock of <see cref="RuniAudioSource.playingLock"/>.<br/>
         /// 현재 스레드가 <see cref="RuniAudioSource.playingLock"/>의 쓰기 잠금을 보유한 상태에서 호출됩니다.
         /// </remarks>
-        protected override void OnPause() => TryGetAliveChannel(UnsafeUpdateChannelPause);
+        protected override void OnPause() => TryGetAliveChannel(channel =>
+        {
+            UnsafeUpdateChannelPause(channel);
+
+            // The base class has just stored the time as the interpolated position, without the pitch DSP latency.
+            if (startScheduled)
+                UnsafeScheduleStart(channel, base.time);
+        });
 
         /// <inheritdoc/>
         /// <remarks>
         /// Called while the current thread holds the write lock of <see cref="RuniAudioSource.playingLock"/>.<br/>
         /// 현재 스레드가 <see cref="RuniAudioSource.playingLock"/>의 쓰기 잠금을 보유한 상태에서 호출됩니다.
         /// </remarks>
-        protected override void OnUnPause() => TryGetAliveChannel(UnsafeUpdateChannelPause);
+        protected override void OnUnPause() => TryGetAliveChannel(channel =>
+        {
+            // The DSP clock kept running while paused, so the start is scheduled again before the channel resumes.
+            if (startScheduled)
+                UnsafeScheduleStart(channel, base.time);
+
+            UnsafeUpdateChannelPause(channel);
+        });
 
         /// <remarks>
         /// The caller must hold the upgradeable read lock or write lock of <see cref="RuniAudioSource.playingLock"/>.<br/>
@@ -701,19 +849,33 @@ namespace RuniOS.Sounds
             try
             {
                 double currentTime = time + pitchDSPTimeOffset;
+                bool beforeStart = !loop && currentTime < 0 && tempo > 0;
                 if
                 (
                     scope == null || !isPlaying || !double.IsFinite(currentTime) ||
-                    (!loop && (currentTime < 0 || currentTime > scope.asset.length))
+                    (!loop && ((currentTime < 0 && !beforeStart) || currentTime > scope.asset.length))
                 )
                 {
                     StopChannel();
+
+                    if (isPlaying)
+                    {
+                        // Without a channel the sample position never changes, so this makes TimeUpdate keep checking until the time enters the clip.
+                        lastTimeSamples = uint.MaxValue;
+                        SyncOutputTimeToCurrentTime(currentTime);
+                    }
+
                     return;
                 }
 
                 if (channel is { } current)
                 {
-                    if (!mixerAdvanced)
+                    if (mixerAdvanced && startScheduled && current.timeSample == 0)
+                        return;
+
+                    if (!mixerAdvanced && beforeStart)
+                        UnsafeScheduleStart(current, time);
+                    else if (!mixerAdvanced)
                     {
                         double setTime = current.time;
                         SyncInterpolatedTime(setTime);
@@ -721,6 +883,8 @@ namespace RuniOS.Sounds
                     }
                     else if (TryGetChannelTimeAtMixStamp(current, out double channelTime, out SoundMixStamp stamp))
                     {
+                        startScheduled = false;
+
                         SyncInterpolatedTime(channelTime, stamp.timestamp);
                         SyncOutputTimeToMixStamp(channelTime, stamp, current.system.outputSampleRate);
                     }
@@ -736,7 +900,19 @@ namespace RuniOS.Sounds
                             channel = newChannel;
                             newChannel.onStop += HandleChannelLost;
 
-                            newChannel.time = currentTime;
+                            if (beforeStart)
+                            {
+                                // The pitch DSPs decide how early the channel starts, so they are attached before scheduling.
+                                double startTime = time;
+                                UnsafeUnsafeUpdateChannelTempoAndPitch(newChannel);
+                                UnsafeScheduleStart(newChannel, startTime);
+                            }
+                            else
+                            {
+                                // The loop is applied first, so that a negative time wraps instead of being clamped.
+                                UnsafeUnsafeUpdateChannelLoop(newChannel);
+                                newChannel.time = currentTime;
+                            }
 
                             UnsafeUpdateChannelProperty(newChannel);
                         }
@@ -745,7 +921,8 @@ namespace RuniOS.Sounds
                             channelLock.ExitWriteLock();
                         }
 
-                        SyncOutputTimeToLatestMixStamp(newChannel, currentTime);
+                        if (!beforeStart)
+                            SyncOutputTimeToLatestMixStamp(newChannel, currentTime);
                     }
                 }
             }
@@ -785,6 +962,7 @@ namespace RuniOS.Sounds
                 channel = null;
 
                 lastTimeSamples = uint.MaxValue;
+                startScheduled = false;
             }
             finally
             {
@@ -808,6 +986,7 @@ namespace RuniOS.Sounds
                 channel = null;
 
                 lastTimeSamples = uint.MaxValue;
+                startScheduled = false;
             }
             finally
             {
