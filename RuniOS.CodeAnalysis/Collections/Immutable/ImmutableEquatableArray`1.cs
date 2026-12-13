@@ -42,11 +42,13 @@ public readonly struct ImmutableEquatableArray<T>(ImmutableArray<T> array) : IRe
 
     public override int GetHashCode()
     {
-        HashCode hashCode = new HashCode();
+        // netstandard2.0에는 System.HashCode가 없고, 컴파일러는 분석기 DLL만 로드하므로 별도 패키지에 의존할 수 없습니다.
+        int hashCode = 0;
+        EqualityComparer<T> comparer = EqualityComparer<T>.Default;
         foreach (T item in array)
-            hashCode.Add(item);
+            hashCode = unchecked((hashCode * 31) + comparer.GetHashCode(item));
 
-        return hashCode.ToHashCode();
+        return hashCode;
     }
 
     public static bool operator ==(ImmutableEquatableArray<T> left, ImmutableEquatableArray<T> right) => left.Equals(right);
