@@ -5,6 +5,8 @@ using RuniOS.Utility;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+// ReSharper disable All
+
 /// <summary>
 /// 1박자마다 판정선으로 내려오는 노트를 그리는 테스트용 요소입니다.
 /// </summary>

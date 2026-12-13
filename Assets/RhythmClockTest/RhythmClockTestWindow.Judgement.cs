@@ -10,6 +10,8 @@ using System.Threading;
 using UnityEditorInternal;
 using UnityEngine;
 
+// ReSharper disable All
+
 public sealed partial class RhythmClockTestWindow
 {
     /// <summary>

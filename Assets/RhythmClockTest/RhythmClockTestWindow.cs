@@ -11,6 +11,8 @@ using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
+// ReSharper disable All
+
 /// <summary>
 /// 씬의 소스를 따라가는 RhythmClock을 메트로놈과 1박자마다 내려오는 노트로 확인하는 테스트 창입니다.
 /// </summary>

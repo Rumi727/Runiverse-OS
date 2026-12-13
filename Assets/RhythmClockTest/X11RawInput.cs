@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
+// ReSharper disable All
+
 /// <summary>
 /// 유니티 프레임과 관계없이 전용 스레드에서 X11(XInput2 raw 이벤트)의 키와 마우스 버튼 누름을 받는 테스트용 입력입니다.
 /// </summary>

@@ -6,6 +6,8 @@ using RuniOS.Utility;
 using System.Collections.Generic;
 using System.Diagnostics;
 
+// ReSharper disable All
+
 public sealed partial class RhythmClockTestWindow
 {
     /// <summary>

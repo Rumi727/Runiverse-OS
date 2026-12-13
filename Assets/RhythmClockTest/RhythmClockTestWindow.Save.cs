@@ -7,6 +7,8 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
+// ReSharper disable All
+
 public sealed partial class RhythmClockTestWindow
 {
     // Committed, so it holds only what is the same on every machine.
