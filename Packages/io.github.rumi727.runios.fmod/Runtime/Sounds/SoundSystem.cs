@@ -33,7 +33,10 @@ namespace RuniOS.Sounds
             main = new SoundSystem(new SoundSystemSettings
             {
                 softwareChannels = 1023,
-                initFlags = INITFLAGS.VOL0_BECOMES_VIRTUAL
+                initFlags = INITFLAGS.VOL0_BECOMES_VIRTUAL,
+
+                // The FMOD default of 1024 samples delays a sound played on input, such as a hit sound, by up to 85 ms at 48 kHz.
+                dspBuffer = new SoundSystemDSPBuffer(256, 4)
             });
         }
 
