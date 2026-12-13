@@ -8,7 +8,7 @@ using UnityEditor.Build.Reporting;
 namespace RuniOS.Editor
 {
     /// <summary>
-    /// 링커 입력에는 있지만 이번 빌드 산출물에서 사라진 어셈블리 중, 런타임 진입점(<c>[OnAssemblyLoaded]</c> 같은 생명주기 메서드 또는 <c>&lt;Module&gt;..cctor</c>)을 가진 것을 경고합니다.
+    /// 링커 입력에는 있지만 이번 빌드 산출물에서 사라진 어셈블리 중, 런타임 진입점(<c>[OnAssemblyLoaded]</c> 같은 생명주기 메서드, 소스 생성기가 만든 <c>__Runi...Initialization</c> 클래스, <c>&lt;Module&gt;..cctor</c>)을 가진 것을 경고합니다.
     /// 이런 어셈블리가 아무도 참조하지 않는 플러그인식이라면 <see cref="UnityEngine.Scripting.AlwaysLinkAssemblyAttribute"/>가 필요합니다.
     /// </summary>
     public sealed class StrippedEntryPointAssemblyWarning : IPostprocessBuildWithReport
@@ -39,7 +39,7 @@ namespace RuniOS.Editor
                 if (outputNames.Contains(fileName) || !HasEntryPoint(path))
                     continue;
 
-                Debug.LogWarning($"'{fileName}'은(는) 런타임 진입점(OnAssemblyLoaded 등 생명주기 메서드 또는 모듈 초기화자)이 있지만 빌드에서 제거되었습니다. " +
+                Debug.LogWarning($"'{fileName}'은(는) 런타임 진입점(OnAssemblyLoaded 등 생명주기 메서드, 생성된 등록 코드, 모듈 초기화자)이 있지만 빌드에서 제거되었습니다. " +
                     "아무도 참조하지 않고 생명주기로만 끼어드는 플러그인식 어셈블리라면 [assembly: UnityEngine.Scripting.AlwaysLinkAssembly]를 추가하고 생명주기 메서드에 [Preserve]를 붙이세요(ROS0040 참고). " +
                     "아무도 쓰지 않는 기능이라면 무시해도 됩니다.");
             }
@@ -53,6 +53,15 @@ namespace RuniOS.Editor
                 return false;
 
             MetadataReader reader = peReader.GetMetadataReader();
+
+            // 타입 레지스트리와 마일스톤의 소스 생성기가 만든 등록 클래스. 코어가 로드된 어셈블리마다 이름으로 찾아 호출한다.
+            foreach (TypeDefinitionHandle typeHandle in reader.TypeDefinitions)
+            {
+                string typeName = reader.GetString(reader.GetTypeDefinition(typeHandle).Name);
+                if (typeName.StartsWith("__Runi", StringComparison.Ordinal) && typeName.EndsWith("Initialization", StringComparison.Ordinal))
+                    return true;
+            }
+
             foreach (MethodDefinitionHandle methodHandle in reader.MethodDefinitions)
             {
                 MethodDefinition method = reader.GetMethodDefinition(methodHandle);
@@ -63,7 +72,7 @@ namespace RuniOS.Editor
                 if (methodName.EndsWith("_RegisterLifecycleMethod", StringComparison.Ordinal))
                     return true;
 
-                // 모듈 초기화자 (TypeRegistry 소스 생성기 등록 등)
+                // 모듈 초기화자
                 if (methodName == ".cctor" && reader.GetString(reader.GetTypeDefinition(method.GetDeclaringType()).Name) == "<Module>")
                     return true;
             }
