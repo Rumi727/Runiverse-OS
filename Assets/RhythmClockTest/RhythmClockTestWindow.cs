@@ -75,6 +75,7 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
     RhythmTestLane? lane;
     HelpBox? errorBox;
     Label? status;
+    Label? inputStatus;
     Label? judgement;
 
     void CreateGUI()
@@ -102,6 +103,9 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
 
         status = new Label { style = { whiteSpace = WhiteSpace.Pre, flexShrink = 0, marginBottom = 6 } };
         panel.Add(status);
+
+        inputStatus = new Label { style = { whiteSpace = WhiteSpace.Pre, flexShrink = 0, marginBottom = 6 } };
+        panel.Add(inputStatus);
 
         errorBox = new HelpBox(string.Empty, HelpBoxMessageType.Error) { style = { display = DisplayStyle.None, flexShrink = 0 } };
         panel.Add(errorBox);
@@ -248,7 +252,7 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
         UpdateSourceIds();
         RestoreSources();
 
-        input = new X11RawInput(OnKeyDown, OnButtonDown);
+        StartInput();
     }
 
     void OnDisable()
@@ -256,8 +260,7 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
         Save();
 
         // Stopped first, because the input thread plays the clips.
-        input?.Dispose();
-        input = null;
+        StopInput();
 
         CancelTicks();
 
@@ -327,6 +330,7 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
 
         UpdateClips();
         UpdateJudgement(lane);
+        UpdateInputStatus();
 
         if (clock == null || clock.source == null)
         {

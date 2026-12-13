@@ -39,6 +39,8 @@
     <UpmProjectReference Include="RuniOS.Sounds.csproj" />
     <UpmProjectReference Include="RuniOS.FMOD.csproj" />
     <UpmProjectReference Include="RuniOS.Rhythm.csproj" />
+    <UpmProjectReference Include="RuniOS.Inputs.csproj" />
+    <UpmProjectReference Include="Unity.InputSystem.gen.csproj" />
     <UpmProjectReference Include="Unity.TextMeshPro.gen.csproj" />
     <UpmProjectReference Include="RuniOS.UIElements.csproj" />
     <UpmProjectReference Include="UniTask.gen.csproj" />
