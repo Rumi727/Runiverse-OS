@@ -1,0 +1,172 @@
+{
+    "songs": [
+        {
+            "name": "Note Block Megacollab",
+            "source": {
+                "instanceID": 0
+            },
+            "sourceId": "GlobalObjectId_V1-2-9fc0d4010bbf28b4594072e72b8655ab-110345491-0",
+            "offset": 0.0,
+            "initialBPM": 180.0,
+            "initialBeatsPerMeasure": 4.0,
+            "changes": [
+                {
+                    "beat": 34.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 64.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 1490.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 1878.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 1894.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 7.0
+                },
+                {
+                    "beat": 1901.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 2101.0,
+                    "bpm": 210.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 2161.0,
+                    "bpm": 225.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 2196.688,
+                    "bpm": 37.5,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 2197.0,
+                    "bpm": 225.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 2277.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3064.815,
+                    "bpm": 115.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3068.0,
+                    "bpm": 115.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 3125.0,
+                    "bpm": 120.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3132.0,
+                    "bpm": 125.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3203.0,
+                    "bpm": 105.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3260.0,
+                    "bpm": 8.076923076923077,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3261.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3263.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 3331.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3343.0,
+                    "bpm": 136.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3345.0,
+                    "bpm": 136.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 3397.753,
+                    "bpm": 118.5,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3399.0,
+                    "bpm": 111.0,
+                    "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 3402.0,
+                    "bpm": 103.5,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3405.0,
+                    "bpm": 101.0,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3407.0,
+                    "bpm": 101.0,
+                    "beatsPerMeasure": 5.0
+                },
+                {
+                    "beat": 3410.0,
+                    "bpm": 93.5,
+                    "beatsPerMeasure": 0.0
+                },
+                {
+                    "beat": 3411.0,
+                    "bpm": 88.5,
+                    "beatsPerMeasure": 0.0
+                }
+            ]
+        },
+        {
+            "name": "JE AL OU SY",
+            "source": {
+                "instanceID": 0
+            },
+            "sourceId": "GlobalObjectId_V1-2-9fc0d4010bbf28b4594072e72b8655ab-1060755442-0",
+            "offset": 2.087,
+            "initialBPM": 230.0,
+            "initialBeatsPerMeasure": 4.0,
+            "changes": []
+        }
+    ]
+}
