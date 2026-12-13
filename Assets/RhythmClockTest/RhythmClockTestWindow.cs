@@ -27,7 +27,22 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
     {
         public double beat;
         public double bpm;
-        [Tooltip("한 마디의 박자 수입니다. 0이면 앞의 값을 그대로 씁니다.")] public double beatsPerMeasure;
+        [Tooltip("한 마디의 박자 수입니다. 값이 있으면 마디를 새로 시작하고, 0이면 BPM만 바꾸고 마디를 이어갑니다.")] public double beatsPerMeasure;
+    }
+
+    /// <summary>
+    /// 곡마다 다른 설정입니다.
+    /// </summary>
+    [Serializable]
+    sealed class Song
+    {
+        public string name = string.Empty;
+        public RuniAudioSource? source;
+        public string sourceId = string.Empty;
+        public double offset;
+        public double initialBPM = 120;
+        public double initialBeatsPerMeasure = 4;
+        public List<Change> changes = new List<Change>();
     }
 
     const int tickFrequency = 48000;
@@ -36,11 +51,9 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
     public static readonly Color beatColor = new Color(0.2f, 0.65f, 1);
     public static readonly Color measureColor = new Color(1, 0.55f, 0.2f);
 
-    [SerializeField] RuniAudioSource? source;
-    [SerializeField] double offset;
-    [SerializeField] double initialBPM = 120;
-    [SerializeField] double initialBeatsPerMeasure = 4;
-    [SerializeField] List<Change> changes = new List<Change>();
+    [SerializeField] List<Song> songs = new List<Song>();
+    [SerializeField] int songIndex;
+
     [SerializeField] bool metronome = true;
     [SerializeField, Range(0, 1)] float metronomeVolume = 0.5f;
     [SerializeField, Range(0, 1)] float hitSoundVolume = 0.7f;
@@ -48,7 +61,14 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
     [SerializeField, Tooltip("스피커에서 소리가 실제로 들리기까지 더 걸리는 시간(ms)입니다. 노트와 판정이 이만큼 늦춰집니다.")] double outputLatency;
     [SerializeField, Tooltip("노트가 내려오는 속도(초당 픽셀)입니다.")] float scrollSpeed = 500;
 
+    Song song => songs[songIndex];
+
     RhythmClock? clock;
+
+    SerializedObject? serializedObject;
+    DropdownField? songField;
+    VisualElement? songSettings;
+    int shownSongIndex;
 
     RhythmTestLane? lane;
     HelpBox? errorBox;
@@ -57,7 +77,7 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
 
     void CreateGUI()
     {
-        SerializedObject serializedObject = new SerializedObject(this);
+        serializedObject = new SerializedObject(this);
 
         VisualElement root = rootVisualElement;
         root.style.flexDirection = FlexDirection.Row;
@@ -85,29 +105,154 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
         panel.Add(errorBox);
 
         ScrollView settings = new ScrollView(ScrollViewMode.Vertical) { style = { flexGrow = 1 } };
-        foreach (string name in new[] { nameof(source), nameof(offset), nameof(initialBPM), nameof(initialBeatsPerMeasure), nameof(changes), nameof(metronome), nameof(metronomeVolume), nameof(hitSoundVolume), nameof(startTime), nameof(outputLatency), nameof(scrollSpeed) })
+
+        VisualElement songRow = new VisualElement { style = { flexDirection = FlexDirection.Row } };
+        settings.Add(songRow);
+
+        songField = new DropdownField("곡") { style = { flexGrow = 1, flexShrink = 1 } };
+        songField.RegisterValueChangedCallback(_ => SelectSong(songField.index));
+        songRow.Add(songField);
+        songRow.Add(new Button(() => AddSong(new Song())) { text = "추가" });
+        songRow.Add(new Button(() => AddSong(CloneSong(song))) { text = "복제" });
+        songRow.Add(new Button(RemoveSong) { text = "삭제" });
+
+        songSettings = new VisualElement { style = { marginBottom = 12 } };
+        settings.Add(songSettings);
+
+        foreach (string name in new[] { nameof(metronome), nameof(metronomeVolume), nameof(hitSoundVolume), nameof(startTime), nameof(outputLatency), nameof(scrollSpeed) })
             settings.Add(new PropertyField(serializedObject.FindProperty(name)));
         panel.Add(settings);
 
         root.Bind(serializedObject);
-        root.TrackSerializedObjectValue(serializedObject, _ => UpdateClock());
+        root.TrackSerializedObjectValue(serializedObject, _ =>
+        {
+            UpdateSongs();
+            UpdateClock();
+        });
+
+        shownSongIndex = -1;
+        UpdateSongs();
         UpdateClock();
         ResetJudgement();
     }
 
+    void AddSong(Song song)
+    {
+        Undo.RecordObject(this, "Add Song");
+        songs.Add(song);
+        SelectSong(songs.Count - 1);
+    }
+
+    static Song CloneSong(Song song) => new Song
+    {
+        name = song.name,
+        source = song.source,
+        sourceId = song.sourceId,
+        offset = song.offset,
+        initialBPM = song.initialBPM,
+        initialBeatsPerMeasure = song.initialBeatsPerMeasure,
+        changes = new List<Change>(song.changes)
+    };
+
+    void RemoveSong()
+    {
+        Undo.RecordObject(this, "Remove Song");
+
+        RuniAudioSource? oldSource = song.source;
+        songs.RemoveAt(songIndex);
+        if (songs.Count == 0)
+            songs.Add(new Song());
+
+        songIndex = songIndex.Clamp(0, songs.Count - 1);
+        OnSongChanged(oldSource);
+    }
+
+    void SelectSong(int index)
+    {
+        RuniAudioSource? oldSource = song.source;
+        songIndex = index;
+        OnSongChanged(oldSource);
+    }
+
+    void OnSongChanged(RuniAudioSource? oldSource)
+    {
+        // Songs that share a source keep playing, so that their settings can be compared.
+        if (oldSource != null && oldSource != song.source)
+            oldSource.Stop();
+
+        serializedObject?.Update();
+        shownSongIndex = -1;
+
+        UpdateSongs();
+        UpdateClock();
+        ResetJudgement();
+    }
+
+    void UpdateSongs()
+    {
+        if (serializedObject == null || songField == null || songSettings == null)
+            return;
+
+        // Undo can remove the selected song.
+        songIndex = songIndex.Clamp(0, songs.Count - 1);
+
+        List<string> names = new List<string>(songs.Count);
+        for (int i = 0; i < songs.Count; i++)
+            names.Add($"{i + 1}. {(songs[i].name.Length > 0 ? songs[i].name : "이름 없음")}");
+
+        songField.choices = names;
+        songField.SetValueWithoutNotify(names[songIndex]);
+
+        if (shownSongIndex == songIndex)
+            return;
+
+        shownSongIndex = songIndex;
+        songSettings.Clear();
+
+        SerializedProperty property = serializedObject.FindProperty(nameof(songs)).GetArrayElementAtIndex(songIndex);
+        foreach (string name in new[] { nameof(Song.name), nameof(Song.source), nameof(Song.offset), nameof(Song.initialBPM), nameof(Song.initialBeatsPerMeasure), nameof(Song.changes) })
+            songSettings.Add(new PropertyField(property.FindPropertyRelative(name)));
+
+        songSettings.Bind(serializedObject);
+
+        // The tracker is a child, so that it is removed together with the fields of the previous song.
+        VisualElement sourceTracker = new VisualElement();
+        songSettings.Add(sourceTracker);
+
+        int index = songIndex;
+        sourceTracker.TrackPropertyValue(property.FindPropertyRelative(nameof(Song.source)), _ => OnSourceChanged(index));
+    }
+
     void Control(Action<RuniAudioSource> action)
     {
-        if (source != null)
-            action.Invoke(source);
+        if (song.source != null)
+            action.Invoke(song.source);
 
         // Keys are only taken while the lane has the focus.
         lane?.Focus();
     }
 
-    void OnEnable() => input = new X11RawInput(OnKeyDown, OnButtonDown);
+    void OnEnable()
+    {
+        // A window that was not restored by the editor starts from the saved settings.
+        if (songs.Count == 0)
+            Load();
+        if (songs.Count == 0)
+            songs.Add(new Song());
+
+        // The committed songs may be fewer than when the index was saved.
+        songIndex = songIndex.Clamp(0, songs.Count - 1);
+
+        UpdateSourceIds();
+        RestoreSources();
+
+        input = new X11RawInput(OnKeyDown, OnButtonDown);
+    }
 
     void OnDisable()
     {
+        Save();
+
         // Stopped first, because the input thread plays the clips.
         input?.Dispose();
         input = null;
@@ -127,7 +272,8 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
         CancelTicks();
         Volatile.Write(ref lastHitBeat, double.NegativeInfinity);
 
-        if (source == null)
+        Song song = this.song;
+        if (song.source == null)
         {
             clock = null;
             SetError(string.Empty);
@@ -135,26 +281,23 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
             return;
         }
 
-        BPMChange[] bpmChanges = new BPMChange[changes.Count];
-        double beatsPerMeasure = initialBeatsPerMeasure;
+        BPMChange[] bpmChanges = new BPMChange[song.changes.Count];
         for (int i = 0; i < bpmChanges.Length; i++)
         {
-            if (changes[i].beatsPerMeasure > 0)
-                beatsPerMeasure = changes[i].beatsPerMeasure;
-
-            bpmChanges[i] = new BPMChange(changes[i].beat, changes[i].bpm, beatsPerMeasure);
+            Change change = song.changes[i];
+            bpmChanges[i] = new BPMChange(change.beat, change.bpm, change.beatsPerMeasure > 0 ? change.beatsPerMeasure : (double?)null);
         }
 
         string error = string.Empty;
         try
         {
-            BPMMap map = new BPMMap(initialBPM, initialBeatsPerMeasure, (IEnumerable<BPMChange>)bpmChanges);
+            BPMMap map = new BPMMap(song.initialBPM, song.initialBeatsPerMeasure, (IEnumerable<BPMChange>)bpmChanges);
 
             // The same clock is kept while playing, so that replacing its properties is tested too.
-            clock ??= new RhythmClock(source, map);
-            clock.source = source;
+            clock ??= new RhythmClock(song.source, map);
+            clock.source = song.source;
             clock.bpmMap = map;
-            clock.offset = offset;
+            clock.offset = song.offset;
         }
         catch (ArgumentOutOfRangeException e)
         {
