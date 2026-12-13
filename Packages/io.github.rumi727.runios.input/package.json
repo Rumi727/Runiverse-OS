@@ -1,0 +1,15 @@
+{
+  "name": "io.github.rumi727.runios.input",
+  "version": "0.0.0",
+  "displayName": "Runiverse OS Input",
+  "description": "Precise input contracts for timing-critical code on Runiverse OS",
+  "author": {
+    "name": "Rumi"
+  },
+  "dependencies": {
+    "io.github.rumi727.runios.core": "1.0.0",
+    "io.github.rumi727.runios.core.editor": "0.0.0",
+    "com.unity.inputsystem": "7.0.0"
+  },
+  "unity": "7000.0"
+}
