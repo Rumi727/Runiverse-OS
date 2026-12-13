@@ -22,7 +22,7 @@ using UnityEditorInternal;
 [assembly: GenerateAPIBridgeForType(typeof(EditorStyles), onlyByMyself = true, includeMember = ["textFieldDropDown", "textFieldDropDownText"])]
 [assembly: GenerateAPIBridgeForType(typeof(EditorWindow), onlyByMyself = true, includeMember = ["IsSelectedTab"])]
 [assembly: GenerateAPIBridgeForType(typeof(PlayModeView), onlyByMyself = true, includeMember = ["s_PlayModeViews"])]
-//[assembly: GenerateAPIBridgeForType(typeof(GameView), onlyByMyself = true, excludeMember = ["m_DisplaySubsystems"])]
+[assembly: GenerateAPIBridgeForType(typeof(GameView), onlyByMyself = true, includeMember = ["gameMouseOffset", "gameMouseScale", "targetRenderSize"])]
 [assembly: GenerateAPIBridgeForType(typeof(PropertyEditor), onlyByMyself = true, includeMember = ["inspectorMode", "CreateIMGUIContainer", "RebuildContentsContainers", "editorsElement"])]
 [assembly: GenerateAPIBridgeForType(typeof(Editor), onlyByMyself = true, includeMember = ["inspectorMode"])]
 [assembly: GenerateAPIBridgeForType(typeof(ProjectWindowUtil), onlyByMyself = true, includeMember = ["GetActiveFolderPath"], forceStatic = true)]
