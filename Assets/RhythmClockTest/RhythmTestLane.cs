@@ -29,6 +29,8 @@ public sealed class RhythmTestLane : VisualElement
 
         // The keys are read by the input thread. Here they are only kept from reaching the editor.
         RegisterCallback<KeyDownEvent>(static x => x.StopPropagation());
+        RegisterCallback<PointerEnterEvent>(_ => hovered = true);
+        RegisterCallback<PointerLeaveEvent>(_ => hovered = false);
         generateVisualContent += Draw;
     }
 
@@ -40,10 +42,12 @@ public sealed class RhythmTestLane : VisualElement
         set
         {
             _acceptingKeys = value;
-            hint.text = value ? "D F J K Space" : "클릭하면 키를 받습니다";
+            hint.text = value ? "D F J K Space\n또는 여기서 마우스 왼쪽, 오른쪽 버튼" : "클릭하면 입력을 받습니다";
         }
     }
     bool _acceptingKeys;
+
+    public bool hovered { get; private set; }
 
     public BPMMap? map { get; set; }
     public double time { get; set; }

@@ -17,11 +17,12 @@ public sealed partial class RhythmClockTestWindow
     /// </summary>
     const double judgementWindow = 0.15;
 
-    X11RawKeyboard? keyboard;
+    X11RawInput? input;
 
     // Read by the input thread.
     volatile WaveAudioClip? hitClip;
     volatile bool acceptingKeys;
+    volatile bool acceptingButtons;
 
     double lastHitBeat = double.NegativeInfinity;
     readonly ConcurrentQueue<double> errors = new ConcurrentQueue<double>();
@@ -30,15 +31,25 @@ public sealed partial class RhythmClockTestWindow
     double errorMean;
     double errorSquareSum;
 
-    /// <summary>
-    /// 입력 스레드에서 호출됩니다. 유니티 프레임을 기다리지 않고 히트사운드를 재생하고 판정합니다.
-    /// </summary>
     void OnKeyDown(int key, long timestamp)
     {
         // D, F, J, K, Space
-        if (!acceptingKeys || key is not (40 or 41 or 44 or 45 or 65))
-            return;
+        if (acceptingKeys && key is (40 or 41 or 44 or 45 or 65))
+            Hit(timestamp);
+    }
 
+    void OnButtonDown(int button, long timestamp)
+    {
+        // Left, Right
+        if (acceptingButtons && button is (1 or 3))
+            Hit(timestamp);
+    }
+
+    /// <summary>
+    /// 입력 스레드에서 호출됩니다. 유니티 프레임을 기다리지 않고 히트사운드를 재생하고 판정합니다.
+    /// </summary>
+    void Hit(long timestamp)
+    {
         try
         {
             WaveAudioClip? clip = hitClip;
@@ -101,6 +112,8 @@ public sealed partial class RhythmClockTestWindow
     {
         acceptingKeys = InternalEditorUtility.isApplicationActive && focusedWindow == this && lane.focusController?.focusedElement == lane;
 
+        acceptingButtons = acceptingKeys && lane.hovered;
+
         lane.acceptingKeys = acceptingKeys;
         lane.scrollSpeed = scrollSpeed;
         lane.map = clock?.bpmMap;
@@ -127,8 +140,8 @@ public sealed partial class RhythmClockTestWindow
             errorSquareSum += difference * (error - errorMean);
         }
 
-        if (keyboard?.error is string keyboardError)
-            SetError(keyboardError);
+        if (input?.error is string inputError)
+            SetError(inputError);
 
         if (!judged || judgement == null)
             return;

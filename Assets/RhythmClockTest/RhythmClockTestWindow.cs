@@ -104,13 +104,13 @@ public sealed partial class RhythmClockTestWindow : EditorWindow
         lane?.Focus();
     }
 
-    void OnEnable() => keyboard = new X11RawKeyboard(OnKeyDown);
+    void OnEnable() => input = new X11RawInput(OnKeyDown, OnButtonDown);
 
     void OnDisable()
     {
         // Stopped first, because the input thread plays the clips.
-        keyboard?.Dispose();
-        keyboard = null;
+        input?.Dispose();
+        input = null;
 
         CancelTicks();
 

@@ -6,25 +6,28 @@ using System.Runtime.InteropServices;
 using System.Threading;
 
 /// <summary>
-/// 유니티 프레임과 관계없이 전용 스레드에서 X11(XInput2 raw 이벤트)의 키 누름을 받는 테스트용 키보드입니다.
+/// 유니티 프레임과 관계없이 전용 스레드에서 X11(XInput2 raw 이벤트)의 키와 마우스 버튼 누름을 받는 테스트용 입력입니다.
 /// </summary>
 /// <remarks>
-/// XWayland에서는 X11 창에 포커스가 있을 때만 이벤트가 옵니다.
+/// XWayland에서는 X11 창에 포커스(마우스는 커서)가 있을 때만 이벤트가 옵니다.
 /// </remarks>
-public sealed unsafe partial class X11RawKeyboard : IDisposable
+public sealed unsafe partial class X11RawInput : IDisposable
 {
     const int pollTimeout = 50;
 
     /// <param name="onKeyDown">키를 누르는 순간 입력 스레드에서 X11 키코드와 <see cref="Stopwatch"/> 타임스탬프로 호출됩니다. 반복 입력은 제외합니다.</param>
-    public X11RawKeyboard(Action<int, long> onKeyDown)
+    /// <param name="onButtonDown">마우스 버튼을 누르는 순간 입력 스레드에서 X11 버튼 번호와 <see cref="Stopwatch"/> 타임스탬프로 호출됩니다. 휠도 버튼으로 옵니다.</param>
+    public X11RawInput(Action<int, long> onKeyDown, Action<int, long> onButtonDown)
     {
         this.onKeyDown = onKeyDown;
+        this.onButtonDown = onButtonDown;
 
-        thread = new Thread(Run) { IsBackground = true, Name = "X11 Raw Keyboard", Priority = ThreadPriority.Highest };
+        thread = new Thread(Run) { IsBackground = true, Name = "X11 Raw Input", Priority = ThreadPriority.Highest };
         thread.Start();
     }
 
     readonly Action<int, long> onKeyDown;
+    readonly Action<int, long> onButtonDown;
     readonly Thread thread;
     volatile bool stopping;
 
@@ -54,7 +57,7 @@ public sealed unsafe partial class X11RawKeyboard : IDisposable
                 return;
             }
 
-            if (!TrySelectRawKeys(display, out int opcode))
+            if (!TrySelectRawEvents(display, out int opcode))
             {
                 _error = "XInput2 raw 이벤트를 쓸 수 없습니다.";
                 return;
@@ -74,7 +77,7 @@ public sealed unsafe partial class X11RawKeyboard : IDisposable
         }
     }
 
-    static bool TrySelectRawKeys(IntPtr display, out int opcode)
+    static bool TrySelectRawEvents(IntPtr display, out int opcode)
     {
         int queriedOpcode, firstEvent, firstError;
         fixed (byte* name = System.Text.Encoding.ASCII.GetBytes("XInputExtension\0"))
@@ -94,7 +97,7 @@ public sealed unsafe partial class X11RawKeyboard : IDisposable
         if (Native.XIQueryVersion(display, &major, &minor) != 0)
             return false;
 
-        uint bits = (1u << Native.XI_RawKeyPress) | (1u << Native.XI_RawKeyRelease);
+        uint bits = (1u << Native.XI_RawKeyPress) | (1u << Native.XI_RawKeyRelease) | (1u << Native.XI_RawButtonPress);
         Native.XIEventMask mask = new Native.XIEventMask { deviceid = Native.XIAllMasterDevices, mask_len = sizeof(uint), mask = (byte*)&bits };
 
         return Native.XISelectEvents(display, Native.XDefaultRootWindow(display), &mask, 1) == 0;
@@ -119,10 +122,17 @@ public sealed unsafe partial class X11RawKeyboard : IDisposable
                 if (xEvent.type != Native.GenericEvent || xEvent.extension != opcode || Native.XGetEventData(display, &xEvent) == 0)
                     continue;
 
-                int key = ((Native.XIRawEvent*)xEvent.data)->detail & 0xff;
-                bool down = xEvent.evtype == Native.XI_RawKeyPress;
+                int detail = ((Native.XIRawEvent*)xEvent.data)->detail;
                 Native.XFreeEventData(display, &xEvent);
 
+                if (xEvent.evtype == Native.XI_RawButtonPress)
+                {
+                    onButtonDown.Invoke(detail, timestamp);
+                    continue;
+                }
+
+                int key = detail & 0xff;
+                bool down = xEvent.evtype == Native.XI_RawKeyPress;
                 bool pressed = down && !held[key];
                 held[key] = down;
 
@@ -140,6 +150,7 @@ public sealed unsafe partial class X11RawKeyboard : IDisposable
         public const int GenericEvent = 35;
         public const int XI_RawKeyPress = 13;
         public const int XI_RawKeyRelease = 14;
+        public const int XI_RawButtonPress = 15;
         public const int XIAllMasterDevices = 1;
         public const short POLLIN = 1;
 
