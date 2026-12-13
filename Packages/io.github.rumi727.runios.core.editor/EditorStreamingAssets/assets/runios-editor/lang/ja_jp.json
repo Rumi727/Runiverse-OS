@@ -208,6 +208,8 @@
   "inspector.runi_audio_source.spatial.max_distance": "最大距離",
   "inspector.runi_audio_source.transport.header": "再生制御",
   "inspector.runi_audio_source.transport.timeline": "タイムライン",
+  "inspector.runi_audio_source.transport.play_button.tooltip": "右クリックして再生開始時間を設定します。",
+  "inspector.runi_audio_source.transport.start_time": "再生開始時間",
   "inspector.runi_audio_source.transport.loop_start_handle.tooltip": "ドラッグしてループ開始時間を設定します。",
   "inspector.runi_audio_source.transport.loop_end_handle.tooltip": "ドラッグしてループ終了時間を設定します。",
   "inspector.runi_audio_source.transport.time": "時間",

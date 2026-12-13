@@ -208,6 +208,8 @@
   "inspector.runi_audio_source.spatial.max_distance": "Max Distance",
   "inspector.runi_audio_source.transport.header": "Transport",
   "inspector.runi_audio_source.transport.timeline": "Timeline",
+  "inspector.runi_audio_source.transport.play_button.tooltip": "Right-click to set the play start time.",
+  "inspector.runi_audio_source.transport.start_time": "Play Start Time",
   "inspector.runi_audio_source.transport.loop_start_handle.tooltip": "Drag to set Loop Start.",
   "inspector.runi_audio_source.transport.loop_end_handle.tooltip": "Drag to set Loop End.",
   "inspector.runi_audio_source.transport.time": "Time",

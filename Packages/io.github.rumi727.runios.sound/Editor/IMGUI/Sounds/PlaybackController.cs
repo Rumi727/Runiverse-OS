@@ -142,6 +142,16 @@ namespace RuniOS.Editor.IMGUI.Sounds
         public PlaybackControllerFeatures features { get; set; } = PlaybackControllerFeatures.all;
 
         /// <summary>
+        /// Gets or sets the time in seconds that the play button passes to <see cref="IPlayControl.Play"/>.<br/>
+        /// 재생 버튼이 <see cref="IPlayControl.Play"/>에 전달할 초 단위 시간을 가져오거나 설정합니다.
+        /// </summary>
+        /// <remarks>
+        /// It can be edited in the popup that right-clicking the play button opens.<br/>
+        /// 재생 버튼을 우클릭하면 열리는 팝업에서 편집할 수 있습니다.
+        /// </remarks>
+        public double startTime { get; set; }
+
+        /// <summary>
         /// Gets the mutable collection of time units displayed by the controller.<br/>
         /// 컨트롤러가 표시하는 시간 단위의 변경 가능한 컬렉션을 가져옵니다.
         /// </summary>
@@ -317,19 +327,28 @@ namespace RuniOS.Editor.IMGUI.Sounds
             {
                 EditorGUI.BeginDisabledGroup(targets.OfType<IPlayControl>().IsEmpty());
 
-                bool click = false;
-                if (anyPlaying)
+                // Handled before the button, which would also react to the right mouse button.
+                Event currentEvent = Event.current;
+                if (GUI.enabled && currentEvent.type == EventType.MouseDown && currentEvent.button == 1 && position.Contains(currentEvent.mousePosition))
                 {
-                    if (GUI.Button(position, replayButtonText, buttonLeftStyle))
-                        click = true;
+                    currentEvent.Use();
+                    PopupWindow.Show(position, new PlaybackStartTimePopup(this));
                 }
-                else if (GUI.Button(position, playButtonText, buttonLeftStyle))
-                    click = true;
+
+                string tooltip = GetTextOrKey("runios-editor:inspector.runi_audio_source.transport.play_button.tooltip");
+                if (startTime != 0)
+                    tooltip = $"{tooltip}\n{GetTextOrKey("runios-editor:inspector.runi_audio_source.transport.start_time")}: {startTime}";
+
+                bool click = GUI.Button(position, TempContent(anyPlaying ? replayButtonText : playButtonText, tooltip), buttonLeftStyle);
+
+                // Drawn over the button, because tinting the text depends on the color of the skin and the glyph.
+                if (startTime != 0)
+                    EditorGUI.DrawRect(new Rect(position.x + 3, position.yMax - 2, position.width - 6, 2), new Color(0.2f, 0.65f, 1));
 
                 if (click)
                 {
                     foreach (var target in targets.OfType<IPlayControl>())
-                        target.Play();
+                        target.Play(startTime);
                 }
 
                 EditorGUI.EndDisabledGroup();
