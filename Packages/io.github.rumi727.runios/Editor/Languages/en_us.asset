@@ -218,3 +218,9 @@ MonoBehaviour:
       value: "Input for timing-critical code"
     - key: installer.install_setting.input.description
       value: "Receives keyboard and mouse input on a separate thread, independently of frames,\nfor code that needs exact timing such as rhythm game judgement.\nUse the Unity Input System, which is installed together, for normal input.\n\nThe only implementation is currently for Linux (X11 and XWayland),\nand it requires the Runiverse OS Linux package."
+    - key: installer.install_setting.rhythm.label
+      value: Runiverse OS Rhythm
+    - key: installer.install_setting.rhythm.one_line
+      value: "Beat and time foundation for rhythm games"
+    - key: installer.install_setting.rhythm.description
+      value: "Provides maps of BPM and time signature changes, and a clock that derives the current beat from the playback time of an audio source."

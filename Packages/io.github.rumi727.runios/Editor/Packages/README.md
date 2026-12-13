@@ -18,6 +18,7 @@
 | NBS | Note Block Studio 파일 로드와 FMOD 재생 |
 | Texture | FreeImage·Burst 기반 런타임 이미지 로드 |
 | Input | 정확한 타이밍이 필요한 곳을 위한 키보드·마우스 입력. 구현은 Linux 패키지에 있음 |
+| Rhythm | BPM·박자표 맵과 오디오 재생 시간 기반 박자 시계 |
 
 `Core Editor`는 직접 선택할 수 있으며, Sound, UI, Effects, FMOD, NBS, Input의 종속 패키지로도 설치됩니다.
 
