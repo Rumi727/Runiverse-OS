@@ -31,7 +31,6 @@
 | 수명 주기 훅 사이의 실행 순서 | [1.4](01-lifecycle-hooks.md#14-확인하지-않은-것) |
 | 빌드에서 `OnAssemblyLoaded`·`OnCodeInitializing`이 불리는 시점 | [1.1](01-lifecycle-hooks.md#11-훅의-뜻) |
 | 코드 리로드를 끈 상태에서 `BeforeSceneLoad`가 Play 모드 진입마다 불림 | [1.3](01-lifecycle-hooks.md#13-play-모드-진입-시-코드-리로드-끔) |
-| `[ModuleInitializer]`가 실행되는 시점과 `BootLoader.Boot`와의 순서 | [3.4](03-milestones.md#34-언제-등록되나) |
 | 에디터에서 `OnEnteringPlayMode` 시점의 `Application.isPlaying` | [4.3](04-kernel.md#43-시간-갱신의-구독) |
 | 에디터에서 `OnExitingPlayMode`와 `Application.quitting`의 순서 | [4.4](04-kernel.md#44-종료-quitting과-quit) |
 

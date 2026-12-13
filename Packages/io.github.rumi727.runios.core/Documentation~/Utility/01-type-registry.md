@@ -2,7 +2,7 @@
 
 > 기준 커밋: `571e2110`. [← 목차](README.md) · 다음: [2. 레지스트리 소스 생성기·분석기](02-registry-generators.md)
 
-타입 레지스트리는 "어떤 타입을 처리하는 구현 타입이 무엇인가"를 런타임에 찾는 표입니다. 리치 텍스트 렌더러, 컬렉션 핸들러, 인스펙터 드로어처럼 **처리할 대상 타입마다 구현 클래스를 하나씩 두는 시스템**이 이 표를 씁니다. 구현 클래스는 특성 하나만 붙이면 되고, 소스 생성기가 어셈블리 로드 때 표에 넣어 줍니다([2장](02-registry-generators.md)). 이 장은 런타임 쪽인 `RuniOS.Reflection` 네임스페이스의 타입을 다룹니다.
+타입 레지스트리는 "어떤 타입을 처리하는 구현 타입이 무엇인가"를 런타임에 찾는 표입니다. 리치 텍스트 렌더러, 컬렉션 핸들러, 인스펙터 드로어처럼 **처리할 대상 타입마다 구현 클래스를 하나씩 두는 시스템**이 이 표를 씁니다. 구현 클래스는 특성 하나만 붙이면 되고, 소스 생성기가 만든 코드가 코드 로드 때 표에 넣어 줍니다([2장](02-registry-generators.md)). 이 장은 런타임 쪽인 `RuniOS.Reflection` 네임스페이스의 타입을 다룹니다.
 
 - [1.1 두 가지 레지스트리](#11-두-가지-레지스트리)
 - [1.2 `TypeRegistry` 계약](#12-typeregistry-계약)
@@ -42,21 +42,22 @@ core와 core.editor에서 레지스트리를 선언한 곳은 다음과 같습�
 
 ## 1.2 `TypeRegistry` 계약
 
-[`TypeRegistry`](../../Runtime/Reflection/TypeRegistry.cs#L10)는 두 레지스트리의 공통 기본 클래스입니다. 멤버는 변경 이벤트 하나와 등록·해제 메서드뿐입니다.
+[`TypeRegistry`](../../Runtime/Reflection/TypeRegistry.cs#L9)는 두 레지스트리의 공통 기본 클래스입니다. 멤버는 변경 이벤트 하나와 등록·해제 메서드뿐입니다.
 
 ```csharp
 // Runtime/Reflection/TypeRegistry.cs
-16  public abstract event Action? onChanged;
-27  public abstract void Register(Type type);
-29  public abstract void RegisterRange(IEnumerable<Type> types);
-30  public abstract void RegisterRange(params ReadOnlySpan<Type> types);
-41  public abstract void Unregister(Type type);
-43  public abstract void UnregisterRange(IEnumerable<Type> types);
-44  public abstract void UnregisterRange(params ReadOnlySpan<Type> types);
+15  public abstract event Action? onChanged;
+25  public abstract void Register(Type type);
+27  public abstract void RegisterRange(IEnumerable<Type> types);
+28  public abstract void RegisterRange(params ReadOnlySpan<Type> types);
+38  public abstract void Unregister(Type type);
+40  public abstract void UnregisterRange(IEnumerable<Type> types);
+42  public abstract void UnregisterRange(params ReadOnlySpan<Type> types);
 ```
 
 - `onChanged`는 내용이 바뀐 **뒤** 발생합니다. 결과를 캐시하는 쪽이 이 이벤트로 캐시를 비웁니다. 예: `RichTextRenderer`의 정적 생성자 `registry.onChanged += cache.Clear`([28행](../../Runtime/Texts/Builders/RichTexts/RichTextRenderer.cs#L28)).
-- 지금 생성 코드가 부르는 것은 `Unregister(Type)`와, [1.4절](#14-attributedtyperegistry의-저장-구조와-등록)·[1.7절](#17-assignabletyperegistry)의 생성기 전용 등록 메서드입니다([2.4절](02-registry-generators.md#24-생성되는-등록-코드)). 26행 주석은 생성 코드가 `Register(Type)`을 부른다고 적고 있지만, 지금은 그렇지 않습니다([8장](08-differences.md)).
+- 지금 생성 코드가 부르는 것은 `UnregisterRange(params ReadOnlySpan<Type>)`와, [1.4절](#14-attributedtyperegistry의-저장-구조와-등록)·[1.7절](#17-assignabletyperegistry)의 생성기 전용 등록 메서드입니다([2.4절](02-registry-generators.md#24-생성되는-등록-코드)).
+- 자동 등록은 [`TypeRegistry.Lifecycle.cs`](../../Runtime/Reflection/TypeRegistry.Lifecycle.cs)의 `[OnCodeLoaded]`에서, 해제는 `[OnCodeUnloading]`에서 일어납니다([2.4절](02-registry-generators.md#24-생성되는-등록-코드)).
 - 잠금이 없습니다. 등록·해제·조회를 여러 스레드에서 동시에 해도 되는지에 대한 보장은 코드에 없습니다.
 - **같은 타입을 두 번 등록해도 막지 않습니다.** 중복을 피하는 것은 부르는 쪽의 몫입니다.
 

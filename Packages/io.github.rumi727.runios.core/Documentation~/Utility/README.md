@@ -14,14 +14,14 @@
 flowchart TB
     subgraph COMPILE["컴파일 시점 (RuniOS.CodeAnalysis, 2장)"]
         gen["레지스트리 생성기<br/>속성 본문 · 매니페스트 · 등록 코드"]
-        ana["분석기<br/>ROS0002~0024"]
+        ana["분석기<br/>ROS0003~0024, 0041, 0042"]
     end
     subgraph RUNTIME["런타임"]
         reg["AttributedTypeRegistry / AssignableTypeRegistry<br/>(1장)"]
         ref["IsAssignableToAny · NullableType<br/>(3장)"]
         users["RichTextRenderer · 컬렉션 핸들러<br/>인스펙터 드로어 (다른 영역)"]
     end
-    hook["OnAssemblyLoaded<br/>(부팅 1장)"]
+    hook["TypeRegistry의 OnCodeLoaded<br/>(부팅 1장)"]
     gen -->|"등록 코드"| hook
     hook -->|"DirectRegisterRange"| reg
     reg -->|"TryResolve가 사용"| ref
@@ -45,7 +45,7 @@ flowchart TB
 | [5. 진단](05-diagnostics.md) | `Debug`, `InfiniteLoopDetector`, `HarmonyUtility`, `DrivenPropertyManager` | 요약 |
 | [6. 직렬화 구조체와 JSON 변환기](06-serializable-structs.md) | `SerializableNullable<T>`, `SerializableType`, `Version`, `HexColor`, 그 밖의 구조체, 변환기 표 | 핵심 줄 단위 |
 | [7. 함수 모음](07-function-collections.md) | `MathUtility`, Easing, 컬렉션·LINQ, 문자열·시간, Unity·IO, 작은 타입 | 표 |
-| [8. 차이와 기존 문서](08-differences.md) | 주석과 다른 곳, 관찰된 동작, 생성기·분석기 불일치, 사용처 없는 멤버 | 표 |
+| [8. 차이와 기존 문서](08-differences.md) | 주석과 다른 곳, 관찰된 동작, 사용처 없는 멤버 | 표 |
 
 ## 용어집
 
@@ -62,8 +62,8 @@ flowchart TB
 
 | 영역 | 파일 |
 | --- | --- |
-| 레지스트리 | `Runtime/Reflection/TypeRegistry`, `AttributedTypeRegistry`, `AssignableTypeRegistry`, `TypeRegistrationAttribute`, `RegistrationEntry` |
-| 생성기·분석기 | `RuniOS.CodeAnalysis/Generators/TypeRegistry/`, `Analyzers/TypeRegistrationAttributeAnalyzer`, `AssignableTypeRegistryAnalyzer`, `TypeRegistryManifestAttributeAnalyzer`, `Diagnostics/TypeRegistryDiagnostics` |
+| 레지스트리 | `Runtime/Reflection/TypeRegistry`, `TypeRegistry.Lifecycle`, `GeneratedInitialization`, `AttributedTypeRegistry`, `AssignableTypeRegistry`, `TypeRegistrationAttribute`, `RegistrationEntry` |
+| 생성기·분석기 | `RuniOS.CodeAnalysis/Generators/TypeRegistries/`, `Analyzers/TypeRegistryPropertyAnalyzer`, `TypeRegistrationAttributeAnalyzer`, `AssignableTypeRegistryAnalyzer`, `TypeRegistryManifestAttributeAnalyzer`, `Diagnostics/TypeRegistryDiagnostics` |
 | 리플렉션 | `Runtime/Reflection/ReflectionUtility`, `Nullability`, `NullState`, `Runtime/Utility/TypeUtility`, `Runtime/NullableType` |
 | 실행 | `Runtime/Threading/UnityThread`, `Runtime/LowLevel/RuniPlayerLoop`, `Runtime/Tasks/AsyncTask`, `ProgressTask`, `Runtime/Utility/EventUtility`, `ProgressUtility` |
 | 진단 | `Runtime/Debug`, `Runtime/InfiniteLoopDetector`, `Runtime/DrivenPropertyManager`, `Modding/Runtime/HarmonyUtility` |

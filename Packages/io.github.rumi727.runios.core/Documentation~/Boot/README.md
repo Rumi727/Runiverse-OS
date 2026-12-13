@@ -12,8 +12,7 @@
 flowchart TB
     subgraph HOOK["Unity 수명 주기 훅 (1장)"]
         al["OnAssemblyLoaded<br/>서비스 등록"]
-        mi["[ModuleInitializer]<br/>마일스톤 메서드 등록"]
-        cl["OnCodeLoaded<br/>레지스트리 등록"]
+        cl["OnCodeLoaded<br/>마일스톤 메서드 · 레지스트리 등록"]
         ep["OnEnteringPlayMode<br/>시간 갱신 구독"]
         bs["BeforeSceneLoad<br/>BootLoader.Boot"]
     end
@@ -22,7 +21,7 @@ flowchart TB
     k["Kernel (4장)"]
     rm["ResourceManager.Reload<br/>(Resource 4장)"]
     al --> sr
-    mi --> md
+    cl --> md
     ep --> k
     bs -->|"1 await"| rm
     bs -->|"2 await Invoke"| md
