@@ -5,6 +5,7 @@
     <EnableUnityEngineReferences>true</EnableUnityEngineReferences>
     <AssemblyName>RuniOS.Test</AssemblyName>
     <RootNamespace></RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>9.0</LangVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -30,8 +31,14 @@
     <None Include="**/*.asmref" Exclude="Plugins/FMOD/**;StreamingAssets/**;Empty FMOD Project/.cache/**" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="Plugins/FMOD/FMODUnity.gen.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <UpmProjectReference Include="RuniOS.csproj" />
     <UpmProjectReference Include="RuniOS.Effects.csproj" />
+    <UpmProjectReference Include="RuniOS.Sounds.csproj" />
+    <UpmProjectReference Include="RuniOS.FMOD.csproj" />
+    <UpmProjectReference Include="RuniOS.Rhythm.csproj" />
     <UpmProjectReference Include="Unity.TextMeshPro.gen.csproj" />
     <UpmProjectReference Include="RuniOS.UIElements.csproj" />
     <UpmProjectReference Include="UniTask.gen.csproj" />
