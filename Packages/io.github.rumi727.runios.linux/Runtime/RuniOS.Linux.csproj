@@ -15,26 +15,26 @@
     <UnityPlatformInclude>Editor;LinuxStandalone64;LinuxStandalone64Server;CloudRendering</UnityPlatformInclude>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="**/*.cs" Exclude="**/.*" />
+    <Compile Include="**/*.cs" Exclude="Inputs/**;**/.*" />
   </ItemGroup>
   <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
-    <None Include="**/*.uxml" />
-    <None Include="**/*.uss" />
-    <None Include="**/*.shader" />
-    <None Include="**/*.compute" />
-    <None Include="**/*.cginc" />
-    <None Include="**/*.hlsl" />
-    <None Include="**/*.glslinc" />
-    <None Include="**/*.template" />
-    <None Include="**/*.raytrace" />
-    <None Include="**/*.urtshader" />
-    <None Include="**/*.asmdef" />
-    <None Include="**/*.txt" />
-    <None Include="**/*.xml" />
-    <None Include="**/*.fnt" />
-    <None Include="**/*.cd" />
-    <None Include="**/*.rsp" />
-    <None Include="**/*.asmref" />
+    <None Include="**/*.uxml" Exclude="Inputs/**" />
+    <None Include="**/*.uss" Exclude="Inputs/**" />
+    <None Include="**/*.shader" Exclude="Inputs/**" />
+    <None Include="**/*.compute" Exclude="Inputs/**" />
+    <None Include="**/*.cginc" Exclude="Inputs/**" />
+    <None Include="**/*.hlsl" Exclude="Inputs/**" />
+    <None Include="**/*.glslinc" Exclude="Inputs/**" />
+    <None Include="**/*.template" Exclude="Inputs/**" />
+    <None Include="**/*.raytrace" Exclude="Inputs/**" />
+    <None Include="**/*.urtshader" Exclude="Inputs/**" />
+    <None Include="**/*.asmdef" Exclude="Inputs/**" />
+    <None Include="**/*.txt" Exclude="Inputs/**" />
+    <None Include="**/*.xml" Exclude="Inputs/**" />
+    <None Include="**/*.fnt" Exclude="Inputs/**" />
+    <None Include="**/*.cd" Exclude="Inputs/**" />
+    <None Include="**/*.rsp" Exclude="Inputs/**" />
+    <None Include="**/*.asmref" Exclude="Inputs/**" />
   </ItemGroup>
   <ItemGroup>
     <UpmProjectReference Include="RuniOS.csproj" />
