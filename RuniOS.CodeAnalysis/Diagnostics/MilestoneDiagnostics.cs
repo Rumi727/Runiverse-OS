@@ -73,7 +73,7 @@ static class MilestoneDiagnostics
         isEnabledByDefault: true
     );
 
-    internal static readonly DiagnosticDescriptor containingTypeMustBePublicOrInternal = new
+    internal static readonly DiagnosticDescriptor containingTypeMustBeAccessible = new
     (
         "ROS0035",
         Text("ROS0035_Title"),

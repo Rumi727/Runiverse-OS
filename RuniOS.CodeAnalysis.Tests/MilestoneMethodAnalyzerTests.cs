@@ -113,7 +113,7 @@ public sealed class MilestoneMethodAnalyzerTests
     }
 
     [Fact]
-    public void ContainingTypesMustBePublicOrInternal()
+    public void ContainingTypesMustBeAccessibleFromGeneratedCode()
     {
         ImmutableArray<Diagnostic> diagnostics = Analyze
         ("""
@@ -139,7 +139,7 @@ public sealed class MilestoneMethodAnalyzerTests
                 [OnResourcesReady] public static void Method() { }
             }
 
-            protected internal partial class InvalidProtectedInternal
+            protected internal partial class ValidProtectedInternal
             {
                 [OnResourcesReady] public static void Method() { }
             }
@@ -161,7 +161,7 @@ public sealed class MilestoneMethodAnalyzerTests
 
         Assert.Equal
         (
-            new[] { "ROS0035", "ROS0035", "ROS0035", "ROS0035", "ROS0035" },
+            new[] { "ROS0035", "ROS0035", "ROS0035", "ROS0035" },
             diagnostics.Select(static diagnostic => diagnostic.Id).OrderBy(static id => id).ToArray()
         );
     }
@@ -204,7 +204,7 @@ public sealed class MilestoneMethodAnalyzerTests
                 [OnResourcesReady] public static void Method() { }
             }
 
-            protected internal partial class InvalidProtectedInternal
+            protected internal partial class ValidProtectedInternal
             {
                 [OnResourcesReady] public static void Method() { }
             }
@@ -254,7 +254,7 @@ public sealed class MilestoneMethodAnalyzerTests
         }
         """);
 
-        Assert.Equal(6, generatedSources.Length);
+        Assert.Equal(7, generatedSources.Length);
     }
 
     static ImmutableArray<Diagnostic> Analyze(string declarations)

@@ -57,7 +57,7 @@ public sealed class MilestoneGenerator : IIncrementalGenerator
     static MilestoneMethodInfo? CreateMethodInfo(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken)
     {
         IMethodSymbol methodSymbol = (IMethodSymbol)context.TargetSymbol;
-        if (!IsPublicOrInternalTypeHierarchy(methodSymbol.ContainingType))
+        if (context.SemanticModel.Compilation.FindInaccessibleType(methodSymbol.ContainingType) != null)
             return null;
 
         if (!methodSymbol.ReturnsVoid && !methodSymbol.ReturnType.IsNonGenericUniTask)
@@ -90,17 +90,6 @@ public sealed class MilestoneGenerator : IIncrementalGenerator
             methodSymbol.Name,
             errors
         );
-    }
-
-    static bool IsPublicOrInternalTypeHierarchy(INamedTypeSymbol type)
-    {
-        for (INamedTypeSymbol? current = type; current != null; current = current.ContainingType)
-        {
-            if (current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
-                return false;
-        }
-
-        return true;
     }
 
     static void GenerateRegistrationMethod(SourceProductionContext context, MilestoneMethodInfo method)
@@ -139,12 +128,14 @@ public sealed class MilestoneGenerator : IIncrementalGenerator
         SourceWriter writer = new SourceWriter();
         using (writer.Namespace("RuniOS.Milestones.Generated"))
         {
+            // MilestoneDispatcher가 리플렉션으로 찾아 호출하므로 링커가 지우지 않게 합니다.
             writer.AppendLineCompilerGenerated();
+            writer.AppendLineRequiredByAssembly();
             writer.AppendLine("internal static class __RuniModuleInitialization");
             using (writer.Block())
             {
                 writer.AppendLineCompilerGenerated();
-                writer.AppendLineModuleInitializer();
+                writer.AppendLineRequiredByAssembly();
                 writer.AppendLine("internal static void Initialize()");
                 using (writer.Block())
                 {

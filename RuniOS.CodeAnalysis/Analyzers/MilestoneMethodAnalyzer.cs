@@ -23,7 +23,7 @@ public sealed class MilestoneMethodAnalyzer : DiagnosticAnalyzer
             MilestoneDiagnostics.containingTypeMustBePartial,
             MilestoneDiagnostics.containingTypeMustNotBeGeneric,
             MilestoneDiagnostics.invalidReturnType,
-            MilestoneDiagnostics.containingTypeMustBePublicOrInternal
+            MilestoneDiagnostics.containingTypeMustBeAccessible
         );
 
     public override void Initialize(AnalysisContext context)
@@ -92,6 +92,9 @@ public sealed class MilestoneMethodAnalyzer : DiagnosticAnalyzer
 
         if (!method.ReturnsVoid && !method.ReturnType.IsNonGenericUniTask)
             Report(context, MilestoneDiagnostics.invalidReturnType, milestoneLocation);
+
+        if (context.Compilation.FindInaccessibleType(method.ContainingType) != null)
+            Report(context, MilestoneDiagnostics.containingTypeMustBeAccessible, milestoneLocation);
     }
 
     static void AnalyzeContainingType(SymbolAnalysisContext context, INamedTypeSymbol type, Location milestoneLocation)
@@ -103,9 +106,6 @@ public sealed class MilestoneMethodAnalyzer : DiagnosticAnalyzer
 
         if (type.TypeParameters.Length != 0)
             Report(context, MilestoneDiagnostics.containingTypeMustNotBeGeneric, milestoneLocation);
-
-        if (type.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
-            Report(context, MilestoneDiagnostics.containingTypeMustBePublicOrInternal, milestoneLocation);
     }
 
     static bool TryGetMilestoneMethodLocation

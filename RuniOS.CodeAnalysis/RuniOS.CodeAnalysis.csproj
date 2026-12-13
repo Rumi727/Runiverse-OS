@@ -115,6 +115,9 @@
       <Compile Update="Generators\SourceWriter.AppendLineModuleInitializer.cs">
         <DependentUpon>SourceWriter.cs</DependentUpon>
       </Compile>
+      <Compile Update="Generators\SourceWriter.AppendLineRequiredByAssembly.cs">
+        <DependentUpon>SourceWriter.cs</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <Target Name="CopyAnalyzerToUnityPackage" AfterTargets="Build">
