@@ -134,6 +134,33 @@ namespace RuniOS.Utility
             return false;
         }
 
+        /// <summary>
+        /// Determines whether any segment of the specified path ends with a dot, such as <c>.</c>, <c>..</c>, or <c>name.</c>.<br/>
+        /// 지정된 경로에 <c>.</c>, <c>..</c>, <c>name.</c>처럼 점으로 끝나는 세그먼트가 있는지 확인합니다.
+        /// </summary>
+        /// <param name="path">
+        /// The path string to inspect.<br/>
+        /// 검사할 경로 문자열입니다.
+        /// </param>
+        /// <returns>
+        /// <see langword="true"/> if a segment ends with a dot; otherwise, <see langword="false"/>.<br/>
+        /// 점으로 끝나는 세그먼트가 있으면 <see langword="true"/>를 반환하고, 그렇지 않으면 <see langword="false"/>를 반환합니다.
+        /// </returns>
+        /// <remarks>
+        /// Such segments can refer to another directory. <c>..</c> refers to the parent, and Windows ignores trailing dots.<br/>
+        /// 이런 세그먼트는 다른 디렉터리를 가리킬 수 있습니다. <c>..</c>은 상위 디렉터리를 가리키고, Windows는 이름 끝의 점을 무시합니다.
+        /// </remarks>
+        public static bool HasSegmentEndingWithDot(scoped ReadOnlySpan<char> path)
+        {
+            for (int i = 0; i < path.Length; i++)
+            {
+                if (path[i] == '.' && (i == path.Length - 1 || path[i + 1] == RuniPath.directorySeparatorChar))
+                    return true;
+            }
+
+            return false;
+        }
+
 
         /// <summary>
         /// Gets the extension from the last segment of the specified path string.<br/>
