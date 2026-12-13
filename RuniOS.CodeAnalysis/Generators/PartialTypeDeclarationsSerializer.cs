@@ -57,7 +57,7 @@ public static class PartialTypeDeclarationsSerializer
 
         writer.Append("partial ");
         if (declaration.isRecord)
-            writer.Append("record");
+            writer.Append("record ");
 
         switch (declaration.typeKind)
         {

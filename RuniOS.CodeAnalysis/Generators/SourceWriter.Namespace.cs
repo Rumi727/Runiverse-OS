@@ -19,7 +19,8 @@ public partial class SourceWriter
             if (i != 0)
                 Append('.');
 
-            valid &= AppendIdentifier(parts[i]);
+            // ToDeclarationName은 키워드를 이미 '@'로 이스케이프한 이름을 줍니다.
+            valid &= AppendIdentifier(parts[i].StartsWith("@") ? parts[i].Substring(1) : parts[i]);
         }
 
         BeginBlock();

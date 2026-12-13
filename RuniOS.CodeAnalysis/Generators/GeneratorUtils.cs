@@ -25,7 +25,8 @@ public static class GeneratorUtils
         StringBuilder builder = new StringBuilder();
         if (symbol.ContainingNamespace.ToDeclarationName() is { } nameSpace)
         {
-            builder.Append(nameSpace);
+            // 힌트 이름에는 키워드를 이스케이프하는 '@'를 쓸 수 없습니다.
+            builder.Append(nameSpace.Replace("@", string.Empty));
             builder.Append('.');
         }
 
