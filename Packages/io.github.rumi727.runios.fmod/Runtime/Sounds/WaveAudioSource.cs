@@ -566,7 +566,7 @@ namespace RuniOS.Sounds
             if (tempo > 0)
             {
                 double stampTime = channelTime - (((timestamp - stamp.timestamp) / (double)Stopwatch.Frequency) * tempo);
-                startClock = stamp.dspClock + (ulong)(-stampTime / tempo * system.outputSampleRate).Clamp(0);
+                startClock = stamp.dspClock + (ulong)((-stampTime / tempo) * system.outputSampleRate).Clamp(0);
             }
 
             // The clock is set first, so a channel that was already playing is silent before its position moves.
