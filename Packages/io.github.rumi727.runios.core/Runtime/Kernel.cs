@@ -1,18 +1,17 @@
 #nullable enable
 using RuniOS.LowLevel;
+using RuniOS.Resource;
+using RuniOS.Storages;
 using UnityEngine;
 
 namespace RuniOS
 {
     public static partial class Kernel
     {
-        /*[GlobalData]
-        public struct GlobalData
-        {
-            public static Version lastRuniEngineVersion { get; set; } = runiEngineVersion;
-        }*/
-
         public static Version rosVersion { get; } = new Version(0, 0, 0);
+
+        // 이 어셈블리가 runios 네임스페이스에 데이터를 저장할 때 사용합니다.
+        internal static Storage storage { get; } = new Storage(Identifier.defaultNamespace);
         
 #if UNITY_EDITOR
         /// <summary>
@@ -113,10 +112,20 @@ namespace RuniOS
             Application.quitting -= Quitting;
             
             /*if (UserAccountManager.currentAccount != null)
-                UserAccountManager.LogoutWithoutUnload();
+                UserAccountManager.LogoutWithoutUnload();*/
 
-            if (BootLoader.isDataLoaded)
-                BootLoader.globalData.SaveAll(globalDataPath);*/
+            try
+            {
+                KernelData.current.lastVersion = rosVersion;
+            }
+            catch (Exception e)
+            {
+                // 이 데이터를 읽지 못해도 나머지 데이터는 저장해야 합니다.
+                Debug.LogException(e);
+            }
+
+            // quitting에서 바뀐 값도 저장되도록 이벤트가 끝난 뒤에 저장합니다.
+            StoredData.SaveAll();
         }
     }
 }
