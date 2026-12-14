@@ -132,6 +132,7 @@
   "control_panel.generic.product_name": "製品名",
   "control_panel.generic.account_name": "アカウント名",
   "control_panel.generic.account_path": "アカウントパス",
+  "control_panel.generic.system_language": "OSの言語",
   "control_panel.generic.version": "バージョン",
   "control_panel.generic.unity_version": "Unityバージョン",
   "control_panel.generic.platform": "プラットフォーム",

@@ -132,6 +132,7 @@
   "control_panel.generic.product_name": "제품 이름",
   "control_panel.generic.account_name": "계정 이름",
   "control_panel.generic.account_path": "계정 경로",
+  "control_panel.generic.system_language": "OS 언어",
   "control_panel.generic.version": "버전",
   "control_panel.generic.unity_version": "유니티 버전",
   "control_panel.generic.platform": "플랫폼",

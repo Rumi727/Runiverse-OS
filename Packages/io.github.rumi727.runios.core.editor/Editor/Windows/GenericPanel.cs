@@ -1,4 +1,6 @@
 ﻿#nullable enable
+using RuniOS.Localizations;
+using RuniOS.Settings;
 using RuniOS.Storages;
 using RuniOS.Texts;
 using RuniOS.Texts.Styles.TMPro;
@@ -61,6 +63,7 @@ namespace RuniOS.Editor.Windows
             User user = UserManager.current;
             DrawText("runios-editor:control_panel.generic.account_name", user.name);
             DrawText("runios-editor:control_panel.generic.account_path", Storage.GetScopePath(user.scope));
+            DrawLanguage();
 
             DrawHLine();
 
@@ -108,6 +111,32 @@ namespace RuniOS.Editor.Windows
             Time.timeScale = EditorGUILayout.FloatField(GetTextOrKey("runios-editor:control_panel.generic.game_speed"), Time.timeScale).Clamp(0, 100);
         }
 
+        static void DrawLanguage()
+        {
+            SettingEntry<string?> setting = LocalizationUtility.languageSetting;
+            string[] languageCodes = LocalizationUtility.GetAllLanguageCode().ToArray();
+            string[] options = [GetTextOrKey("runios-editor:control_panel.generic.system_language"), ..languageCodes];
+
+            // 첫 항목은 OS 언어를 따르는 null입니다. 언어 에셋이 없는 언어가 저장되어 있으면 아무것도 고르지 않은 상태로 표시합니다.
+            int index = 0;
+            if (setting.value != null)
+            {
+                index = Array.IndexOf(languageCodes, setting.value);
+                if (index >= 0)
+                    index++;
+            }
+
+            EditorGUI.BeginChangeCheck();
+            index = EditorGUILayout.Popup(setting.name.ToRichText(LanguageSource.editor), index, options);
+            if (!EditorGUI.EndChangeCheck())
+                return;
+
+            setting.value = index == 0 ? null : languageCodes[index - 1];
+
+            // 플레이 모드가 아닐 때는 자동으로 저장되지 않습니다.
+            setting.Save();
+        }
+
         static readonly LocalizationText labelText = Text.Local();
         static readonly ValueText<object?> valueText = Text.Value();
         static readonly GroupText groupText = Text.Group($"{labelText} - {valueText}");
@@ -120,7 +149,7 @@ namespace RuniOS.Editor.Windows
             else
                 valueText.UnsetStyle(TMPStyles.monoSpacing);
 
-            GUILayout.Label(groupText.ToRichText(), RuniStyles.richLabel);
+            GUILayout.Label(groupText.ToRichText(LanguageSource.editor), RuniStyles.richLabel);
         }
     }
 }

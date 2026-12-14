@@ -132,6 +132,7 @@
   "control_panel.generic.product_name": "Product Name",
   "control_panel.generic.account_name": "Account Name",
   "control_panel.generic.account_path": "Account Path",
+  "control_panel.generic.system_language": "System Language",
   "control_panel.generic.version": "Version",
   "control_panel.generic.unity_version": "Unity Version",
   "control_panel.generic.platform": "Platform",
