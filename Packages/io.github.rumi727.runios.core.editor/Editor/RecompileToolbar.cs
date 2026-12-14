@@ -36,10 +36,10 @@ namespace RuniOS.Editor
 
 
 
-        [MainToolbarElement(recompilePath, defaultDockPosition = MainToolbarDockPosition.Left)]
+        [MainToolbarElement(recompilePath, defaultDockPosition = MainToolbarDockPosition.Right)]
         static MainToolbarElement RecompileElement() => new MainToolbarButton(GetContent("Refresh", "runios-editor:recompile_toolbar.recompile"), CompilationPipeline.RequestScriptCompilation);
 
-        [MainToolbarElement(cleanRecompilePath, defaultDockPosition = MainToolbarDockPosition.Left)]
+        [MainToolbarElement(cleanRecompilePath, defaultDockPosition = MainToolbarDockPosition.Right)]
         static MainToolbarElement CleanRecompileElement() => new MainToolbarButton(GetContent("TreeEditor.Trash", "runios-editor:recompile_toolbar.clean_recompile"), CleanRecompile);
 
         static MainToolbarContent GetContent(string iconName, Identifier tooltip) => new MainToolbarContent((Texture2D)EditorGUIUtility.IconContent(iconName).image, GetTextOrKey(tooltip));
