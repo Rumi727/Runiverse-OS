@@ -122,17 +122,14 @@ namespace RuniOS.UIElements.IO
 
         protected override void BuildFolderMenu(RuniMenu menu)
         {
-            IONodeMultiColumnTreeView.AddNewItemMenu(menu, this, () => treeView);
+            IONodeMultiColumnTreeView.AddNewItemMenu(menu, () => treeView);
             menu.Add(new Separator());
 
             base.BuildFolderMenu(menu);
 
             RuniMenuItem showHiddenFiles = new(string.Empty, ToggleShowHiddenFiles) { shortcuts = [showHiddenFilesShortcut] };
-            menu.opened += () =>
-            {
-                showHiddenFiles.text = this.GetTextOrKey("runios-ui:io_browser.show_hidden_files");
-                showHiddenFiles.isChecked = treeView.showHiddenFiles;
-            };
+            showHiddenFiles.label.AddText("runios-ui:io_browser.show_hidden_files");
+            menu.opened += () => showHiddenFiles.isChecked = treeView.showHiddenFiles;
 
             menu.Add(showHiddenFiles);
         }

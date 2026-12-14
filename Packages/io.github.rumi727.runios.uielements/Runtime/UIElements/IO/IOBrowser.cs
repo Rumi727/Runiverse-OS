@@ -535,46 +535,36 @@ namespace RuniOS.UIElements.IO
         /// </summary>
         protected virtual void BuildFolderMenu(RuniMenu menu)
         {
-            const string newTabKey = "runios-ui:io_browser.new_tab";
             RuniMenuItem newTab = new(string.Empty, () => AddTab(node)) { shortcuts = [newTabShortcut] };
-            menu.opened += () => newTab.text = this.GetTextOrKey(newTabKey);
+            newTab.label.AddText("runios-ui:io_browser.new_tab");
             menu.Add(newTab);
 
-            const string closeTabKey = "runios-ui:io_browser.close_tab";
             RuniMenuItem closeTab = new(string.Empty, () => CloseTab(activeTab)) { shortcuts = [closeTabShortcut] };
-            menu.opened += () =>
-            {
-                closeTab.text = this.GetTextOrKey(closeTabKey);
+            closeTab.label.AddText("runios-ui:io_browser.close_tab");
 
-                // 마지막 탭은 닫히지 않습니다.
-                closeTab.SetEnabled(contentPane.childCount > 1);
-            };
+            // 마지막 탭은 닫히지 않습니다.
+            menu.opened += () => closeTab.SetEnabled(contentPane.childCount > 1);
 
             menu.Add(closeTab);
 
             menu.Add(new Separator());
 
-            const string refreshKey = "runios-ui:io_browser.refresh";
             RuniMenuItem refresh = new(string.Empty, () => Refresh().Forget()) { shortcuts = [refreshShortcut] };
-            menu.opened += () => refresh.text = this.GetTextOrKey(refreshKey);
+            refresh.label.AddText("runios-ui:io_browser.refresh");
             menu.Add(refresh);
 
             menu.Add(new Separator());
 
-            const string openInFileManagerKey = "runios-ui:io_browser.open_in_file_manager";
             RuniMenuItem openInFileManager = new(string.Empty, () =>
             {
                 if (ServiceRegistry.TryGet(out IFileManagerService? fileManager) && node.provider is IPhysicalBackedIOProvider physicalProvider)
                     fileManager.ShowFolder(physicalProvider.GetPhysicalPath(node.path)).Forget();
             });
 
-            menu.opened += () =>
-            {
-                openInFileManager.text = this.GetTextOrKey(openInFileManagerKey);
+            openInFileManager.label.AddText("runios-ui:io_browser.open_in_file_manager");
 
-                // 실제 경로가 있는 노드이고 이 플랫폼에 파일 관리자 연동이 있을 때만 열 수 있습니다.
-                openInFileManager.SetEnabled(ServiceRegistry.Get<IFileManagerService>() != null && node.provider is IPhysicalBackedIOProvider);
-            };
+            // 실제 경로가 있는 노드이고 이 플랫폼에 파일 관리자 연동이 있을 때만 열 수 있습니다.
+            menu.opened += () => openInFileManager.SetEnabled(ServiceRegistry.Get<IFileManagerService>() != null && node.provider is IPhysicalBackedIOProvider);
 
             menu.Add(openInFileManager);
         }
