@@ -53,8 +53,6 @@ namespace RuniOS.UIElements.IO
             treeView = new IONodeMultiColumnTreeView { name = "tree-view", contextMenuEnabled = true };
             treeView.opened += OpenEntry;
             Add(treeView);
-
-            this.AddManipulator(new LocalizationManipulator(RefreshLabel));
         }
 
         // 노드가 없으면 홈 화면으로 장치 목록을 표시합니다.
@@ -72,7 +70,7 @@ namespace RuniOS.UIElements.IO
         protected override string GetLabel()
         {
             if (node == IONode.empty)
-                return LocalizationUtility.GetTextOrKey("runios-editor:io_browser.computer");
+                return this.GetTextOrKey("runios-editor:io_browser.computer");
 
             if (string.IsNullOrEmpty(node.name) && node.provider is PhysicalIOProvider provider)
                 return provider.targetPath;

@@ -2,6 +2,7 @@
 using Cysharp.Threading.Tasks;
 using Cysharp.Threading.Tasks.Linq;
 using RuniOS.IO;
+using RuniOS.Localizations;
 using System.Collections.Immutable;
 using System.IO;
 using System.Threading;
@@ -39,6 +40,7 @@ namespace RuniOS.UIElements.IO
         readonly bool background;
         readonly IODropOperation operation;
         readonly VisualElement dialogTarget;
+        readonly LanguageSource languageSource;
         readonly Func<IONode, bool>? overwriting;
 
         // 처리를 마친 항목이며, Run이 끝나면 돌려줍니다.
@@ -63,6 +65,7 @@ namespace RuniOS.UIElements.IO
             this.destinationProvider = destinationProvider;
             this.operation = operation;
             this.dialogTarget = dialogTarget;
+            languageSource = dialogTarget.GetLanguageSource();
             this.overwriting = overwriting;
 
             sameProvider = ReferenceEquals(sourceProvider, destinationProvider);
@@ -398,6 +401,6 @@ namespace RuniOS.UIElements.IO
             return chosen;
         }
 
-        static string GetText(string key) => LocalizationUtility.GetText(key) ?? key;
+        string GetText(string key) => LocalizationUtility.GetTextOrKey(key, languageSource.languageCode);
     }
 }

@@ -276,9 +276,7 @@ namespace RuniOS.UIElements.IO
 
         static bool CanLink(IODragData data, IONode directory) => IOTransfer.CanLink(data.provider, directory);
 
-        static string GetText(string key) => LocalizationUtility.GetText(key) ?? key;
-
-        static string GetOperationText(IODropOperation operation) => GetText(operation switch
+        static string GetOperationText(VisualElement element, IODropOperation operation) => element.GetTextOrKey(operation switch
         {
             IODropOperation.Move => "runios-editor:io_node_tree_view.drop.move",
             IODropOperation.Copy => "runios-editor:io_node_tree_view.drop.copy",
@@ -293,13 +291,13 @@ namespace RuniOS.UIElements.IO
             AddItem(IODropOperation.Copy, copyShortcut, CanCopy(data, location.directory));
             AddItem(IODropOperation.Link, linkShortcut, CanLink(data, location.directory));
             menu.Add(new Separator());
-            menu.Add(new RuniMenuItem(GetText("runios-editor:io_node_tree_view.drop.cancel")) { shortcuts = [cancelShortcut] });
+            menu.Add(new RuniMenuItem(location.element.GetTextOrKey("runios-editor:io_node_tree_view.drop.cancel")) { shortcuts = [cancelShortcut] });
 
             menu.DropDown(new Rect(position, Vector2.zero), location.element);
 
             void AddItem(IODropOperation operation, KeyShortcut shortcut, bool enabled)
             {
-                RuniMenuItem item = new(GetOperationText(operation), () => Drop(data, location, operation).Forget()) { shortcuts = [shortcut] };
+                RuniMenuItem item = new(GetOperationText(location.element, operation), () => Drop(data, location, operation).Forget()) { shortcuts = [shortcut] };
                 item.SetEnabled(enabled);
                 menu.Add(item);
             }

@@ -434,8 +434,13 @@ namespace RuniOS.UIElements.IO
             forward.SetEnabled(activeTab.canGoForward);
 
             pathField.SetValueWithoutNotify(NodeToPathField(node));
-            breadcrumbBar.SetCrumbs(NodeToBreadcrumbs(node));
+            RefreshBreadcrumbs();
         }
+
+        /// <summary>
+        /// 경로 표시줄의 버튼을 현재 위치에 맞게 다시 만듭니다.
+        /// </summary>
+        protected void RefreshBreadcrumbs() => breadcrumbBar.SetCrumbs(NodeToBreadcrumbs(node));
 
         void EditPath()
         {
@@ -532,14 +537,14 @@ namespace RuniOS.UIElements.IO
         {
             const string newTabKey = "runios-editor:io_browser.new_tab";
             RuniMenuItem newTab = new(string.Empty, () => AddTab(node)) { shortcuts = [newTabShortcut] };
-            menu.opened += () => newTab.text = LocalizationUtility.GetText(newTabKey) ?? newTabKey;
+            menu.opened += () => newTab.text = this.GetTextOrKey(newTabKey);
             menu.Add(newTab);
 
             const string closeTabKey = "runios-editor:io_browser.close_tab";
             RuniMenuItem closeTab = new(string.Empty, () => CloseTab(activeTab)) { shortcuts = [closeTabShortcut] };
             menu.opened += () =>
             {
-                closeTab.text = LocalizationUtility.GetText(closeTabKey) ?? closeTabKey;
+                closeTab.text = this.GetTextOrKey(closeTabKey);
 
                 // 마지막 탭은 닫히지 않습니다.
                 closeTab.SetEnabled(contentPane.childCount > 1);
@@ -551,7 +556,7 @@ namespace RuniOS.UIElements.IO
 
             const string refreshKey = "runios-editor:io_browser.refresh";
             RuniMenuItem refresh = new(string.Empty, () => Refresh().Forget()) { shortcuts = [refreshShortcut] };
-            menu.opened += () => refresh.text = LocalizationUtility.GetText(refreshKey) ?? refreshKey;
+            menu.opened += () => refresh.text = this.GetTextOrKey(refreshKey);
             menu.Add(refresh);
 
             menu.Add(new Separator());
@@ -565,7 +570,7 @@ namespace RuniOS.UIElements.IO
 
             menu.opened += () =>
             {
-                openInFileManager.text = LocalizationUtility.GetText(openInFileManagerKey) ?? openInFileManagerKey;
+                openInFileManager.text = this.GetTextOrKey(openInFileManagerKey);
 
                 // 실제 경로가 있는 노드이고 이 플랫폼에 파일 관리자 연동이 있을 때만 열 수 있습니다.
                 openInFileManager.SetEnabled(ServiceRegistry.Get<IFileManagerService>() != null && node.provider is IPhysicalBackedIOProvider);

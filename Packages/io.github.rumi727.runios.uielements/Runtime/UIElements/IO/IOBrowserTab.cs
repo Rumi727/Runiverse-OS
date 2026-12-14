@@ -62,6 +62,8 @@ namespace RuniOS.UIElements.IO
             AddToClassList(ussClassName);
 
             closeable = true;
+
+            this.AddManipulator(new LocalizationManipulator(RefreshLabel));
         }
 
         public void Back()
@@ -135,7 +137,7 @@ namespace RuniOS.UIElements.IO
         protected virtual string GetLabel()
         {
             if (string.IsNullOrEmpty(node.name))
-                return LocalizationUtility.GetTextOrKey("runios-editor:gui.root");
+                return this.GetTextOrKey("runios-editor:gui.root");
 
             return node.name;
         }
