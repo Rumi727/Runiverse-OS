@@ -5,13 +5,16 @@
 * 세이브 데이터
   * ~~저장 위치와 컴퓨터 공용 데이터 (`Storage`, `SystemData`)~~
   * ~~유저와 유저별 데이터 (`UserManager`, `UserData`)~~
-  * 언어 설정: `LocalizationUtility`의 `"ko_kr"` 고정을 `UserData`로 교체
-    * 설정 UI에 연결할 수 있게 `Setting<T>`를 먼저 손으로 만들 것
+  * ~~언어 설정: `LocalizationUtility`의 `"ko_kr"` 고정을 `UserData`로 교체 (`SettingEntry`, `LanguageSource`)~~
     * `LocalizationUtility`는 메인 스레드 전용으로 둘 것. 번역을 가져오는 에셋 레지스트리부터 thread-safe하지 않음
   * 켜진 리소스팩 저장: `ResourcePack.Static`의 임시 목록을 교체
     * 저장된 경로의 팩을 다시 `Create`하는 코드가 필요함
     * `ResourcePack.Dispose()`가 `DisablePack`을 불러서, 종료할 때 저장할 목록이 비지 않게 해야 함
-  * 설정 UI를 만들면서 필요한 메타데이터가 정해지면 `Setting<T>`를 소스 제너레이터로 교체
+  * 설정 UI를 만들면서 필요한 메타데이터가 정해지면 손으로 쓴 `SettingEntry<T>` 선언(`LocalizationUserData.SettingEntry.cs`)을 소스 제너레이터로 교체
+    * 개발자는 데이터의 속성에 특성만 붙이고, `<속성 이름>Setting` 선언은 제너레이터가 만듦
+    * 특성 하나는 역할 하나만 맡을 것. `[Setting]`은 `order`처럼 모든 설정에 필요한 것만, `[SettingGroup]`은 그룹, `[SettingRange]`는 슬라이더, `[SettingToggle]`은 토글, 메서드에 붙이는 `[SettingButton]`은 버튼
+    * `[SettingGroup]`은 멤버의 것을 먼저 보고, 없으면 클래스의 것을 씀. 그룹 경로의 `/`는 단계를 나누며, 나눠서 보여 주는 건 설정 UI의 몫
+    * 속성 이름은 snake_case로 바꿔서 넘기고, `guiSize`와 `GuiSize`처럼 바꾼 이름이 겹치면 컴파일 오류
   * 유저 선택 화면과 프로필 사진은 기초 UI 작업 때
   * SC KRM과 Runi Engine처럼 정적 프로퍼티를 저장하는 방식은 쓰지 말 것 (System.Text.Json 전환 때문에 정적 멤버를 못 씀)
 * ~~FMOD 통합~~
