@@ -1,6 +1,7 @@
 #nullable enable
 using Newtonsoft.Json;
 using RuniOS.IO;
+using RuniOS.Resource;
 using System.IO;
 using Unity.Scripting.LifecycleManagement;
 
@@ -80,11 +81,19 @@ namespace RuniOS.Storages
         private protected StorageScope scope { get; }
         private protected PhysicalPath filePath { get; }
 
+        readonly string nameSpace;
+        readonly string name;
+
         private protected StoredData(StorageScope scope, Storage storage, string name)
         {
             this.scope = scope;
+            nameSpace = storage.nameSpace;
+            this.name = name;
+
             filePath = storage.GetPhysicalPath(scope, $"data/{name}.json");
         }
+
+        internal Identifier GetSettingId(string settingName) => new Identifier(nameSpace, $"{name}.{settingName}");
 
         private protected void Register()
         {
