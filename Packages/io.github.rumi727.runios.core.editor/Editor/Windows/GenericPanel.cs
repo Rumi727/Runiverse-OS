@@ -42,7 +42,7 @@ namespace RuniOS.Editor.Windows
 
             //DrawText("runios-editor:control_panel.generic.main_thread_id", ThreadTask.mainThreadId);
 
-            DrawHLine();
+            //DrawHLine();
 
             DrawText("runios-editor:control_panel.generic.data_path", Application.dataPath);
             DrawText("runios-editor:control_panel.generic.streaming_assets_path", Application.streamingAssetsPath);
