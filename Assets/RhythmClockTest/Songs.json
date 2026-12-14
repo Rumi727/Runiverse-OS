@@ -11,9 +11,19 @@
             "initialBeatsPerMeasure": 4.0,
             "changes": [
                 {
+                    "beat": 28.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 6.0
+                },
+                {
                     "beat": 34.0,
                     "bpm": 180.0,
                     "beatsPerMeasure": 4.0
+                },
+                {
+                    "beat": 58.0,
+                    "bpm": 180.0,
+                    "beatsPerMeasure": 6.0
                 },
                 {
                     "beat": 64.0,
