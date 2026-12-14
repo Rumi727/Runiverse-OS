@@ -1,5 +1,4 @@
 #nullable enable
-using RuniOS.Localizations;
 using RuniOS.NBS;
 using UnityEngine.UIElements;
 
@@ -33,10 +32,9 @@ namespace RuniOS.UIElements.NBS
             savePopup = new Label { name = "save-popup", pickingMode = PickingMode.Ignore };
             savePopup.AddToClassList(NBSNoteGridView.savePopupUssClassName);
             savePopup.style.display = DisplayStyle.None;
+            savePopup.AddText("runios:nbs_player.visual_effects.song_saved");
             Add(savePopup);
         }
-
-        public void RefreshText(LanguageSource languageSource) => savePopup.text = LocalizationUtility.GetTextOrKey("runios:nbs_player.visual_effects.song_saved", languageSource.languageCode);
 
         // Called every frame while playing. A popup between the ticks shows only when playback passed them; continuous is false after a seek or a loop.
         public Color Update(NBSVisualEffectMap effects, double previousTick, double tick, bool continuous, double now)

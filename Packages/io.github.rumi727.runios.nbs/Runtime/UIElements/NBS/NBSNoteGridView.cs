@@ -275,20 +275,20 @@ namespace RuniOS.UIElements.NBS
                 header.Add(name);
 
                 if (row.lockState == NBSLayerLock.locked)
-                    header.Add(CreateLockBadge(this.GetLanguageSource()));
+                    header.Add(CreateLockBadge());
                 else if (row.lockState == NBSLayerLock.solo)
-                    header.Add(CreateSoloBadge(this.GetLanguageSource()));
+                    header.Add(CreateSoloBadge());
             }
 
             return header;
         }
 
         // A padlock drawn from two elements, because there is no lock icon that runtime UI can load.
-        static VisualElement CreateLockBadge(LanguageSource languageSource)
+        static VisualElement CreateLockBadge()
         {
             VisualElement badge = new() { name = "lock" };
             badge.AddToClassList(layerLockUssClassName);
-            SetLayerBadgeTooltip(badge, languageSource);
+            badge.AddText("runios:nbs_player.layer.locked", x => badge.tooltip = x);
 
             VisualElement shackle = new() { name = "shackle", pickingMode = PickingMode.Ignore };
             shackle.AddToClassList(layerLockShackleUssClassName);
@@ -301,38 +301,21 @@ namespace RuniOS.UIElements.NBS
             return badge;
         }
 
-        static Label CreateSoloBadge(LanguageSource languageSource)
+        static Label CreateSoloBadge()
         {
             Label badge = new("!") { name = "solo" };
             badge.AddToClassList(layerSoloUssClassName);
-            SetLayerBadgeTooltip(badge, languageSource);
+            badge.AddText("runios:nbs_player.layer.solo", x => badge.tooltip = x);
 
             return badge;
         }
 
-        // Other header children are left as they are, so the language change can pass every child of a header here.
-        static void SetLayerBadgeTooltip(VisualElement element, LanguageSource languageSource)
-        {
-            if (element.ClassListContains(layerLockUssClassName))
-                element.tooltip = LocalizationUtility.GetTextOrKey("runios:nbs_player.layer.locked", languageSource.languageCode);
-            else if (element.ClassListContains(layerSoloUssClassName))
-                element.tooltip = LocalizationUtility.GetTextOrKey("runios:nbs_player.layer.solo", languageSource.languageCode);
-        }
-
-        // Texts that were read from the language are read again. Blocks on screen are bound again, and setting the factory again makes the popup of the selection again.
+        // Blocks on screen are bound again, and setting the factory again makes the popup of the selection again.
         void OnLanguageChanged()
         {
-            LanguageSource languageSource = this.GetLanguageSource();
-            effectOverlay.RefreshText(languageSource);
-
             if (map != null && notesLayer != null)
             {
-                foreach (VisualElement header in notesLayer.rowHeaders)
-                {
-                    for (int i = 0; i < header.childCount; i++)
-                        SetLayerBadgeTooltip(header[i], languageSource);
-                }
-
+                LanguageSource languageSource = this.GetLanguageSource();
                 foreach (GridItem item in notesLayer.visibleItems)
                 {
                     if (item is NBSNoteGridItem noteItem && item.element is NBSNoteBlockElement block)
