@@ -1,6 +1,8 @@
 ﻿#nullable enable
+using RuniOS.Storages;
 using RuniOS.Texts;
 using RuniOS.Texts.Styles.TMPro;
+using RuniOS.Users;
 using UnityEngine.Profiling;
 
 namespace RuniOS.Editor.Windows
@@ -56,22 +58,9 @@ namespace RuniOS.Editor.Windows
 
             DrawHLine();
 
-            /*{
-                string account_status;
-                if (UserAccountManager.currentAccount != null)
-                    account_status = "runios-editor:control_panel.generic.account_login";
-                else
-                    account_status = "runios-editor:control_panel.generic.account_logout";
-
-                DrawText("runios-editor:control_panel.generic.account_status", TryGetText(account_status));
-
-                if (UserAccountManager.currentAccount != null)
-                {
-                    DrawText("runios-editor:control_panel.generic.account_name", UserAccountManager.currentAccount.name);
-                    DrawText("runios-editor:control_panel.generic.account_path", UserAccountManager.currentAccount.path);
-                    DrawText("runios-editor:control_panel.generic.account_hashed_password", UserAccountManager.currentAccount.hashedPassword);
-                }
-            }*/
+            User user = UserManager.current;
+            DrawText("runios-editor:control_panel.generic.account_name", user.name);
+            DrawText("runios-editor:control_panel.generic.account_path", Storage.GetScopePath(user.scope));
 
             DrawHLine();
 
