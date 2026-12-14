@@ -71,6 +71,11 @@ namespace RuniOS.Editor.UIElements.Sounds
             volumeSlider.RegisterValueChangedCallback(evt => player?.volume = evt.newValue);
             Add(volumeSlider);
 
+            playElement.AddText("runios-editor:gui.play", x => playElement.tooltip = x);
+            autoPlayElement.AddText("runios-editor:gui.auto_play", x => autoPlayElement.tooltip = x);
+            loopElement.AddText("runios-editor:gui.loop", x => loopElement.tooltip = x);
+            followElement.AddText("runios-editor:gui.follow", x => followElement.tooltip = x);
+
             this.AddManipulator(new LocalizationManipulator(OnLanguageChanged));
             schedule.Execute(Update).Every(0);
         }
@@ -92,11 +97,6 @@ namespace RuniOS.Editor.UIElements.Sounds
 
         void OnLanguageChanged()
         {
-            playElement.tooltip = GetTextOrKey("runios-editor:gui.play");
-            autoPlayElement.tooltip = GetTextOrKey("runios-editor:gui.auto_play");
-            loopElement.tooltip = GetTextOrKey("runios-editor:gui.loop");
-            followElement.tooltip = GetTextOrKey("runios-editor:gui.follow");
-
             followElement.menu.ClearItems();
             CreateFollowMode(followElement);
         }

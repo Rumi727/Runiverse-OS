@@ -157,10 +157,12 @@ namespace RuniOS.Editor.UIElements.Resource
                     {
                         apply = new Button(() => drawer?.SaveChanges().Forget()) { name = "apply" };
                         apply.AddToClassList(footerButtonUssClassName);
+                        apply.AddText("runios-editor:gui.apply");
                         footer.Add(apply);
 
                         revert = new Button(() => drawer?.DiscardChanges().Forget()) { name = "revert" };
                         revert.AddToClassList(footerButtonUssClassName);
+                        revert.AddText("runios-editor:gui.revert");
                         footer.Add(revert);
                     }
                     scrollView.Add(footer);
@@ -196,9 +198,6 @@ namespace RuniOS.Editor.UIElements.Resource
 
         void OnLanguageChanged()
         {
-            apply.text = GetTextOrKey("runios-editor:gui.apply");
-            revert.text = GetTextOrKey("runios-editor:gui.revert");
-
             title.text = GetTitle();
 
             if (previewSettings != null)

@@ -100,16 +100,12 @@ namespace RuniOS.Editor.Resource
             missingTargetsBanner = new VisualElement { name = "missing-targets-banner" };
             {
                 HelpBox message = new HelpBox { messageType = HelpBoxMessageType.Warning };
+                message.AddText("runios-editor:resource_pack_inspector.targets_missing.message", x => message.text = x);
                 missingTargetsBanner.Add(message);
 
                 Button discard = new Button(DiscardChanges);
+                discard.AddText("runios-editor:resource_pack_inspector.unsaved_changes.discard");
                 missingTargetsBanner.Add(discard);
-
-                missingTargetsBanner.AddManipulator(new LocalizationManipulator(() =>
-                {
-                    message.text = GetTextOrKey("runios-editor:resource_pack_inspector.targets_missing.message");
-                    discard.text = GetTextOrKey("runios-editor:resource_pack_inspector.unsaved_changes.discard");
-                }));
             }
             rootVisualElement.Add(missingTargetsBanner);
 
