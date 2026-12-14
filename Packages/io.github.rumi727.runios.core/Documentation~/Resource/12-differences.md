@@ -54,7 +54,6 @@
 | 사이드카 비교 시점, `presence` 갱신 순서 | [9.3](09-sidecars.md#93-읽기와-리비전-비교) |
 | `WaveAudioAssetHandle`의 사이드카 비교 | [9.4](09-sidecars.md#94-누가-쓰나) |
 | 언어 병합 순서, 매 리로드 새 핸들 | [10.1](10-languages-and-json.md#101-languageassetregistry) |
-| `ko_kr` 고정 | [10.2](10-languages-and-json.md#102-번역-조회-localizationutility) |
 | `PackIdentifierConverter` | [10.3](10-languages-and-json.md#103-json-컨버터) |
 | `SoundAssetRegistry`의 `return` | [11](11-package-registries.md) |
 

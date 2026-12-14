@@ -88,7 +88,7 @@ flowchart TB
 | 핸들·스코프 | `IAssetHandle`(`1), `AssetHandle`, `FileAssetHandle`, `InstanceAssetHandle`, `IAssetScope`(`1), `AssetScope`, `InstanceAssetScope`, `DisposeQueue` |
 | 참조·바인더 | `IAssetRef`, `AssetRef`, `AssetRefMode`, `AssetScopeBinder` |
 | 사이드카 | `AssetSidecar`, `AssetSidecarPresence`, `IAssetSidecarHandle` |
-| 그 밖 | `Runtime/Localizations/LocalizationData`, `Runtime/Utility/LocalizationUtility`, `Runtime/Json/Converters/Resource/*` |
+| 그 밖 | `Runtime/Localizations/LocalizationData`, `LanguageSource`, `Runtime/Utility/LocalizationUtility`, `Runtime/Json/Converters/Resource/*` |
 | 에디터 (`Editor/`) | `EditorResourcePack`, `ResourceReloadPostprocessor` |
 
 ## 그림 목록

@@ -34,24 +34,33 @@ core 안의 레지스트리 하나(언어)와 번역 조회, 리소스 타입의
 
 ## 10.2 번역 조회: `LocalizationUtility`
 
-번역은 핸들을 거치지 않고 [`LocalizationUtility.GetText`](../../Runtime/Utility/LocalizationUtility.cs#L31)로 바로 찾습니다.
+번역은 핸들을 거치지 않고 [`LocalizationUtility.GetText`](../../Runtime/Utility/LocalizationUtility.cs#L61)로 바로 찾습니다.
 
 ```csharp
 // Runtime/Utility/LocalizationUtility.cs
-31  public static string? GetText(Identifier identifier, string? languageCode = null)
+61  public static string? GetText(Identifier identifier, string? languageCode = null)
     {
-33      languageCode ??= "ko_kr"; /* TODO : 이거 바꿔라 */
-35      LanguageAssetRegistry? registry = AssetRegistryManager.Get<LanguageAssetRegistry>();
-36      IReadOnlyDictionary<string, string>? asset = registry?.GetAsset(new Identifier(identifier.nameSpace, languageCode));   // ① 키의 네임스페이스 = 언어 파일의 네임스페이스
-38      return asset?.GetValueOrDefault(identifier.path.value);                                                             // ② 키의 경로 = 파일 안의 키
+63      languageCode ??= currentLanguage;
+65      LanguageAssetRegistry? registry = AssetRegistryManager.Get<LanguageAssetRegistry>();
+66      IReadOnlyDictionary<string, string>? asset = registry?.GetAsset(new Identifier(identifier.nameSpace, languageCode));   // ① 키의 네임스페이스 = 언어 파일의 네임스페이스
+68      return asset?.GetValueOrDefault(identifier.path.value);                                                             // ② 키의 경로 = 파일 안의 키
     }
 ```
 
 번역 키도 식별자입니다. `runios:resource.loading.title`은 `runios` 네임스페이스의 언어 파일에서 `resource.loading.title`을 찾습니다. 그래서 모드는 자기 네임스페이스에 언어 파일을 두면 core의 키와 충돌하지 않습니다.
 
-[`GetFormatSegments`](../../Runtime/Utility/LocalizationUtility.cs#L43)는 번역 문자열을 `{0}` 같은 서식 조각으로 파싱한 결과를 캐시하고, 캐시는 [`preReloadCompletionEvent`](04-reload-pipeline.md#44-완료-단계-이벤트-그다음-ireloadable)에서 비웁니다(11행).
+[`GetFormatSegments`](../../Runtime/Utility/LocalizationUtility.cs#L73)는 번역 문자열을 `{0}` 같은 서식 조각으로 파싱한 결과를 캐시하고, 캐시는 [`preReloadCompletionEvent`](04-reload-pipeline.md#44-완료-단계-이벤트-그다음-ireloadable)에서 비웁니다(21행).
 
-> **관찰된 동작:** 언어 코드를 주지 않으면 `"ko_kr"`로 고정됩니다(33·45행, TODO 주석).
+언어 코드를 주지 않으면 [`currentLanguage`](../../Runtime/Utility/LocalizationUtility.cs#L38)를 씁니다. 현재 유저가 고른 언어([`languageSetting`](../../Runtime/Utility/LocalizationUtility.cs#L29))이고, 고르지 않았으면(`null`) OS 언어에 맞춰 `ko_kr`, `ja_jp`, `en_us` 중 하나입니다. 그 언어에 번역이 없어도 다른 언어로 대체하지 않습니다.
+
+번역을 화면에 계속 띄우는 쪽은 언어를 직접 고르지 않고 [`LanguageSource`](../../Runtime/Localizations/LanguageSource.cs)를 따릅니다. `languageCode`로 언어를 읽고, `onChanged`가 발생하면(언어가 바뀌었거나 리로드가 끝났으면) 번역을 다시 조회합니다.
+
+| 소스 | 언어 | 쓰는 곳 |
+| --- | --- | --- |
+| `LanguageSource.runtime` | `LocalizationUtility.currentLanguage` | 런타임 패널, 소스를 지정하지 않은 `Text` 빌드 |
+| `LanguageSource.editor` (에디터 전용) | `EditorLocalization.currentLanguage` | 에디터 패널 |
+
+UI Toolkit 요소는 [`GetLanguageSource`](../../../io.github.rumi727.runios.uielements/Runtime/UIElements/LanguageExtension.cs)가 붙어 있는 패널의 종류로 소스를 고릅니다.
 
 ## 10.3 JSON 컨버터
 

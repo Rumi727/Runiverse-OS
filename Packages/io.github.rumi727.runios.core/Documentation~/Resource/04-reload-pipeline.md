@@ -153,7 +153,7 @@ sequenceDiagram
 
 **완료 단계는 리로드가 실패해도 진행하고, 이벤트가 `IReloadable`보다 먼저 옵니다.** 둘 다 의도된 순서입니다.
 
-- **이벤트**(`preReloadCompletionEvent`, `reloadCompletionEvent`)는 에셋을 받아 쓰는 쪽이 아니라 "리로드가 끝났다"는 신호가 필요한 스크립트 후킹용입니다. 그런 후킹은 에셋을 다시 잡는 객체들보다 먼저 실행되어야 할 가능성이 높아 앞에 둡니다. 현재 core에서는 [`LocalizationUtility`](../../Runtime/Utility/LocalizationUtility.cs#L11)가 `preReloadCompletionEvent`로 번역 캐시를 비우고, 에디터의 언어 표시가 `reloadCompletionEvent`로 다시 그립니다. 같은 패스 안에서 `pre…`가 항상 먼저입니다.
+- **이벤트**(`preReloadCompletionEvent`, `reloadCompletionEvent`)는 에셋을 받아 쓰는 쪽이 아니라 "리로드가 끝났다"는 신호가 필요한 스크립트 후킹용입니다. 그런 후킹은 에셋을 다시 잡는 객체들보다 먼저 실행되어야 할 가능성이 높아 앞에 둡니다. 현재 core에서는 [`LocalizationUtility`](../../Runtime/Utility/LocalizationUtility.cs#L21)가 `preReloadCompletionEvent`로 번역 캐시를 비우고, 에디터의 언어 표시가 `reloadCompletionEvent`로 다시 그립니다. 같은 패스 안에서 `pre…`가 항상 먼저입니다.
 - **[`IReloadable`](../../Runtime/Resource/IReloadable.cs#L5)**은 `AssetRef<T>`를 들고 그 에셋을 실제로 쓰는 객체(컴포넌트, 오디오 소스, UI 요소)를 위한 최종 리로드입니다. 레지스트리와 이벤트가 모두 끝난 뒤에 실행되므로 새 인덱스를 보고 새 핸들로 갈아탈 수 있습니다. `AttachReloadable`/`DetachReloadable`로 등록하며, 대표 구현은 [`AssetScopeBinder`](08-asset-ref-and-binders.md#83-assetscopebinder)입니다.
 - ③ `IReloadable` 목록은 배열로 복사한 뒤 돌립니다. `Reload` 도중 객체가 자기를 해제하거나 새 객체가 등록돼도 열거가 깨지지 않습니다. `IReloadable`은 **패스 안에서** 기다리므로, 리로드 배치는 이것들까지 끝나야 완료됩니다.
 - ① 실패한 패스도 `isPreloaded`를 `true`로 만듭니다. 이 값은 "한 번이라도 리로드 패스를 마쳤다"를 뜻합니다.
