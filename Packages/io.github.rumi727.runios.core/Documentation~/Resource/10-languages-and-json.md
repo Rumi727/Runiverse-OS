@@ -62,6 +62,17 @@ core 안의 레지스트리 하나(언어)와 번역 조회, 리소스 타입의
 
 UI Toolkit 요소는 [`GetLanguageSource`](../../../io.github.rumi727.runios.uielements/Runtime/UIElements/LanguageExtension.cs)가 붙어 있는 패널의 종류로 소스를 고릅니다.
 
+상황에 따라 다음을 씁니다.
+
+| 상황 | 쓸 것 |
+| --- | --- |
+| UI Toolkit 요소에 계속 보이는 텍스트 | [`element.AddText`](../../../io.github.rumi727.runios.uielements/Runtime/UIElements/ManipulatorExtension.cs). 언어를 고르고 바뀔 때 갱신하는 것까지 맡습니다. |
+| 언어가 바뀌면 무언가를 다시 만들 때 | [`LocalizationManipulator`](../../../io.github.rumi727.runios.uielements/Runtime/UIElements/LocalizationManipulator.cs)와 `element.GetTextOrKey` |
+| 에디터 어셈블리의 IMGUI와 창 제목 | `EditorTool.GetTextOrKey` (에디터 언어) |
+| 그 밖의 런타임 코드 | `LocalizationUtility` (유저 언어) |
+
+번역은 그 키를 쓰는 패키지에 둡니다. 런타임 코드가 화면에 표시하는 번역은 `StreamingAssets`에, 에디터 코드만 쓰는 번역은 `EditorStreamingAssets`에 둡니다. `EditorStreamingAssets`는 빌드에 들어가지 않으므로, 런타임 코드가 `runios-editor:` 키를 쓰면 빌드에서 번역 대신 키가 표시됩니다. 에디터 인스펙터에만 쓰이는 `[FieldName]`은 예외입니다.
+
 ## 10.3 JSON 컨버터
 
 | 타입 | 컨버터 | JSON |
