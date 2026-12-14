@@ -109,15 +109,22 @@ namespace RuniOS.Storages
 
         static PhysicalPath ResolvePath(StorageScope scope, Identifier identifier)
         {
-            if (scope.root.IsEmpty())
-                throw new ArgumentException("The storage scope does not refer to any location.", nameof(scope));
+            PhysicalPath scopePath = GetScopePath(scope);
 
             // ".."은 프로바이더의 루트 자체를 밖으로 옮기므로 프로바이더의 샌드박스가 막지 못합니다.
             // Windows는 이름 끝의 점을 지우므로, "runios."처럼 점으로 끝나는 이름도 다른 폴더와 겹칩니다.
             if (RuniPathUtility.HasSegmentEndingWithDot(identifier.nameSpace) || RuniPathUtility.HasSegmentEndingWithDot(identifier.path.value))
                 throw new ArgumentException($"A segment of a storage identifier cannot end with '.': '{identifier}'", nameof(identifier));
 
-            return rootPath / scope.root / identifier.nameSpace / identifier.path;
+            return scopePath / identifier.nameSpace / identifier.path;
+        }
+
+        internal static PhysicalPath GetScopePath(StorageScope scope)
+        {
+            if (scope.root.IsEmpty())
+                throw new ArgumentException("The storage scope does not refer to any location.", nameof(scope));
+
+            return rootPath / scope.root;
         }
     }
 }

@@ -52,9 +52,39 @@ namespace RuniOS.Storages
             loaded.Clear();
         }
 
+        /// <summary>
+        /// Saves the loaded data of the specified <paramref name="scope"/> and removes it from memory.<br/>
+        /// If any of it cannot be saved, the exception is thrown and nothing is removed.
+        /// <br/><br/>
+        /// 지정된 <paramref name="scope"/>의 로드된 데이터를 저장하고 메모리에서 비웁니다.<br/>
+        /// 하나라도 저장할 수 없으면 예외가 발생하고 아무것도 비우지 않습니다.
+        /// </summary>
+        internal static void SaveAndUnload(StorageScope scope)
+        {
+            foreach (StoredData data in loaded.Values)
+            {
+                if (data.scope == scope)
+                    data.Write();
+            }
+
+            foreach (StoredData data in loaded.Values)
+            {
+                if (data.scope != scope)
+                    continue;
+
+                data.Unload();
+                loaded.Remove(data.filePath);
+            }
+        }
+
+        private protected StorageScope scope { get; }
         private protected PhysicalPath filePath { get; }
 
-        private protected StoredData(StorageScope scope, Storage storage, string name) => filePath = storage.GetPhysicalPath(scope, $"data/{name}.json");
+        private protected StoredData(StorageScope scope, Storage storage, string name)
+        {
+            this.scope = scope;
+            filePath = storage.GetPhysicalPath(scope, $"data/{name}.json");
+        }
 
         private protected void Register()
         {
