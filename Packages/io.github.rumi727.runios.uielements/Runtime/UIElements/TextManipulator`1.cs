@@ -16,7 +16,7 @@ namespace RuniOS.UIElements
             target.RegisterCallback<DetachFromPanelEvent>(OnDetach);
 
             if (target.panel != null)
-                binding = new TextBinding<TResult>(text, builder, setter);
+                binding = new TextBinding<TResult>(text, builder, setter, target.GetLanguageSource());
             else
                 setter(builder.Build(text));
         }
@@ -30,7 +30,7 @@ namespace RuniOS.UIElements
             binding = null;
         }
 
-        void OnAttach(AttachToPanelEvent evt) => binding = new TextBinding<TResult>(text, builder, setter);
+        void OnAttach(AttachToPanelEvent evt) => binding = new TextBinding<TResult>(text, builder, setter, target.GetLanguageSource());
 
         void OnDetach(DetachFromPanelEvent evt)
         {

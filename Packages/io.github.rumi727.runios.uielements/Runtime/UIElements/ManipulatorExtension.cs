@@ -20,7 +20,7 @@ namespace RuniOS.UIElements
             OnChanged();
             element.AddManipulator(new LocalizationManipulator(OnChanged));
 
-            void OnChanged() => element.SetValueWithoutNotify(LocalizationUtility.GetTextOrKey(key));
+            void OnChanged() => element.SetValueWithoutNotify(element.GetTextOrKey(key));
         }
 
         public static void AddText<T>(this T element, Identifier key, params string[] args) where T : VisualElement, INotifyValueChanged<string>
@@ -28,7 +28,7 @@ namespace RuniOS.UIElements
             OnChanged();
             element.AddManipulator(new LocalizationManipulator(OnChanged));
 
-            void OnChanged() => element.SetValueWithoutNotify(string.Format(LocalizationUtility.GetTextOrKey(key), args));
+            void OnChanged() => element.SetValueWithoutNotify(string.Format(element.GetTextOrKey(key), args));
         }
 
         public static void AddText<T>(this T element, Identifier key, params ReadOnlySpan<Text> args) where T : VisualElement, INotifyValueChanged<string> => element.AddText(Text.Local(key, args));
