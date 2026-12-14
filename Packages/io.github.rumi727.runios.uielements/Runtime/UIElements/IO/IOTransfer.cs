@@ -71,8 +71,8 @@ namespace RuniOS.UIElements.IO
             sameProvider = ReferenceEquals(sourceProvider, destinationProvider);
             background = sourceProvider.isThreadSafe && destinationProvider.isThreadSafe;
 
-            progress = new RuniDialog(GetText("runios-editor:io_transfer.progress.title"), string.Empty);
-            progress.AddButton(GetText("runios-editor:io_transfer.progress.cancel"));
+            progress = new RuniDialog(GetText("runios-ui:io_transfer.progress.title"), string.Empty);
+            progress.AddButton(GetText("runios-ui:io_transfer.progress.cancel"));
 
             // 전송은 백그라운드에서 진행될 수 있으므로, 진행 상황은 대화 상자가 떠 있는 동안 메인 스레드에서 주기적으로 읽어 보여 줍니다.
             progress.schedule.Execute(UpdateProgressMessage).Every(100);
@@ -166,7 +166,7 @@ namespace RuniOS.UIElements.IO
             cancellation.Cancel();
         }
 
-        void UpdateProgressMessage() => progress.message = string.Format(GetText("runios-editor:io_transfer.progress.message"), processedCount, currentName);
+        void UpdateProgressMessage() => progress.message = string.Format(GetText("runios-ui:io_transfer.progress.message"), processedCount, currentName);
 
         async UniTask TransferAll(IEnumerable<IOEntry> entries, RuniPath directoryPath)
         {
@@ -359,18 +359,18 @@ namespace RuniOS.UIElements.IO
 
             string kind = entry.isDirectory ? "directory" : "file";
             RuniDialog dialog = new(
-                GetText($"runios-editor:io_transfer.conflict.{kind}_title"),
-                string.Format(GetText("runios-editor:io_transfer.conflict.message"), entry.metaData.name, renamedPath.GetFileName()));
+                GetText($"runios-ui:io_transfer.conflict.{kind}_title"),
+                string.Format(GetText("runios-ui:io_transfer.conflict.message"), entry.metaData.name, renamedPath.GetFileName()));
 
-            Toggle applyToAll = new() { text = GetText("runios-editor:io_transfer.conflict.apply_to_all") };
+            Toggle applyToAll = new() { text = GetText("runios-ui:io_transfer.conflict.apply_to_all") };
             dialog.content.Add(applyToAll);
 
-            Button overwrite = dialog.AddButton(GetText(entry.isDirectory ? "runios-editor:io_transfer.conflict.merge" : "runios-editor:io_transfer.conflict.overwrite"));
+            Button overwrite = dialog.AddButton(GetText(entry.isDirectory ? "runios-ui:io_transfer.conflict.merge" : "runios-ui:io_transfer.conflict.overwrite"));
             overwrite.SetEnabled(canOverwrite);
 
-            Button rename = dialog.AddButton(GetText("runios-editor:io_transfer.conflict.rename"));
-            Button skip = dialog.AddButton(GetText("runios-editor:io_transfer.conflict.skip"));
-            dialog.AddButton(GetText("runios-editor:io_transfer.conflict.cancel"));
+            Button rename = dialog.AddButton(GetText("runios-ui:io_transfer.conflict.rename"));
+            Button skip = dialog.AddButton(GetText("runios-ui:io_transfer.conflict.skip"));
+            dialog.AddButton(GetText("runios-ui:io_transfer.conflict.cancel"));
 
             // 되돌릴 수 없는 덮어쓰기가 Enter 한 번에 실행되지 않도록 이름 바꾸기에 포커스를 둡니다.
             dialog.defaultButton = rename;

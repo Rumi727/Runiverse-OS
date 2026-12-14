@@ -400,11 +400,11 @@ namespace RuniOS.UIElements.IO
 
         void OnLanguageChanged()
         {
-            nameColumn.title = this.GetTextOrKey("runios-editor:io_node_tree_view.name");
-            sizeColumn.title = this.GetTextOrKey("runios-editor:io_node_tree_view.size");
-            creationTimeColumn.title = this.GetTextOrKey("runios-editor:io_node_tree_view.creation_time");
-            lastAccessTime.title = this.GetTextOrKey("runios-editor:io_node_tree_view.last_access_time");
-            lastWriteTimeColumn.title = this.GetTextOrKey("runios-editor:io_node_tree_view.last_write_time");
+            nameColumn.title = this.GetTextOrKey("runios-ui:io_node_tree_view.name");
+            sizeColumn.title = this.GetTextOrKey("runios-ui:io_node_tree_view.size");
+            creationTimeColumn.title = this.GetTextOrKey("runios-ui:io_node_tree_view.creation_time");
+            lastAccessTime.title = this.GetTextOrKey("runios-ui:io_node_tree_view.last_access_time");
+            lastWriteTimeColumn.title = this.GetTextOrKey("runios-ui:io_node_tree_view.last_write_time");
 
             // 항목 개수 문자열도 언어에 따라 바뀌므로 다시 바인딩합니다.
             treeView.RefreshItems();
@@ -520,7 +520,7 @@ namespace RuniOS.UIElements.IO
             if (entry.metaData.size is { } size)
                 text = size.DataSizeToString();
             else if (loader.IsLoading(id) || loader.IsLoaded(id))
-                text = string.Format(this.GetTextOrKey("runios-editor:io_node_tree_view.item_count"), treeView.viewController.GetChildrenIds(id).Count());
+                text = string.Format(this.GetTextOrKey("runios-ui:io_node_tree_view.item_count"), treeView.viewController.GetChildrenIds(id).Count());
             else
                 text = string.Empty;
 
@@ -599,7 +599,7 @@ namespace RuniOS.UIElements.IO
 
             menu.opened += () =>
             {
-                open.text = this.GetTextOrKey("runios-editor:io_node_tree_view.open");
+                open.text = this.GetTextOrKey("runios-ui:io_node_tree_view.open");
                 open.SetEnabled(selectedEntries.Length > 0);
             };
 
@@ -614,7 +614,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem cut = new(string.Empty, () => Copy(true)) { shortcuts = [cutShortcut] };
             menu.opened += () =>
             {
-                cut.text = this.GetTextOrKey("runios-editor:io_node_tree_view.cut");
+                cut.text = this.GetTextOrKey("runios-ui:io_node_tree_view.cut");
                 cut.SetEnabled(selectedEntries.Length > 0 && canWrite);
             };
 
@@ -623,7 +623,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem copy = new(string.Empty, () => Copy(false)) { shortcuts = [copyShortcut] };
             menu.opened += () =>
             {
-                copy.text = this.GetTextOrKey("runios-editor:io_node_tree_view.copy");
+                copy.text = this.GetTextOrKey("runios-ui:io_node_tree_view.copy");
                 copy.SetEnabled(selectedEntries.Length > 0);
             };
 
@@ -632,7 +632,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem paste = new(string.Empty, () => Paste().Forget()) { shortcuts = [pasteShortcut] };
             menu.opened += () =>
             {
-                paste.text = this.GetTextOrKey("runios-editor:io_node_tree_view.paste");
+                paste.text = this.GetTextOrKey("runios-ui:io_node_tree_view.paste");
                 paste.SetEnabled(IOClipboard.nodes.Length > 0 && canWrite);
             };
 
@@ -643,7 +643,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem rename =new(string.Empty, BeginRename) { shortcuts = [renameShortcut] };
             menu.opened += () =>
             {
-                rename.text = this.GetTextOrKey("runios-editor:io_node_tree_view.rename");
+                rename.text = this.GetTextOrKey("runios-ui:io_node_tree_view.rename");
                 rename.SetEnabled(selectedEntries.Length == 1 && canWrite);
             };
 
@@ -652,7 +652,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem delete = new(string.Empty, () => Delete().Forget()) { shortcuts = [deleteShortcut] };
             menu.opened += () =>
             {
-                delete.text = this.GetTextOrKey("runios-editor:io_node_tree_view.delete");
+                delete.text = this.GetTextOrKey("runios-ui:io_node_tree_view.delete");
                 delete.SetEnabled(selectedEntries.Length > 0 && canWrite);
             };
 
@@ -669,7 +669,7 @@ namespace RuniOS.UIElements.IO
                     : node.path.ToString();
             });
 
-            menu.opened += () => copyPath.text = this.GetTextOrKey("runios-editor:io_node_tree_view.copy_path");
+            menu.opened += () => copyPath.text = this.GetTextOrKey("runios-ui:io_node_tree_view.copy_path");
             menu.Add(copyPath);
 
             // 논리 경로 대신 프로바이더의 실제 경로로 복사합니다. 실제 경로가 있는 프로바이더에서만 쓸 수 있습니다.
@@ -686,7 +686,7 @@ namespace RuniOS.UIElements.IO
 
             menu.opened += () =>
             {
-                copyPhysicalPath.text = this.GetTextOrKey("runios-editor:io_node_tree_view.copy_physical_path");
+                copyPhysicalPath.text = this.GetTextOrKey("runios-ui:io_node_tree_view.copy_physical_path");
                 copyPhysicalPath.SetEnabled(provider is IPhysicalBackedIOProvider);
             };
 
@@ -708,8 +708,8 @@ namespace RuniOS.UIElements.IO
             menu.opened += () =>
             {
                 showInFileManager.text = selectedEntries.Length > 0
-                    ? this.GetTextOrKey("runios-editor:io_node_tree_view.show_in_file_manager")
-                    : this.GetTextOrKey("runios-editor:io_browser.open_in_file_manager");
+                    ? this.GetTextOrKey("runios-ui:io_node_tree_view.show_in_file_manager")
+                    : this.GetTextOrKey("runios-ui:io_browser.open_in_file_manager");
 
                 // 실제 경로가 있는 항목이고 이 플랫폼에 파일 관리자 연동이 있을 때만 보여 줄 수 있습니다.
                 showInFileManager.SetEnabled(ServiceRegistry.Get<IFileManagerService>() != null && provider is IPhysicalBackedIOProvider);
@@ -732,18 +732,18 @@ namespace RuniOS.UIElements.IO
             RuniMenu newMenu = new() { name = "new" };
             menu.opened += () =>
             {
-                newMenu.text = languageElement.GetTextOrKey("runios-editor:io_node_tree_view.new");
+                newMenu.text = languageElement.GetTextOrKey("runios-ui:io_node_tree_view.new");
                 newMenu.SetEnabled(getTreeView() is { canWrite: true });
             };
 
             menu.Add(newMenu);
 
-            AddItem("runios-editor:io_node_tree_view.new_folder", "runios-editor:io_node_tree_view.new_folder_name", null);
+            AddItem("runios-ui:io_node_tree_view.new_folder", "runios-ui:io_node_tree_view.new_folder_name", null);
             newMenu.Add(new Separator());
-            AddItem("runios-editor:io_node_tree_view.new_file", "runios-editor:io_node_tree_view.new_file_name", string.Empty);
-            AddItem("runios-editor:io_node_tree_view.new_text_file", "runios-editor:io_node_tree_view.new_text_file_name", ".txt");
-            AddItem("runios-editor:io_node_tree_view.new_markdown_file", "runios-editor:io_node_tree_view.new_markdown_file_name", ".md");
-            AddItem("runios-editor:io_node_tree_view.new_json_file", "runios-editor:io_node_tree_view.new_json_file_name", ".json");
+            AddItem("runios-ui:io_node_tree_view.new_file", "runios-ui:io_node_tree_view.new_file_name", string.Empty);
+            AddItem("runios-ui:io_node_tree_view.new_text_file", "runios-ui:io_node_tree_view.new_text_file_name", ".txt");
+            AddItem("runios-ui:io_node_tree_view.new_markdown_file", "runios-ui:io_node_tree_view.new_markdown_file_name", ".md");
+            AddItem("runios-ui:io_node_tree_view.new_json_file", "runios-ui:io_node_tree_view.new_json_file_name", ".json");
 
             // extension이 null이면 폴더를 만듭니다.
             void AddItem(string textKey, string nameKey, string? extension)
@@ -974,7 +974,7 @@ namespace RuniOS.UIElements.IO
                     trash = trashService;
             }
 
-            string key = trash != null ? "runios-editor:io_node_tree_view.move_to_trash" : "runios-editor:io_node_tree_view.delete_permanently";
+            string key = trash != null ? "runios-ui:io_node_tree_view.move_to_trash" : "runios-ui:io_node_tree_view.delete_permanently";
             string message = entries.Length == 1
                 ? string.Format(this.GetTextOrKey(key + ".message"), entries[0].metaData.name)
                 : string.Format(this.GetTextOrKey(key + ".message_multiple"), entries.Length);
@@ -982,7 +982,7 @@ namespace RuniOS.UIElements.IO
             // 되돌릴 수 없는 영구 삭제는 Enter 한 번에 실행되지 않도록 취소에 포커스를 둡니다.
             RuniDialog dialog = new(this.GetTextOrKey(key), message);
             Button confirm = dialog.AddButton(this.GetTextOrKey(key + ".confirm"));
-            Button cancel = dialog.AddButton(this.GetTextOrKey("runios-editor:io_node_tree_view.delete.cancel"));
+            Button cancel = dialog.AddButton(this.GetTextOrKey("runios-ui:io_node_tree_view.delete.cancel"));
             dialog.defaultButton = trash != null ? confirm : cancel;
 
             if (await dialog.ShowAsync(this) != confirm)
@@ -1187,7 +1187,7 @@ namespace RuniOS.UIElements.IO
         {
             string title = data.entries.Length == 1
                 ? data.entries[0].metaData.name
-                : string.Format(this.GetTextOrKey("runios-editor:io_node_tree_view.item_count"), data.entries.Length);
+                : string.Format(this.GetTextOrKey("runios-ui:io_node_tree_view.item_count"), data.entries.Length);
 
             // 패널 맨 위에 붙으므로, 이 요소의 조상에서 받던 스타일을 직접 붙입니다.
             dragGhost = new VisualElement { name = "drag-ghost" };
@@ -1216,9 +1216,9 @@ namespace RuniOS.UIElements.IO
             if (operation != null)
                 dragGhostOperationLabel.text = this.GetTextOrKey(operation switch
                 {
-                    IODropOperation.Move => "runios-editor:io_node_tree_view.drop.move",
-                    IODropOperation.Copy => "runios-editor:io_node_tree_view.drop.copy",
-                    _ => "runios-editor:io_node_tree_view.drop.link"
+                    IODropOperation.Move => "runios-ui:io_node_tree_view.drop.move",
+                    IODropOperation.Copy => "runios-ui:io_node_tree_view.drop.copy",
+                    _ => "runios-ui:io_node_tree_view.drop.link"
                 });
         }
 

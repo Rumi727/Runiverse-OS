@@ -70,7 +70,7 @@ namespace RuniOS.UIElements.IO
         protected override string GetLabel()
         {
             if (node == IONode.empty)
-                return this.GetTextOrKey("runios-editor:io_browser.computer");
+                return this.GetTextOrKey("runios-ui:io_browser.computer");
 
             if (string.IsNullOrEmpty(node.name) && node.provider is PhysicalIOProvider provider)
                 return provider.targetPath;

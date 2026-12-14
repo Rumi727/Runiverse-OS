@@ -535,12 +535,12 @@ namespace RuniOS.UIElements.IO
         /// </summary>
         protected virtual void BuildFolderMenu(RuniMenu menu)
         {
-            const string newTabKey = "runios-editor:io_browser.new_tab";
+            const string newTabKey = "runios-ui:io_browser.new_tab";
             RuniMenuItem newTab = new(string.Empty, () => AddTab(node)) { shortcuts = [newTabShortcut] };
             menu.opened += () => newTab.text = this.GetTextOrKey(newTabKey);
             menu.Add(newTab);
 
-            const string closeTabKey = "runios-editor:io_browser.close_tab";
+            const string closeTabKey = "runios-ui:io_browser.close_tab";
             RuniMenuItem closeTab = new(string.Empty, () => CloseTab(activeTab)) { shortcuts = [closeTabShortcut] };
             menu.opened += () =>
             {
@@ -554,14 +554,14 @@ namespace RuniOS.UIElements.IO
 
             menu.Add(new Separator());
 
-            const string refreshKey = "runios-editor:io_browser.refresh";
+            const string refreshKey = "runios-ui:io_browser.refresh";
             RuniMenuItem refresh = new(string.Empty, () => Refresh().Forget()) { shortcuts = [refreshShortcut] };
             menu.opened += () => refresh.text = this.GetTextOrKey(refreshKey);
             menu.Add(refresh);
 
             menu.Add(new Separator());
 
-            const string openInFileManagerKey = "runios-editor:io_browser.open_in_file_manager";
+            const string openInFileManagerKey = "runios-ui:io_browser.open_in_file_manager";
             RuniMenuItem openInFileManager = new(string.Empty, () =>
             {
                 if (ServiceRegistry.TryGet(out IFileManagerService? fileManager) && node.provider is IPhysicalBackedIOProvider physicalProvider)

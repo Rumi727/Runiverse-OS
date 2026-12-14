@@ -103,7 +103,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem showHiddenFiles = new(string.Empty, ToggleShowHiddenFiles) { shortcuts = [showHiddenFilesShortcut] };
             menu.opened += () =>
             {
-                showHiddenFiles.text = this.GetTextOrKey("runios-editor:io_browser.show_hidden_files");
+                showHiddenFiles.text = this.GetTextOrKey("runios-ui:io_browser.show_hidden_files");
                 showHiddenFiles.isChecked = treeView.showHiddenFiles;
             };
 
@@ -123,13 +123,13 @@ namespace RuniOS.UIElements.IO
         {
             List<IOBrowserPlaceGroup> groups = [];
 
-            IOBrowserPlaceGroup places = new(this.GetTextOrKey("runios-editor:io_browser.places")) { name = "places" };
-            places.Add(MakePlace(this.GetTextOrKey("runios-editor:io_browser.computer"), computerIcon, () => node = IONode.empty));
+            IOBrowserPlaceGroup places = new(this.GetTextOrKey("runios-ui:io_browser.places")) { name = "places" };
+            places.Add(MakePlace(this.GetTextOrKey("runios-ui:io_browser.computer"), computerIcon, () => node = IONode.empty));
             places.Add(MakeCurrentDirectoryPlace());
 
             if (ServiceRegistry.TryGet(out IRootAccessService? rootAccessService))
             {
-                IOBrowserPlace requestRootAccess = MakePlace(this.GetTextOrKey("runios-editor:io_browser.request_root_access"), folderIcon, () => OpenRequestedRoot(rootAccessService).Forget());
+                IOBrowserPlace requestRootAccess = MakePlace(this.GetTextOrKey("runios-ui:io_browser.request_root_access"), folderIcon, () => OpenRequestedRoot(rootAccessService).Forget());
                 requestRootAccess.name = "request-root-access";
                 places.Add(requestRootAccess);
             }
@@ -160,7 +160,7 @@ namespace RuniOS.UIElements.IO
 
             if (ServiceRegistry.TryGet(out IBookmarkService? bookmarkService))
             {
-                IOBrowserPlaceGroup bookmarks = new(this.GetTextOrKey("runios-editor:io_browser.bookmarks")) { name = "bookmarks" };
+                IOBrowserPlaceGroup bookmarks = new(this.GetTextOrKey("runios-ui:io_browser.bookmarks")) { name = "bookmarks" };
                 await foreach (Bookmark bookmark in bookmarkService.EnumerateBookmarks())
                     bookmarks.Add(MakeBookmarkPlace(bookmark));
 
@@ -170,7 +170,7 @@ namespace RuniOS.UIElements.IO
 
             if (ServiceRegistry.TryGet(out INetworkLocationService? networkLocationService))
             {
-                IOBrowserPlaceGroup remote = new(this.GetTextOrKey("runios-editor:io_browser.remote")) { name = "remote" };
+                IOBrowserPlaceGroup remote = new(this.GetTextOrKey("runios-ui:io_browser.remote")) { name = "remote" };
                 await foreach (NetworkLocation location in networkLocationService.EnumerateLocations())
                     remote.Add(MakeLocationPlace(location, networkIcon));
 
@@ -180,7 +180,7 @@ namespace RuniOS.UIElements.IO
 
             if (ServiceRegistry.TryGet(out IDeviceLocationService? deviceLocationService))
             {
-                IOBrowserPlaceGroup devices = new(this.GetTextOrKey("runios-editor:io_browser.devices")) { name = "devices" };
+                IOBrowserPlaceGroup devices = new(this.GetTextOrKey("runios-ui:io_browser.devices")) { name = "devices" };
                 await foreach (DeviceLocation location in deviceLocationService.EnumerateLocations())
                     devices.Add(MakeDevicePlace(location));
 
@@ -197,7 +197,7 @@ namespace RuniOS.UIElements.IO
         {
             PhysicalPath path = PhysicalPath.From(Environment.CurrentDirectory);
 
-            IOBrowserPlace place = MakePlace(this.GetTextOrKey("runios-editor:io_browser.current_directory"), folderIcon, () => Open(path));
+            IOBrowserPlace place = MakePlace(this.GetTextOrKey("runios-ui:io_browser.current_directory"), folderIcon, () => Open(path));
             place.name = "current-directory";
             place.dropDirectory = GetNodeFromPhysicalRoot(path);
 
@@ -207,7 +207,7 @@ namespace RuniOS.UIElements.IO
         // 번역 키가 없는 종류는 종류 이름을 그대로 표시합니다.
         IOBrowserPlace MakeKnownDirectoryPlace(KnownDirectory directory)
         {
-            string text = this.GetText($"runios-editor:io_browser.known_directory.{directory.type}") ?? directory.type;
+            string text = this.GetText($"runios-ui:io_browser.known_directory.{directory.type}") ?? directory.type;
             IOBrowserPlace place = MakePlace(text, knownDirectoryIcons.GetValueOrDefault(directory.type, folderIcon), () => Open(directory.path));
             place.name = directory.type;
             place.dropDirectory = GetNodeFromPhysicalRoot(directory.path);
@@ -281,7 +281,7 @@ namespace RuniOS.UIElements.IO
         // 홈 화면(장치 목록) 버튼 뒤에, 경로 루트(리눅스는 /, 윈도우는 C:\ 등)부터 OS 경로 그대로 이어 붙입니다.
         protected override IEnumerable<(string name, IONode node)> NodeToBreadcrumbs(IONode node)
         {
-            yield return (this.GetTextOrKey("runios-editor:io_browser.computer"), IONode.empty);
+            yield return (this.GetTextOrKey("runios-ui:io_browser.computer"), IONode.empty);
 
             if (node.provider is not PhysicalIOProvider physicalProvider)
                 yield break;

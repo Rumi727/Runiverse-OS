@@ -278,9 +278,9 @@ namespace RuniOS.UIElements.IO
 
         static string GetOperationText(VisualElement element, IODropOperation operation) => element.GetTextOrKey(operation switch
         {
-            IODropOperation.Move => "runios-editor:io_node_tree_view.drop.move",
-            IODropOperation.Copy => "runios-editor:io_node_tree_view.drop.copy",
-            _ => "runios-editor:io_node_tree_view.drop.link"
+            IODropOperation.Move => "runios-ui:io_node_tree_view.drop.move",
+            IODropOperation.Copy => "runios-ui:io_node_tree_view.drop.copy",
+            _ => "runios-ui:io_node_tree_view.drop.link"
         });
 
         static void ShowMenu(Vector2 position, IODragData data, DropLocation location)
@@ -291,7 +291,7 @@ namespace RuniOS.UIElements.IO
             AddItem(IODropOperation.Copy, copyShortcut, CanCopy(data, location.directory));
             AddItem(IODropOperation.Link, linkShortcut, CanLink(data, location.directory));
             menu.Add(new Separator());
-            menu.Add(new RuniMenuItem(location.element.GetTextOrKey("runios-editor:io_node_tree_view.drop.cancel")) { shortcuts = [cancelShortcut] });
+            menu.Add(new RuniMenuItem(location.element.GetTextOrKey("runios-ui:io_node_tree_view.drop.cancel")) { shortcuts = [cancelShortcut] });
 
             menu.DropDown(new Rect(position, Vector2.zero), location.element);
 

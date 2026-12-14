@@ -130,7 +130,7 @@ namespace RuniOS.UIElements.IO
             RuniMenuItem showHiddenFiles = new(string.Empty, ToggleShowHiddenFiles) { shortcuts = [showHiddenFilesShortcut] };
             menu.opened += () =>
             {
-                showHiddenFiles.text = this.GetTextOrKey("runios-editor:io_browser.show_hidden_files");
+                showHiddenFiles.text = this.GetTextOrKey("runios-ui:io_browser.show_hidden_files");
                 showHiddenFiles.isChecked = treeView.showHiddenFiles;
             };
 

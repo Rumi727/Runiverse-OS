@@ -137,7 +137,7 @@ namespace RuniOS.UIElements.IO
         protected virtual string GetLabel()
         {
             if (string.IsNullOrEmpty(node.name))
-                return this.GetTextOrKey("runios-editor:gui.root");
+                return this.GetTextOrKey("runios-ui:io_browser.root");
 
             return node.name;
         }
