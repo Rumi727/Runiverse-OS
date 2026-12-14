@@ -1,4 +1,5 @@
 #nullable enable
+using RuniOS.Localizations;
 using RuniOS.NBS;
 using UnityEngine.UIElements;
 
@@ -101,7 +102,11 @@ namespace RuniOS.UIElements.NBS
         /// The map that <paramref name="note"/> belongs to, used to find what its instrument does.<br/>
         /// <paramref name="note"/>가 속한 맵이며, 악기의 기능을 찾는 데 사용합니다.
         /// </param>
-        public void Bind(in NBSNote note, NBSMap map)
+        /// <param name="languageSource">
+        /// The source of the language that the texts are shown in.<br/>
+        /// 텍스트를 표시할 언어의 소스입니다.
+        /// </param>
+        public void Bind(in NBSNote note, NBSMap map, LanguageSource languageSource)
         {
             float alpha = 0.25f + ((0.5f * note.velocity) / 100f);
             baseAlpha = alpha;
@@ -115,7 +120,7 @@ namespace RuniOS.UIElements.NBS
             value.text = map.GetFunction(note.instrument) switch
             {
                 NBSInstrumentFunction.tempoChanger => $"{Math.Abs((int)note.pitch)} BPM",
-                NBSInstrumentFunction.soundStopper => GetStopperTargets(note),
+                NBSInstrumentFunction.soundStopper => GetStopperTargets(note, languageSource),
                 NBSInstrumentFunction.none when note.key < lowestBlockKey => "<",
                 NBSInstrumentFunction.none when note.key > highestBlockKey => ">",
                 NBSInstrumentFunction.none => (note.key - lowestBlockKey).ToString(),
@@ -124,13 +129,13 @@ namespace RuniOS.UIElements.NBS
         }
 
         // A sound stopper stores the layers it stops in its pitch, pan, and volume, which Note Block Studio shows as a range. No start layer means every layer, and an end before the start means none.
-        static string GetStopperTargets(in NBSNote note)
+        static string GetStopperTargets(in NBSNote note, LanguageSource languageSource)
         {
             NBSSoundStopper stopper = NBSSoundStopper.FromNote(0, note, 0);
             if (stopper.startLayer == 0)
-                return LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.note_info.stopper_all");
+                return LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.note_info.stopper_all", languageSource.languageCode);
 
-            return stopper.endLayer < stopper.startLayer ? LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.note_info.stopper_off") : $"{stopper.startLayer}-{stopper.endLayer}";
+            return stopper.endLayer < stopper.startLayer ? LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.note_info.stopper_off", languageSource.languageCode) : $"{stopper.startLayer}-{stopper.endLayer}";
         }
 
         /// <summary>

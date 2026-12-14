@@ -1,4 +1,5 @@
 #nullable enable
+using RuniOS.Localizations;
 using RuniOS.NBS;
 using RuniOS.UIElements.Grids;
 using UnityEngine.UIElements;
@@ -116,7 +117,7 @@ namespace RuniOS.UIElements.NBS
 
             grid.axis.changed += () => stopperGuide?.MarkDirtyRepaint();
 
-            noteInfoPopupFactory = selection => map != null ? NBSNoteInfoPopup.Create(map, selection) : null;
+            noteInfoPopupFactory = selection => map != null ? NBSNoteInfoPopup.Create(map, selection, this.GetLanguageSource()) : null;
             grid.makeSelectionPopup = noteInfoPopupFactory;
 
             // The popup only shows information, so it stays enabled in the read-only grid.
@@ -274,20 +275,20 @@ namespace RuniOS.UIElements.NBS
                 header.Add(name);
 
                 if (row.lockState == NBSLayerLock.locked)
-                    header.Add(CreateLockBadge());
+                    header.Add(CreateLockBadge(this.GetLanguageSource()));
                 else if (row.lockState == NBSLayerLock.solo)
-                    header.Add(CreateSoloBadge());
+                    header.Add(CreateSoloBadge(this.GetLanguageSource()));
             }
 
             return header;
         }
 
         // A padlock drawn from two elements, because there is no lock icon that runtime UI can load.
-        static VisualElement CreateLockBadge()
+        static VisualElement CreateLockBadge(LanguageSource languageSource)
         {
             VisualElement badge = new() { name = "lock" };
             badge.AddToClassList(layerLockUssClassName);
-            SetLayerBadgeTooltip(badge);
+            SetLayerBadgeTooltip(badge, languageSource);
 
             VisualElement shackle = new() { name = "shackle", pickingMode = PickingMode.Ignore };
             shackle.AddToClassList(layerLockShackleUssClassName);
@@ -300,41 +301,42 @@ namespace RuniOS.UIElements.NBS
             return badge;
         }
 
-        static Label CreateSoloBadge()
+        static Label CreateSoloBadge(LanguageSource languageSource)
         {
             Label badge = new("!") { name = "solo" };
             badge.AddToClassList(layerSoloUssClassName);
-            SetLayerBadgeTooltip(badge);
+            SetLayerBadgeTooltip(badge, languageSource);
 
             return badge;
         }
 
         // Other header children are left as they are, so the language change can pass every child of a header here.
-        static void SetLayerBadgeTooltip(VisualElement element)
+        static void SetLayerBadgeTooltip(VisualElement element, LanguageSource languageSource)
         {
             if (element.ClassListContains(layerLockUssClassName))
-                element.tooltip = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.layer.locked");
+                element.tooltip = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.layer.locked", languageSource.languageCode);
             else if (element.ClassListContains(layerSoloUssClassName))
-                element.tooltip = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.layer.solo");
+                element.tooltip = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.layer.solo", languageSource.languageCode);
         }
 
         // Texts that were read from the language are read again. Blocks on screen are bound again, and setting the factory again makes the popup of the selection again.
         void OnLanguageChanged()
         {
-            effectOverlay.RefreshText();
+            LanguageSource languageSource = this.GetLanguageSource();
+            effectOverlay.RefreshText(languageSource);
 
             if (map != null && notesLayer != null)
             {
                 foreach (VisualElement header in notesLayer.rowHeaders)
                 {
                     for (int i = 0; i < header.childCount; i++)
-                        SetLayerBadgeTooltip(header[i]);
+                        SetLayerBadgeTooltip(header[i], languageSource);
                 }
 
                 foreach (GridItem item in notesLayer.visibleItems)
                 {
                     if (item is NBSNoteGridItem noteItem && item.element is NBSNoteBlockElement block)
-                        block.Bind(noteItem.note.note, map);
+                        block.Bind(noteItem.note.note, map, languageSource);
                 }
             }
 
@@ -356,7 +358,7 @@ namespace RuniOS.UIElements.NBS
             block.EnableInClassList(NBSNoteBlockElement.lockedUssClassName, currentMap.TryGetLayer(layer, out NBSLayer row) && row.lockState == NBSLayerLock.locked);
 
             block.style.height = blockHeight;
-            block.Bind(note, currentMap);
+            block.Bind(note, currentMap, this.GetLanguageSource());
             block.SetTexture(textures[NBSNoteBlockElement.GetTextureIndex(note.instrument)]);
 
             // A block made for a note that played a moment ago continues its flash.

@@ -1,4 +1,5 @@
 #nullable enable
+using RuniOS.Localizations;
 using RuniOS.NBS;
 using RuniOS.UIElements.Grids;
 using UnityEngine.UIElements;
@@ -31,8 +32,14 @@ namespace RuniOS.UIElements.NBS
         /// The selection of the grid.<br/>
         /// 그리드의 선택입니다.
         /// </param>
-        public static VisualElement? Create(NBSMap map, GridSelection selection)
+        /// <param name="languageSource">
+        /// The source of the language that the texts are shown in.<br/>
+        /// 텍스트를 표시할 언어의 소스입니다.
+        /// </param>
+        public static VisualElement? Create(NBSMap map, GridSelection selection, LanguageSource languageSource)
         {
+            string languageCode = languageSource.languageCode;
+
             // One pass over the selection finds the number of notes, the first note, and the range of every summarized value.
             int count = 0;
             NBSMapNote first = default;
@@ -65,12 +72,12 @@ namespace RuniOS.UIElements.NBS
             content.AddToClassList(ussClassName);
 
             if (count == 1)
-                AddNote(content, map, first);
+                AddNote(content, map, first, languageCode);
             else
             {
-                AddRow(content, "notes", count.ToString());
+                AddRow(content, "notes", count.ToString(), languageCode);
                 for (int i = 0; i < summaryKeys.Length; i++)
-                    AddRow(content, summaryKeys[i], minimums[i] == maximums[i] ? minimums[i].ToString() : $"{minimums[i]} ~ {maximums[i]}");
+                    AddRow(content, summaryKeys[i], minimums[i] == maximums[i] ? minimums[i].ToString() : $"{minimums[i]} ~ {maximums[i]}", languageCode);
             }
 
             return content;
@@ -86,11 +93,11 @@ namespace RuniOS.UIElements.NBS
             _ => mapNote.note.pitch
         };
 
-        static void AddNote(VisualElement content, NBSMap map, in NBSMapNote mapNote)
+        static void AddNote(VisualElement content, NBSMap map, in NBSMapNote mapNote, string languageCode)
         {
             NBSNote note = mapNote.note;
 
-            AddRow(content, "tick", note.tick.ToString());
+            AddRow(content, "tick", note.tick.ToString(), languageCode);
 
             string layer = (note.layer + 1).ToString();
             if (map.TryGetLayer(note.layer, out NBSLayer row))
@@ -99,56 +106,56 @@ namespace RuniOS.UIElements.NBS
                     layer += $" ({row.name})";
 
                 if (row.lockState == NBSLayerLock.locked)
-                    layer += $" · {GetText("locked")}";
+                    layer += $" · {GetText("locked", languageCode)}";
                 else if (row.lockState == NBSLayerLock.solo)
-                    layer += $" · {GetText("solo")}";
+                    layer += $" · {GetText("solo", languageCode)}";
             }
 
-            AddRow(content, "layer", layer);
-            AddRow(content, "time", $"{TimeUtility.ToTimeString(mapNote.time)} ({mapNote.time:0.###} s)");
+            AddRow(content, "layer", layer, languageCode);
+            AddRow(content, "time", $"{TimeUtility.ToTimeString(mapNote.time)} ({mapNote.time:0.###} s)", languageCode);
             if (!double.IsPositiveInfinity(mapNote.nextStopTime))
-                AddRow(content, "stop_time", $"{TimeUtility.ToTimeString(mapNote.nextStopTime)} ({mapNote.nextStopTime:0.###} s)");
+                AddRow(content, "stop_time", $"{TimeUtility.ToTimeString(mapNote.nextStopTime)} ({mapNote.nextStopTime:0.###} s)", languageCode);
 
-            AddRow(content, "source_index", mapNote.sourceIndex.ToString());
+            AddRow(content, "source_index", mapNote.sourceIndex.ToString(), languageCode);
 
             if (map.TryGetCustomInstrumentIndex(note.instrument, out int customIndex))
             {
                 NBSInstrument instrument = map.instruments[customIndex];
-                AddRow(content, "instrument_custom", $"{note.instrument} ({instrument.name})");
-                AddRow(content, "sound_file", string.IsNullOrEmpty(instrument.soundFile) ? "-" : instrument.soundFile);
-                AddRow(content, "instrument_key", $"{NBSNoteBlockElement.GetKeyName(instrument.key)} ({instrument.key})");
-                AddRow(content, "press_key", instrument.pressKey ? "✓" : "✗");
+                AddRow(content, "instrument_custom", $"{note.instrument} ({instrument.name})", languageCode);
+                AddRow(content, "sound_file", string.IsNullOrEmpty(instrument.soundFile) ? "-" : instrument.soundFile, languageCode);
+                AddRow(content, "instrument_key", $"{NBSNoteBlockElement.GetKeyName(instrument.key)} ({instrument.key})", languageCode);
+                AddRow(content, "press_key", instrument.pressKey ? "✓" : "✗", languageCode);
 
                 if (instrument.function != NBSInstrumentFunction.none)
-                    AddRow(content, "function", instrument.function.ToString());
+                    AddRow(content, "function", instrument.function.ToString(), languageCode);
             }
             else if (note.instrument < NBSInstrument.vanillaCount)
-                AddRow(content, "instrument", $"{note.instrument} ({GetText("built_in")})");
+                AddRow(content, "instrument", $"{note.instrument} ({GetText("built_in", languageCode)})", languageCode);
             else
-                AddRow(content, "instrument", $"{note.instrument} ({GetText("missing")})");
+                AddRow(content, "instrument", $"{note.instrument} ({GetText("missing", languageCode)})", languageCode);
 
-            AddRow(content, "key", $"{NBSNoteBlockElement.GetKeyName(note.key)} ({note.key})");
-            AddRow(content, "velocity", note.velocity.ToString());
-            AddRow(content, "panning", GetPanningString(note.panning));
-            AddRow(content, "pitch", note.pitch.ToString());
+            AddRow(content, "key", $"{NBSNoteBlockElement.GetKeyName(note.key)} ({note.key})", languageCode);
+            AddRow(content, "velocity", note.velocity.ToString(), languageCode);
+            AddRow(content, "panning", GetPanningString(note.panning, languageCode), languageCode);
+            AddRow(content, "pitch", note.pitch.ToString(), languageCode);
         }
 
         // Note Block Studio stores the pan from 0 (left) to 200 (right), and 100 is the center.
-        static string GetPanningString(int panning) => panning switch
+        static string GetPanningString(int panning, string languageCode) => panning switch
         {
-            100 => $"{GetText("center")} (100)",
-            < 100 => $"{GetText("left")} {100 - panning} ({panning})",
-            _ => $"{GetText("right")} {panning - 100} ({panning})"
+            100 => $"{GetText("center", languageCode)} (100)",
+            < 100 => $"{GetText("left", languageCode)} {100 - panning} ({panning})",
+            _ => $"{GetText("right", languageCode)} {panning - 100} ({panning})"
         };
 
-        static string GetText(string key) => LocalizationUtility.GetTextOrKey($"runios-editor:inspector.nbs_player.note_info.{key}");
+        static string GetText(string key, string languageCode) => LocalizationUtility.GetTextOrKey($"runios-editor:inspector.nbs_player.note_info.{key}", languageCode);
 
-        static void AddRow(VisualElement content, string key, string value)
+        static void AddRow(VisualElement content, string key, string value, string languageCode)
         {
             VisualElement row = new() { pickingMode = PickingMode.Ignore };
             row.AddToClassList(rowUssClassName);
 
-            Label name = new(GetText(key)) { pickingMode = PickingMode.Ignore };
+            Label name = new(GetText(key, languageCode)) { pickingMode = PickingMode.Ignore };
             name.AddToClassList(nameUssClassName);
             row.Add(name);
 
