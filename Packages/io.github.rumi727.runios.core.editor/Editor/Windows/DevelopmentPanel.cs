@@ -67,7 +67,7 @@ namespace RuniOS.Editor.Windows
 
                             DrawObject(GetTextOrKey("runios-editor:control_panel.development.driven_property.driver"), data.driver, extData.driverEditor);
                             GUILayout.Label("→", GUILayout.Width(GetLabelXSize("→")));
-                            DrawObject(GetTextOrKey("runios-editor:control_panel.development.driven_property.target"), data.driver, extData.driverEditor);
+                            DrawObject(GetTextOrKey("runios-editor:control_panel.development.driven_property.target"), data.target, extData.targetEditor);
 
                             static void DrawObject(string label, Object obj, UnityEditor.Editor? editor)
                             {
