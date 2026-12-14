@@ -3,8 +3,16 @@
   * SC KRM의 기능을 전부 옮기는 게 아니라 SDJK에 필요한지로 고를 것
   * 뭘 할지 모르겠으면 급한 것 말고, 먼저 있어야 하는 게 없어서 바로 시작할 수 있는 것부터
 * 세이브 데이터
-  * 먼저 있어야 하는 것 없음. 바로 시작 가능
-  * 이게 없어서 임시로 때운 곳: `LocalizationUtility`의 `"ko_kr"` 고정, `ResourcePack.Static`의 켜진 리소스팩 목록, `Kernel`의 주석 처리된 `GlobalData`
+  * ~~저장 위치와 컴퓨터 공용 데이터 (`Storage`, `SystemData`)~~
+  * ~~유저와 유저별 데이터 (`UserManager`, `UserData`)~~
+  * 언어 설정: `LocalizationUtility`의 `"ko_kr"` 고정을 `UserData`로 교체
+    * 설정 UI에 연결할 수 있게 `Setting<T>`를 먼저 손으로 만들 것
+    * `LocalizationUtility`는 메인 스레드 전용으로 둘 것. 번역을 가져오는 에셋 레지스트리부터 thread-safe하지 않음
+  * 켜진 리소스팩 저장: `ResourcePack.Static`의 임시 목록을 교체
+    * 저장된 경로의 팩을 다시 `Create`하는 코드가 필요함
+    * `ResourcePack.Dispose()`가 `DisablePack`을 불러서, 종료할 때 저장할 목록이 비지 않게 해야 함
+  * 설정 UI를 만들면서 필요한 메타데이터가 정해지면 `Setting<T>`를 소스 제너레이터로 교체
+  * 유저 선택 화면과 프로필 사진은 기초 UI 작업 때
   * SC KRM과 Runi Engine처럼 정적 프로퍼티를 저장하는 방식은 쓰지 말 것 (System.Text.Json 전환 때문에 정적 멤버를 못 씀)
 * ~~FMOD 통합~~
 * 리듬 시스템
