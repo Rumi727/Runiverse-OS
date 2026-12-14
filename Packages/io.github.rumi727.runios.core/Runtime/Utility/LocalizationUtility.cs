@@ -2,15 +2,22 @@
 using RuniOS.Formats;
 using RuniOS.Resource;
 using RuniOS.Resource.Languages;
-using System.Collections.Concurrent;
 
 namespace RuniOS.Utility
 {
+    /// <summary>
+    /// Looks up localized texts in the loaded language assets.<br/>
+    /// 로드된 언어 에셋에서 지역화된 텍스트를 조회합니다.
+    /// </summary>
+    /// <remarks>
+    /// This type can only be used on the main thread.<br/>
+    /// 이 타입은 메인 스레드에서만 사용할 수 있습니다.
+    /// </remarks>
     public static class LocalizationUtility
     {
         static LocalizationUtility() => ResourceManager.preReloadCompletionEvent += cachedParseResult.Clear;
 
-        static readonly ConcurrentDictionary<(Identifier identifier, string languageCode), IReadOnlyList<CompositeFormatSegment>> cachedParseResult = [];
+        static readonly Dictionary<(Identifier identifier, string languageCode), IReadOnlyList<CompositeFormatSegment>> cachedParseResult = [];
 
         /// <summary>
         /// Retrieves the localized text for the given identifier and language code.<br/>
@@ -44,11 +51,13 @@ namespace RuniOS.Utility
         {
             languageCode ??= "ko_kr"; /* TODO : 이거 바꿔라 */
 
-            return cachedParseResult.GetOrAdd((identifier, languageCode), x =>
+            if (!cachedParseResult.TryGetValue((identifier, languageCode), out IReadOnlyList<CompositeFormatSegment>? segments))
             {
-                string? value = GetText(x.identifier, x.languageCode);
-                return CompositeFormat.Parse(value ?? x.identifier);
-            });
+                segments = CompositeFormat.Parse(GetTextOrKey(identifier, languageCode));
+                cachedParseResult.Add((identifier, languageCode), segments);
+            }
+
+            return segments;
         }
 
         public static IEnumerable<string> GetAllLanguageCode()
