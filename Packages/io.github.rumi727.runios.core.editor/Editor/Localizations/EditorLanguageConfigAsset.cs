@@ -11,11 +11,11 @@ namespace RuniOS.Editor.Localizations
                 instance._currentLanguage = value;
                 instance.SetDirty();
 
-                EditorLocalization._onLanguageUpdate?.Invoke();
+                EditorLocalization._onLanguageUpdate.SafeInvoke();
             }
         }
         [SerializeField] string _currentLanguage = "en_us";
         
-        void OnValidate() => EditorLocalization._onLanguageUpdate?.Invoke();
+        void OnValidate() => EditorLocalization._onLanguageUpdate.SafeInvoke();
     }
 }

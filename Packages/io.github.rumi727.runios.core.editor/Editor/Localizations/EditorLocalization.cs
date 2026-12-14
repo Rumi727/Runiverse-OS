@@ -6,7 +6,7 @@ namespace RuniOS.Editor.Localizations
     [InitializeOnLoad]
     public static class EditorLocalization
     {
-        static EditorLocalization() => ResourceManager.reloadCompletionEvent += () => _onLanguageUpdate?.Invoke();
+        static EditorLocalization() => ResourceManager.reloadCompletionEvent += () => _onLanguageUpdate.SafeInvoke();
 
         public static string currentLanguage
         {
