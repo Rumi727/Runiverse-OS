@@ -7,7 +7,7 @@
   * ~~유저와 유저별 데이터 (`UserManager`, `UserData`)~~
   * ~~언어 설정: `LocalizationUtility`의 `"ko_kr"` 고정을 `UserData`로 교체 (`SettingEntry`, `LanguageSource`)~~
     * `LocalizationUtility`는 메인 스레드 전용으로 둘 것. 번역을 가져오는 에셋 레지스트리부터 thread-safe하지 않음
-  * 켜진 리소스팩 저장: `ResourcePack.Static`의 임시 목록을 교체
+  * 켜진 리소스팩 저장: `ResourcePack.Static`의 임시 목록을 교체. 아래의 종속 리소스팩을 먼저 정할 것 (바깥 팩만 저장하면 됨)
     * 저장된 경로의 팩을 다시 `Create`하는 코드가 필요함
     * `ResourcePack.Dispose()`가 `DisablePack`을 불러서, 종료할 때 저장할 목록이 비지 않게 해야 함
   * 설정 UI를 만들면서 필요한 메타데이터가 정해지면 손으로 쓴 `SettingEntry<T>` 선언(`LocalizationUserData.SettingEntry.cs`)을 소스 제너레이터로 교체
@@ -128,6 +128,18 @@
   * ~~지금은 파일이 아닌 에셋의 핸들을 만들려면 수명 관리를 처음부터 다시 짜야 함~~
   * ~~`GetEntry()`도 중복 로드 보호 구간에 넣어서, 동시에 `GetScope`를 부르면 두 번 로드할 수 있는 문제도 같이 고치기~~
   * ~~스코프 반납(`ReturnScope`)이 목록을 선형으로 찾아서, 한 에셋을 수천 개가 같이 쓰다 한꺼번에 반납하면 느려질 수 있음. 나눌 때 같이 볼 것~~
+* 리소스팩 안에 리소스팩을 넣을 수 있게 (종속 리소스팩). `StreamingAssets`를 `GroupIOProvider`로 합치는 대신 패키지마다 팩을 따로 만들기 위한 것
+  * **지금 깨져 있음:** NBS 화면의 번역이 키로 표시됨. core와 nbs에 똑같이 있는 `assets/runios/lang/*.json`을 합친 공급자가 첫 번째 파일만 읽기 때문. 빌드도 경로가 같은 파일은 하나만 복사해서 똑같이 깨짐
+  * 네임스페이스는 패키지마다 나누지 않고 `runios`로 통일. 리소스팩은 개발자가 아닌 유저도 만지기 때문. 같은 파일의 병합은 지금처럼 레지스트리가 각자 처리
+    * 에디터에만 있는 리소스는 `runios-editor`, `runios-ui`는 `runios`로 합칠 것
+  * 게임의 `StreamingAssets`(`runios:vanilla`)가 바깥 팩, 패키지들이 안쪽 팩. 안쪽 팩은 바깥 팩 바로 아래의 우선순위
+  * 빌드할 때는 합치지 말고 패키지마다 폴더를 나눠서 복사. 빌드에서 합치면 레지스트리의 병합 규칙을 빌드 코드에도 또 만들어야 함
+  * `ResourcePack`은 지금처럼 팩의 루트로 `IIOProvider`만 받을 것. 하위 폴더를 루트로 하는 공급자를 새로 만들기
+  * 팩이 다른 팩이나 모드를 요구하는 기능은 팩을 포함하는 것과 별개. 팩 선택 UI를 만들 때 같이 볼 것
+  * 정해야 할 것: 에디터에서 프로젝트 밖에 흩어진 패키지 폴더를 안쪽 팩으로 등록하는 방법, 같은 팩이 두 군데 들어 있을 때, 여러 겹을 허용할지
+  * 같이 고칠 것
+    * `LanguageAssetRegistry`는 파일을 동시에 읽어서 먼저 다 읽힌 팩의 번역이 이김. 우선순위가 높은 팩이 이기게 해야 함
+    * `SoundAssetRegistry`는 `sounds.json`이 없는 네임스페이스를 만나면 건너뛰지 않고 로딩을 끝내 버림 (`return`이 아니라 `continue`여야 함)
 * (보류) Resource 시스템을 더 추상화하여 AssetRef가 레지스트리 말고 다양한 에셋 출처를 사용할 수 있게 승격하기 (원 논의: https://chatgpt.com/share/6b1d8352-d2b4-83e8-92e7-7a0df7328d59)
   * 외부 코드도 이미 `AssetRegistryManager.Register`로 core와 똑같이 레지스트리를 붙일 수 있어서 당장은 필요 없음
   * 다시 꺼낼 조건: id마다 서버에 물어보는 것처럼 조회 자체가 비동기인 출처가 실제로 필요해질 때
