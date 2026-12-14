@@ -1,4 +1,6 @@
 #nullable enable
+using RuniOS.Localizations;
+
 namespace RuniOS.Texts
 {
     /// <summary>
@@ -28,7 +30,15 @@ namespace RuniOS.Texts
         /// The text to build.<br/>
         /// 빌드할 텍스트입니다.
         /// </param>
-        protected TextBinding(Text text) => this.text = text;
+        /// <param name="languageSource">
+        /// The source of the language used by texts that do not specify one, or <see langword="null"/> to use <see cref="LanguageSource.runtime"/>.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스이며, <see langword="null"/>이면 <see cref="LanguageSource.runtime"/>을 사용합니다.
+        /// </param>
+        protected TextBinding(Text text, LanguageSource? languageSource = null)
+        {
+            this.text = text;
+            this.languageSource = languageSource ?? LanguageSource.runtime;
+        }
 
         List<ITextChangeSource> subscribed = [];
         List<ITextChangeSource> collected = [];
@@ -38,6 +48,12 @@ namespace RuniOS.Texts
         /// 이 바인딩이 빌드하는 텍스트를 가져옵니다.
         /// </summary>
         public Text text { get; }
+
+        /// <summary>
+        /// Gets the source of the language used by texts that do not specify one.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스를 가져옵니다.
+        /// </summary>
+        public LanguageSource languageSource { get; }
 
         /// <summary>
         /// Builds the text through <see cref="Update"/> and updates the subscriptions to match the reported change sources.<br/>

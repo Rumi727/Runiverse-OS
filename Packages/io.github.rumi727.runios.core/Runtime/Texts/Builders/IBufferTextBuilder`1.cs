@@ -1,4 +1,6 @@
 #nullable enable
+using RuniOS.Localizations;
+
 namespace RuniOS.Texts.Builders
 {
     /// <summary>
@@ -30,6 +32,10 @@ namespace RuniOS.Texts.Builders
         /// The collection that receives the change sources the output depends on, or <see langword="null"/> to skip collection.<br/>
         /// 출력이 의존하는 변경 원인을 받을 컬렉션이며, <see langword="null"/>이면 수집하지 않습니다.
         /// </param>
-        void BuildTo(Text text, TBuffer buffer, ICollection<ITextChangeSource>? dependencies = null);
+        /// <param name="languageSource">
+        /// The source of the language used by texts that do not specify one, or <see langword="null"/> to use <see cref="LanguageSource.runtime"/>.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스이며, <see langword="null"/>이면 <see cref="LanguageSource.runtime"/>을 사용합니다.
+        /// </param>
+        void BuildTo(Text text, TBuffer buffer, ICollection<ITextChangeSource>? dependencies = null, LanguageSource? languageSource = null);
     }
 }

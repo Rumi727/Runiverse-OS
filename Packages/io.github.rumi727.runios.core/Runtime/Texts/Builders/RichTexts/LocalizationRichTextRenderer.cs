@@ -19,15 +19,19 @@ namespace RuniOS.Texts.Builders.RichTexts
         protected override void AppendCore(StringBuilder builder, Text text, TextBuildContext context)
         {
             LocalizationText localizationText = (LocalizationText)text;
+            string languageCode = localizationText.languageCode ?? context.languageSource.languageCode;
+
+            // 언어를 직접 지정한 텍스트도 언어 에셋이 다시 로드되면 바뀝니다.
+            context.AddDependency(context.languageSource);
 
             // 인수가 없으면 format을 해석하지 않고 원문을 그대로 출력합니다.
             if (localizationText.args.count == 0)
             {
-                builder.Append(LocalizationUtility.GetTextOrKey(localizationText.identifier, localizationText.languageCode));
+                builder.Append(LocalizationUtility.GetTextOrKey(localizationText.identifier, languageCode));
                 return;
             }
 
-            IReadOnlyList<CompositeFormatSegment> segments = LocalizationUtility.GetFormatSegments(localizationText.identifier, localizationText.languageCode);
+            IReadOnlyList<CompositeFormatSegment> segments = LocalizationUtility.GetFormatSegments(localizationText.identifier, languageCode);
             for (int i = 0; i < segments.Count; i++)
             {
                 CompositeFormatSegment segment = segments[i];

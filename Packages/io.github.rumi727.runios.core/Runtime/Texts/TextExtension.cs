@@ -1,4 +1,5 @@
 #nullable enable
+using RuniOS.Localizations;
 using RuniOS.Resource;
 using RuniOS.Texts.Builders.RichTexts;
 using System.ComponentModel;
@@ -217,8 +218,8 @@ namespace RuniOS.Texts
             /// </returns>
             public static LocalizationText Local(Identifier identifier, params ReadOnlySpan<Text> args) => new LocalizationText(identifier, args);
 
-            public string ToRichText() => RichTextBuilder.Build(text);
-            public void BuildTo(StringBuilder builder) => RichTextBuilder.BuildTo(text, builder);
+            public string ToRichText(LanguageSource? languageSource = null) => RichTextBuilder.Build(text, null, languageSource);
+            public void BuildTo(StringBuilder builder, LanguageSource? languageSource = null) => RichTextBuilder.BuildTo(text, builder, null, languageSource);
         }
     }
 }

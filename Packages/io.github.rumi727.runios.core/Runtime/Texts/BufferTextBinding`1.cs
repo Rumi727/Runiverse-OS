@@ -1,4 +1,5 @@
 #nullable enable
+using RuniOS.Localizations;
 using RuniOS.Texts.Builders;
 
 namespace RuniOS.Texts
@@ -38,7 +39,11 @@ namespace RuniOS.Texts
         /// The callback that receives the buffer after each build.<br/>
         /// 각 빌드 후 버퍼를 받는 콜백입니다.
         /// </param>
-        public BufferTextBinding(Text text, IBufferTextBuilder<TBuffer> builder, TBuffer buffer, Action<TBuffer> setter) : base(text)
+        /// <param name="languageSource">
+        /// The source of the language used by texts that do not specify one, or <see langword="null"/> to use <see cref="LanguageSource.runtime"/>.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스이며, <see langword="null"/>이면 <see cref="LanguageSource.runtime"/>을 사용합니다.
+        /// </param>
+        public BufferTextBinding(Text text, IBufferTextBuilder<TBuffer> builder, TBuffer buffer, Action<TBuffer> setter, LanguageSource? languageSource = null) : base(text, languageSource)
         {
             this.builder = builder;
             this.buffer = buffer;
@@ -54,7 +59,7 @@ namespace RuniOS.Texts
         /// <inheritdoc/>
         protected override void Update(ICollection<ITextChangeSource> dependencies)
         {
-            builder.BuildTo(text, buffer, dependencies);
+            builder.BuildTo(text, buffer, dependencies, languageSource);
             setter.Invoke(buffer);
         }
     }

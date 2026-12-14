@@ -1,4 +1,6 @@
 #nullable enable
+using RuniOS.Localizations;
+
 namespace RuniOS.Texts.Builders
 {
     /// <summary>
@@ -20,13 +22,23 @@ namespace RuniOS.Texts.Builders
     /// The collection that receives the change sources the build depends on, or <see langword="null"/> to skip collection.<br/>
     /// 빌드가 의존하는 변경 원인을 받을 컬렉션이며, <see langword="null"/>이면 수집하지 않습니다.
     /// </param>
-    public readonly struct TextBuildContext(TextStyleState styleState, ICollection<ITextChangeSource>? dependencies)
+    /// <param name="languageSource">
+    /// The source of the language used by texts that do not specify one.<br/>
+    /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스입니다.
+    /// </param>
+    public readonly struct TextBuildContext(TextStyleState styleState, ICollection<ITextChangeSource>? dependencies, LanguageSource languageSource)
     {
         /// <summary>
         /// Gets the style state shared across nested build calls.<br/>
         /// 중첩 빌드 호출 간 공유되는 스타일 상태를 가져옵니다.
         /// </summary>
         public TextStyleState styleState { get; } = styleState;
+
+        /// <summary>
+        /// Gets the source of the language used by texts that do not specify one.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스를 가져옵니다.
+        /// </summary>
+        public LanguageSource languageSource { get; } = languageSource;
 
         /// <summary>
         /// Reports a change source that the result of this build depends on.<br/>

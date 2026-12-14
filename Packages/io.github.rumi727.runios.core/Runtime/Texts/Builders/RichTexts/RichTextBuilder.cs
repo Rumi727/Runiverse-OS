@@ -1,4 +1,5 @@
 #nullable enable
+using RuniOS.Localizations;
 using System.Text;
 
 namespace RuniOS.Texts.Builders.RichTexts
@@ -34,6 +35,10 @@ namespace RuniOS.Texts.Builders.RichTexts
         /// The collection that receives the change sources the result depends on, or <see langword="null"/> to skip collection.<br/>
         /// 결과가 의존하는 변경 원인을 받을 컬렉션이며, <see langword="null"/>이면 수집하지 않습니다.
         /// </param>
+        /// <param name="languageSource">
+        /// The source of the language used by texts that do not specify one, or <see langword="null"/> to use <see cref="LanguageSource.runtime"/>.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스이며, <see langword="null"/>이면 <see cref="LanguageSource.runtime"/>을 사용합니다.
+        /// </param>
         /// <returns>
         /// The rendered rich-text string.<br/>
         /// 렌더링된 rich text 문자열을 반환합니다.
@@ -46,14 +51,14 @@ namespace RuniOS.Texts.Builders.RichTexts
         /// Thrown when no rich-text renderer is registered for a text type in the tree.<br/>
         /// 트리 안의 텍스트 타입에 등록된 rich text 렌더러가 없는 경우 발생합니다.
         /// </exception>
-        public static string Build(Text text, ICollection<ITextChangeSource>? dependencies = null)
+        public static string Build(Text text, ICollection<ITextChangeSource>? dependencies = null, LanguageSource? languageSource = null)
         {
             ArgumentNullException.ThrowIfNull(text);
 
             StringBuilder builder = StringBuilderCache.Acquire();
             try
             {
-                BuildTo(text, builder, dependencies);
+                BuildTo(text, builder, dependencies, languageSource);
                 return builder.ToString();
             }
             finally
@@ -78,6 +83,10 @@ namespace RuniOS.Texts.Builders.RichTexts
         /// The collection that receives the change sources the result depends on, or <see langword="null"/> to skip collection.<br/>
         /// 결과가 의존하는 변경 원인을 받을 컬렉션이며, <see langword="null"/>이면 수집하지 않습니다.
         /// </param>
+        /// <param name="languageSource">
+        /// The source of the language used by texts that do not specify one, or <see langword="null"/> to use <see cref="LanguageSource.runtime"/>.<br/>
+        /// 언어를 지정하지 않은 텍스트가 사용할 언어의 소스이며, <see langword="null"/>이면 <see cref="LanguageSource.runtime"/>을 사용합니다.
+        /// </param>
         /// <exception cref="ArgumentNullException">
         /// Thrown when <paramref name="text"/> is <see langword="null"/>.<br/>
         /// <paramref name="text"/>가 <see langword="null"/>인 경우 발생합니다.
@@ -86,14 +95,14 @@ namespace RuniOS.Texts.Builders.RichTexts
         /// Thrown when no rich-text renderer is registered for a text type in the tree.<br/>
         /// 트리 안의 텍스트 타입에 등록된 rich text 렌더러가 없는 경우 발생합니다.
         /// </exception>
-        public static void BuildTo(Text text, StringBuilder builder, ICollection<ITextChangeSource>? dependencies = null)
+        public static void BuildTo(Text text, StringBuilder builder, ICollection<ITextChangeSource>? dependencies = null, LanguageSource? languageSource = null)
         {
             builder.Clear();
 
             TextStyleState styleState = TextStyleStateCache.Acquire();
             try
             {
-                RichTextRenderer.FindRenderer(text).Append(builder, text, new TextBuildContext(styleState, dependencies));
+                RichTextRenderer.FindRenderer(text).Append(builder, text, new TextBuildContext(styleState, dependencies, languageSource ?? LanguageSource.runtime));
             }
             finally
             {
@@ -101,7 +110,7 @@ namespace RuniOS.Texts.Builders.RichTexts
             }
         }
 
-        string ITextBuilder<string>.Build(Text text, ICollection<ITextChangeSource>? dependencies) => Build(text, dependencies);
-        void IBufferTextBuilder<StringBuilder>.BuildTo(Text text, StringBuilder buffer, ICollection<ITextChangeSource>? dependencies) => BuildTo(text, buffer, dependencies);
+        string ITextBuilder<string>.Build(Text text, ICollection<ITextChangeSource>? dependencies, LanguageSource? languageSource) => Build(text, dependencies, languageSource);
+        void IBufferTextBuilder<StringBuilder>.BuildTo(Text text, StringBuilder buffer, ICollection<ITextChangeSource>? dependencies, LanguageSource? languageSource) => BuildTo(text, buffer, dependencies, languageSource);
     }
 }
