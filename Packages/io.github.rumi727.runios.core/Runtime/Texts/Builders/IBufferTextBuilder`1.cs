@@ -12,7 +12,7 @@ namespace RuniOS.Texts.Builders
     /// The type of the buffer that receives the output.<br/>
     /// 출력을 받을 버퍼의 타입입니다.
     /// </typeparam>
-    public interface IBufferTextBuilder<TBuffer>
+    public interface IBufferTextBuilder<in TBuffer>
     {
         /// <summary>
         /// Replaces the content of a buffer with the output of a text.<br/>
