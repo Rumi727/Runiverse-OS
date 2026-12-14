@@ -389,5 +389,10 @@
   "resource_pack_inspector.unsaved_changes.cancel": "キャンセル",
   "resource_pack_inspector.unsaved_changes.discard": "変更を破棄",
   "resource_pack_inspector.targets_missing.message": "編集中の対象が存在しないため、変更を保存できません。",
-  "pack_inspector.previewing": "{1} 個中 {0} 個をプレビュー中"
+  "pack_inspector.previewing": "{1} 個中 {0} 個をプレビュー中",
+  "recompile_toolbar.recompile": "スクリプトを再コンパイル",
+  "recompile_toolbar.clean_recompile": "キャッシュをすべて削除して再コンパイル",
+  "recompile_toolbar.clean_recompile.message": "アセットキャッシュとビルドキャッシュを削除し、エディターを再起動します。\n\nすべてのアセットとスクリプトを最初から作り直すため、時間がかかる場合があります。",
+  "recompile_toolbar.clean_recompile.confirm": "削除して再起動",
+  "recompile_toolbar.clean_recompile.cancel": "キャンセル"
 }

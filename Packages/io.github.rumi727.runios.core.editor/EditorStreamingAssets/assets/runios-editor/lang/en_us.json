@@ -389,5 +389,10 @@
   "resource_pack_inspector.unsaved_changes.cancel": "Cancel",
   "resource_pack_inspector.unsaved_changes.discard": "Discard Changes",
   "resource_pack_inspector.targets_missing.message": "The edited target no longer exists, so the changes cannot be saved.",
-  "pack_inspector.previewing": "Previewing {0} of {1} Objects"
+  "pack_inspector.previewing": "Previewing {0} of {1} Objects",
+  "recompile_toolbar.recompile": "Recompile Scripts",
+  "recompile_toolbar.clean_recompile": "Clear All Caches and Recompile",
+  "recompile_toolbar.clean_recompile.message": "The asset cache and build caches will be deleted, and the editor will restart.\n\nThis can take a long time because every asset and script is rebuilt from scratch.",
+  "recompile_toolbar.clean_recompile.confirm": "Delete and Restart",
+  "recompile_toolbar.clean_recompile.cancel": "Cancel"
 }

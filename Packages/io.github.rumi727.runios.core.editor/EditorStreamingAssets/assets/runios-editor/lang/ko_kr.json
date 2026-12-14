@@ -388,5 +388,10 @@
   "resource_pack_inspector.unsaved_changes.cancel": "취소",
   "resource_pack_inspector.unsaved_changes.discard": "변경 사항 버리기",
   "resource_pack_inspector.targets_missing.message": "편집 중인 대상이 사라져 변경 사항을 저장할 수 없습니다.",
-  "pack_inspector.previewing": "{1}개 중 {0}개 미리보는 중"
+  "pack_inspector.previewing": "{1}개 중 {0}개 미리보는 중",
+  "recompile_toolbar.recompile": "스크립트 리컴파일",
+  "recompile_toolbar.clean_recompile": "캐시를 모두 지우고 리컴파일",
+  "recompile_toolbar.clean_recompile.message": "에셋 캐시와 빌드 캐시를 지운 뒤 에디터를 다시 시작합니다.\n\n모든 에셋과 스크립트를 처음부터 다시 만들기 때문에 오래 걸릴 수 있습니다.",
+  "recompile_toolbar.clean_recompile.confirm": "지우고 다시 시작",
+  "recompile_toolbar.clean_recompile.cancel": "취소"
 }
