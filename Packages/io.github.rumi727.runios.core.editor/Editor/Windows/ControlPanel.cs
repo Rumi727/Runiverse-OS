@@ -1,6 +1,5 @@
 ﻿#nullable enable
 using RuniOS.Editor.Localizations;
-using RuniOS.Linq;
 using RuniOS.Reflection;
 using System.Collections.Immutable;
 
@@ -61,7 +60,8 @@ namespace RuniOS.Editor.Windows
             _ = SystemInfo.deviceModel; //이거 없으면 유니티 킬때 딱 한번 에러남 deviceModel 프로퍼티를 GUI 단계에서 처음 호출할 때 생기는 유니티 버그인듯
             
             // 도메인 재로드시에도 에디터 창의 데이터가 유지될 수 있게하기 위한 똥꼬쇼
-            if (_panels == null || _panels.WhereNotNull().Count() != panelTypes.registeredTypes.Length)
+            // 코드 리로드 후 다른 패널을 가리키는 참조가 섞일 수 있어서, 개수가 아니라 타입을 비교함
+            if (_panels == null || !_panels.Select(static x => x != null ? x.GetType() : null).SequenceEqual(panelTypes.registeredTypes))
                 _panels = panelTypes.registeredTypes.Select(CreateInstance).ToArray();
             panels = [.._panels.OfType<IControlPanel>().OrderBy(x => x.sort)];
             
