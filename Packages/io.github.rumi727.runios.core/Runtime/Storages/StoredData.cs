@@ -11,8 +11,8 @@ namespace RuniOS.Storages
     /// JSON 파일 하나에 저장되는 데이터를 나타냅니다.
     /// </summary>
     /// <remarks>
-    /// Inherit <see cref="SystemData{T}"/> to define data.<br/>
-    /// 데이터를 정의하려면 <see cref="SystemData{T}"/>를 상속합니다.
+    /// Inherit <see cref="SystemData{T}"/> or <see cref="UserData{T}"/> to define data.<br/>
+    /// 데이터를 정의하려면 <see cref="SystemData{T}"/>나 <see cref="UserData{T}"/>를 상속합니다.
     /// </remarks>
     // 파생 클래스의 public 프로퍼티가 그대로 저장되므로, 이 클래스에는 public 인스턴스 멤버를 두지 않습니다.
     public abstract partial class StoredData

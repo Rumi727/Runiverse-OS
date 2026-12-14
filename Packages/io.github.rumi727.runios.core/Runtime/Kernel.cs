@@ -110,9 +110,6 @@ namespace RuniOS
             quitting = null;
 
             Application.quitting -= Quitting;
-            
-            /*if (UserAccountManager.currentAccount != null)
-                UserAccountManager.LogoutWithoutUnload();*/
 
             try
             {
