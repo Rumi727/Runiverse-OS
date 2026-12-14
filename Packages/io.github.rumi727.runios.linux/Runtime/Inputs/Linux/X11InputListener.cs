@@ -139,20 +139,24 @@ namespace RuniOS.Inputs.Linux
                     }
                 }
 
-                if (!focused)
+                try
                 {
-                    try
-                    {
+                    if (focused)
+                        ReleaseMissedKeys();
+                    else
                         ReleaseHeldInput();
-                    }
-                    catch (Exception e)
-                    {
-                        // What is still held is released in the next iteration.
-                        Debug.LogException(e);
-                    }
+                }
+                catch (Exception e)
+                {
+                    // What is still held is released in the next iteration.
+                    Debug.LogException(e);
                 }
 
-                // Wakes up as soon as an event arrives; the timeout is for stopping and for losing the focus.
+                // Events that arrived during the query are already read from the connection, so poll would not wake up for them.
+                if (Native.XPending(display) > 0)
+                    continue;
+
+                // Wakes up as soon as an event arrives; the timeout is for stopping, losing the focus, and missed releases.
                 Native.poll(&poll, 1, pollTimeout);
             }
 
@@ -268,6 +272,32 @@ namespace RuniOS.Inputs.Linux
 
             for (int i = 0; i < heldButtons.Length; i++)
                 HandleButtonUp(i, timestamp);
+        }
+
+        /// <summary>
+        /// 누르고 있는 것으로 기억하지만 서버에서는 이미 뗀 키를 뗀 것으로 알립니다.
+        /// Alt+Tab으로 같은 애플리케이션의 다른 창으로 넘어가면, XWayland가 키 상태만 바꾸고 뗌 이벤트는 보내지 않기 때문입니다.
+        /// </summary>
+        void ReleaseMissedKeys()
+        {
+            byte* keys = stackalloc byte[32];
+            bool queried = false;
+
+            for (int i = 0; i < heldKeys.Length; i++)
+            {
+                if (!heldKeys[i])
+                    continue;
+
+                // The query waits for the server, so it is made only while a key is held.
+                if (!queried)
+                {
+                    Native.XQueryKeymap(display, keys);
+                    queried = true;
+                }
+
+                if ((keys[i / 8] & (1 << (i % 8))) == 0)
+                    HandleKeyUp(i, Stopwatch.GetTimestamp());
+            }
         }
 
         static bool TryGetMouseButton(int button, out MouseButton mouseButton)

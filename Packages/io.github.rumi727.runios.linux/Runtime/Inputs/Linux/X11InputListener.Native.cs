@@ -145,6 +145,9 @@ namespace RuniOS.Inputs.Linux
             public static partial int XFree(void* data);
 
             [LibraryImport("libX11.so.6")]
+            public static partial int XQueryKeymap(IntPtr display, byte* keys);
+
+            [LibraryImport("libX11.so.6")]
             public static partial int XGetInputFocus(IntPtr display, UIntPtr* focus, int* revertTo);
 
             [LibraryImport("libX11.so.6")]
