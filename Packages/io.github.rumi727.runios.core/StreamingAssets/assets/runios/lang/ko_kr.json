@@ -1,4 +1,7 @@
 {
   "language.name": "한국어",
-  "language.region": "대한민국"
+  "language.region": "대한민국",
+
+  "setting.localization.language.name": "언어",
+  "setting.localization.language.description": "텍스트를 표시할 언어입니다."
 }

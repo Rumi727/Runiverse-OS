@@ -1,4 +1,7 @@
 {
   "language.name": "日本語",
-  "language.region": "日本"
+  "language.region": "日本",
+
+  "setting.localization.language.name": "言語",
+  "setting.localization.language.description": "テキストの表示に使用する言語です。"
 }

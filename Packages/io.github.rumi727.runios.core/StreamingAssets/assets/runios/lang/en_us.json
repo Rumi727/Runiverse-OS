@@ -1,4 +1,7 @@
 {
   "language.name": "English",
-  "language.region": "US"
+  "language.region": "US",
+
+  "setting.localization.language.name": "Language",
+  "setting.localization.language.description": "The language used to display text."
 }
