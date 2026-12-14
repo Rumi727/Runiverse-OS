@@ -103,17 +103,11 @@ namespace RuniOS.Editor.UIElements
             
             this.baseType = baseType;
             
-#if UNITY_EDITOR
-            RegisterCallback<DetachFromPanelEvent>(_ => Localizations.EditorLocalization.onLanguageUpdate -= UpdateButtonText);
-            RegisterCallback<AttachToPanelEvent>(_ =>
+            this.AddManipulator(new LocalizationManipulator(() =>
             {
-                if (panel?.contextType == ContextType.Editor)
-                    Localizations.EditorLocalization.onLanguageUpdate += UpdateButtonText;
-                
-                UpdateLabel();
+                UpdateMixedValueContent();
                 UpdateButtonText();
-            });
-#endif
+            }));
         }
 
         //런타임 지원 예정
