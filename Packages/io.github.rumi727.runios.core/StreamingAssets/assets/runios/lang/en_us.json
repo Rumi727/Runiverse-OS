@@ -2,6 +2,27 @@
   "language.name": "English",
   "language.region": "US",
 
+  "resource.loading.title": "Loading Resources",
+  "resource.loading.description": "Loading resource packs and assets.",
+
+  "gui.now": "now",
+  "gui.ago.years": "{0} years ago",
+  "gui.ago.months": "{0} months ago",
+  "gui.ago.weeks": "{0} weeks ago",
+  "gui.ago.days": "{0} days ago",
+  "gui.ago.hours": "{0} hours ago",
+  "gui.ago.minutes": "{0} minutes ago",
+  "gui.ago.seconds": "{0} seconds ago",
+  "gui.ago.milliseconds": "{0} milliseconds ago",
+  "gui.later.years": "{0} years later",
+  "gui.later.months": "{0} months later",
+  "gui.later.weeks": "{0} weeks later",
+  "gui.later.days": "{0} days later",
+  "gui.later.hours": "{0} hours later",
+  "gui.later.minutes": "{0} minutes later",
+  "gui.later.seconds": "{0} seconds later",
+  "gui.later.milliseconds": "{0} milliseconds later",
+
   "setting.localization.language.name": "Language",
   "setting.localization.language.description": "The language used to display text."
 }

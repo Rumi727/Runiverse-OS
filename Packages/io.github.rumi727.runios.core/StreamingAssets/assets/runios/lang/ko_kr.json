@@ -2,6 +2,27 @@
   "language.name": "한국어",
   "language.region": "대한민국",
 
+  "resource.loading.title": "리소스 로드 중",
+  "resource.loading.description": "리소스팩과 에셋을 불러오고 있습니다.",
+
+  "gui.now": "지금",
+  "gui.ago.years": "{0}년 전",
+  "gui.ago.months": "{0}개월 전",
+  "gui.ago.weeks": "{0}주 전",
+  "gui.ago.days": "{0}일 전",
+  "gui.ago.hours": "{0}시간 전",
+  "gui.ago.minutes": "{0}분 전",
+  "gui.ago.seconds": "{0}초 전",
+  "gui.ago.milliseconds": "{0}밀리초 전",
+  "gui.later.years": "{0}년 후",
+  "gui.later.months": "{0}개월 후",
+  "gui.later.weeks": "{0}주 후",
+  "gui.later.days": "{0}일 후",
+  "gui.later.hours": "{0}시간 후",
+  "gui.later.minutes": "{0}분 후",
+  "gui.later.seconds": "{0}초 후",
+  "gui.later.milliseconds": "{0}밀리초 후",
+
   "setting.localization.language.name": "언어",
   "setting.localization.language.description": "텍스트를 표시할 언어입니다."
 }

@@ -2,6 +2,27 @@
   "language.name": "日本語",
   "language.region": "日本",
 
+  "resource.loading.title": "リソースを読み込み中",
+  "resource.loading.description": "リソースパックとアセットを読み込んでいます。",
+
+  "gui.now": "今",
+  "gui.ago.years": "{0}年前",
+  "gui.ago.months": "{0}か月前",
+  "gui.ago.weeks": "{0}週間前",
+  "gui.ago.days": "{0}日前",
+  "gui.ago.hours": "{0}時間前",
+  "gui.ago.minutes": "{0}分前",
+  "gui.ago.seconds": "{0}秒前",
+  "gui.ago.milliseconds": "{0}ミリ秒前",
+  "gui.later.years": "{0}年後",
+  "gui.later.months": "{0}か月後",
+  "gui.later.weeks": "{0}週間後",
+  "gui.later.days": "{0}日後",
+  "gui.later.hours": "{0}時間後",
+  "gui.later.minutes": "{0}分後",
+  "gui.later.seconds": "{0}秒後",
+  "gui.later.milliseconds": "{0}ミリ秒後",
+
   "setting.localization.language.name": "言語",
   "setting.localization.language.description": "テキストの表示に使用する言語です。"
 }
