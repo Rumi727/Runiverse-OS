@@ -36,7 +36,7 @@ namespace RuniOS.UIElements.NBS
             Add(savePopup);
         }
 
-        public void RefreshText(LanguageSource languageSource) => savePopup.text = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.visual_effects.song_saved", languageSource.languageCode);
+        public void RefreshText(LanguageSource languageSource) => savePopup.text = LocalizationUtility.GetTextOrKey("runios:nbs_player.visual_effects.song_saved", languageSource.languageCode);
 
         // Called every frame while playing. A popup between the ticks shows only when playback passed them; continuous is false after a seek or a loop.
         public Color Update(NBSVisualEffectMap effects, double previousTick, double tick, bool continuous, double now)

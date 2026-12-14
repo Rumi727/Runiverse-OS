@@ -133,9 +133,9 @@ namespace RuniOS.UIElements.NBS
         {
             NBSSoundStopper stopper = NBSSoundStopper.FromNote(0, note, 0);
             if (stopper.startLayer == 0)
-                return LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.note_info.stopper_all", languageSource.languageCode);
+                return LocalizationUtility.GetTextOrKey("runios:nbs_player.note_info.stopper_all", languageSource.languageCode);
 
-            return stopper.endLayer < stopper.startLayer ? LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.note_info.stopper_off", languageSource.languageCode) : $"{stopper.startLayer}-{stopper.endLayer}";
+            return stopper.endLayer < stopper.startLayer ? LocalizationUtility.GetTextOrKey("runios:nbs_player.note_info.stopper_off", languageSource.languageCode) : $"{stopper.startLayer}-{stopper.endLayer}";
         }
 
         /// <summary>

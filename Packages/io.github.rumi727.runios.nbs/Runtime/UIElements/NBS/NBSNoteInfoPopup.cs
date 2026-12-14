@@ -148,7 +148,7 @@ namespace RuniOS.UIElements.NBS
             _ => $"{GetText("right", languageCode)} {panning - 100} ({panning})"
         };
 
-        static string GetText(string key, string languageCode) => LocalizationUtility.GetTextOrKey($"runios-editor:inspector.nbs_player.note_info.{key}", languageCode);
+        static string GetText(string key, string languageCode) => LocalizationUtility.GetTextOrKey($"runios:nbs_player.note_info.{key}", languageCode);
 
         static void AddRow(VisualElement content, string key, string value, string languageCode)
         {

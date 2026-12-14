@@ -360,7 +360,7 @@ namespace RuniOS.Editor.Unity.Drawers.NBS
 
             float alpha = elapsed <= savePopupHoldDuration ? 1 : (float)(1 - ((elapsed - savePopupHoldDuration) / savePopupFadeDuration));
 
-            GUIContent content = TrTempContent("runios-editor:inspector.nbs_player.visual_effects.song_saved");
+            GUIContent content = TrTempContent("runios:nbs_player.visual_effects.song_saved");
             Vector2 size = EditorStyles.whiteLabel.CalcSize(content);
             Rect popup = new Rect(card.center.x - (size.x * 0.5f) - 8, card.center.y - (size.y * 0.5f) - 1, size.x + 16, size.y + 2);
             GUI.DrawTexture(popup, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, savePopupColor with { a = savePopupColor.a * alpha }, 0, 4);

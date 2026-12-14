@@ -314,9 +314,9 @@ namespace RuniOS.UIElements.NBS
         static void SetLayerBadgeTooltip(VisualElement element, LanguageSource languageSource)
         {
             if (element.ClassListContains(layerLockUssClassName))
-                element.tooltip = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.layer.locked", languageSource.languageCode);
+                element.tooltip = LocalizationUtility.GetTextOrKey("runios:nbs_player.layer.locked", languageSource.languageCode);
             else if (element.ClassListContains(layerSoloUssClassName))
-                element.tooltip = LocalizationUtility.GetTextOrKey("runios-editor:inspector.nbs_player.layer.solo", languageSource.languageCode);
+                element.tooltip = LocalizationUtility.GetTextOrKey("runios:nbs_player.layer.solo", languageSource.languageCode);
         }
 
         // Texts that were read from the language are read again. Blocks on screen are bound again, and setting the factory again makes the popup of the selection again.
