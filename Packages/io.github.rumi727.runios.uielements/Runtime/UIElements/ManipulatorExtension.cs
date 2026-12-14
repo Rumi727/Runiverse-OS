@@ -15,21 +15,9 @@ namespace RuniOS.UIElements
 
         public static void AddText<TResult>(this VisualElement element, Text text, ITextBuilder<TResult> builder, Action<TResult> setter) => element.AddManipulator(new TextManipulator<TResult>(text, builder, setter));
 
-        public static void AddText<T>(this T element, Identifier key) where T : VisualElement, INotifyValueChanged<string>
-        {
-            OnChanged();
-            element.AddManipulator(new LocalizationManipulator(OnChanged));
+        public static void AddText<T>(this T element, Identifier key) where T : VisualElement, INotifyValueChanged<string> => element.AddText(Text.Local(key));
 
-            void OnChanged() => element.SetValueWithoutNotify(element.GetTextOrKey(key));
-        }
-
-        public static void AddText<T>(this T element, Identifier key, params string[] args) where T : VisualElement, INotifyValueChanged<string>
-        {
-            OnChanged();
-            element.AddManipulator(new LocalizationManipulator(OnChanged));
-
-            void OnChanged() => element.SetValueWithoutNotify(string.Format(element.GetTextOrKey(key), args));
-        }
+        public static void AddText(this VisualElement element, Identifier key, Action<string> setter) => element.AddText(Text.Local(key), setter);
 
         public static void AddText<T>(this T element, Identifier key, params ReadOnlySpan<Text> args) where T : VisualElement, INotifyValueChanged<string> => element.AddText(Text.Local(key, args));
     }
