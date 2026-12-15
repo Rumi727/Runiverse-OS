@@ -105,7 +105,6 @@
   "ui.unclamped_slider.tooltip": "슬라이더 범위와 관계없이 적용되는 값 제한입니다. null이면 해당 방향으로 제한이 없습니다.",
   "internal.auto_setter.property.info": "RuniOS가 올바르게 작동할 수 있도록 {0} 속성 값을 변경했습니다.",
   "internal.auto_setter.property.value_info": "RuniOS가 올바르게 작동할 수 있도록 {0} 속성 값을 {1}으(로) 변경했습니다.",
-  "internal.editor_resource_loader.loading": "리소스 로드...",
   "control_panel.title": "RuniOS 제어판",
   "control_panel.refresh_delay": "새로고침 딜레이",
   "control_panel.generic": "일반",

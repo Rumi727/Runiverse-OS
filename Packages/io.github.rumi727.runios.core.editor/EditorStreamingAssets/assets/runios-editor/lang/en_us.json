@@ -105,7 +105,6 @@
   "ui.unclamped_slider.tooltip": "Clamps the value independently of the slider's range. null removes the limit in that direction.",
   "internal.auto_setter.property.info": "Changed the {0} property value to allow RuniOS to work properly",
   "internal.auto_setter.property.value_info": "Changed the {0} property value to {1} to allow RuniOS to work correctly",
-  "internal.editor_resource_loader.loading": "Loading Resource...",
   "control_panel.title": "RuniOS Control Panel",
   "control_panel.refresh_delay": "Refresh Delay",
   "control_panel.generic": "Generic",
