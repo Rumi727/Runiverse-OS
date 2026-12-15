@@ -91,6 +91,8 @@ namespace RuniOS.Editor.Windows
             tree.sortingMode = ColumnSortingMode.Custom;
             tree.columnSortingChanged += ApplyHandleFilter;
 
+            tree.selectionChanged += _ => SetDetailRow(tree.selectedItem as HandleRow);
+
             Column identifierColumn = columns["identifier"];
             identifierColumn.makeCell = MakeHandleNameCell;
             identifierColumn.bindCell = BindHandleNameCell;
@@ -248,6 +250,8 @@ namespace RuniOS.Editor.Windows
 
             handleTree.SetRootItems(handleItems);
             handleTree.Rebuild();
+
+            SetDetailRow(handleTree.selectedItem as HandleRow);
         }
 
         bool MatchesHandleFilter(HandleRow row)
@@ -278,6 +282,16 @@ namespace RuniOS.Editor.Windows
                 _ => 0
             };
         }
+
+        static string? GetHandleStateKey(HandleStates state) => state switch
+        {
+            HandleStates.unloaded => "runios-editor:control_panel.resource.handles.state.unloaded",
+            HandleStates.loading => "runios-editor:control_panel.resource.handles.state.loading",
+            HandleStates.loaded => "runios-editor:control_panel.resource.handles.state.loaded",
+            HandleStates.unloading => "runios-editor:control_panel.resource.handles.state.unloading",
+            HandleStates.failed => "runios-editor:control_panel.resource.handles.state.failed",
+            _ => null
+        };
 
         int CompareHandleItems(TreeViewItemData<HandleRow> x, TreeViewItemData<HandleRow> y)
         {
@@ -403,24 +417,15 @@ namespace RuniOS.Editor.Windows
 
         void BindStatusCell(VisualElement cell, int index)
         {
-            IAssetHandleDiagnostics? diagnostics = GetHandleRow(index)?.diagnostics;
-            AssetHandleState? state = diagnostics?.state;
-            bool isUnloading = diagnostics?.remainingUnloadFrames != null;
+            HandleStates state = GetHandleState(GetHandleRow(index)?.diagnostics);
 
-            cell.EnableInClassList(unloadedStatusUssClassName, state == AssetHandleState.unloaded);
-            cell.EnableInClassList(loadingStatusUssClassName, state == AssetHandleState.loading);
-            cell.EnableInClassList(loadedStatusUssClassName, state == AssetHandleState.loaded && !isUnloading);
-            cell.EnableInClassList(unloadingStatusUssClassName, isUnloading);
-            cell.EnableInClassList(failedStatusUssClassName, state == AssetHandleState.failed);
+            cell.EnableInClassList(unloadedStatusUssClassName, state == HandleStates.unloaded);
+            cell.EnableInClassList(loadingStatusUssClassName, state == HandleStates.loading);
+            cell.EnableInClassList(loadedStatusUssClassName, state == HandleStates.loaded);
+            cell.EnableInClassList(unloadingStatusUssClassName, state == HandleStates.unloading);
+            cell.EnableInClassList(failedStatusUssClassName, state == HandleStates.failed);
 
-            string? key = isUnloading ? "runios-editor:control_panel.resource.handles.state.unloading" : state switch
-            {
-                AssetHandleState.unloaded => "runios-editor:control_panel.resource.handles.state.unloaded",
-                AssetHandleState.loading => "runios-editor:control_panel.resource.handles.state.loading",
-                AssetHandleState.loaded => "runios-editor:control_panel.resource.handles.state.loaded",
-                AssetHandleState.failed => "runios-editor:control_panel.resource.handles.state.failed",
-                _ => null
-            };
+            string? key = GetHandleStateKey(state);
 
             Label label = (Label)cell[1];
             label.text = key != null ? label.GetTextOrKey(key) : string.Empty;
@@ -490,6 +495,7 @@ namespace RuniOS.Editor.Windows
             public HandleRow(IAssetRegistry registry)
             {
                 this.registry = registry;
+                identifier = null;
 
                 text = registry.registryId.ToString();
                 tooltip = registry.handleType.FullName ?? registry.handleType.Name;
@@ -506,6 +512,7 @@ namespace RuniOS.Editor.Windows
             HandleRow(IAssetRegistry registry, Identifier identifier, ResourcePack? sourcePack)
             {
                 this.registry = registry;
+                this.identifier = identifier;
                 this.sourcePack = sourcePack;
 
                 text = identifier.ToString();
@@ -515,6 +522,9 @@ namespace RuniOS.Editor.Windows
             }
 
             public IAssetRegistry registry { get; }
+
+            // 레지스트리 행이면 null입니다.
+            public Identifier? identifier { get; }
 
             public bool isRegistry => children != null;
             public bool isRetired => retiredHandle != null;

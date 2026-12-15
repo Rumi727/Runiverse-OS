@@ -60,6 +60,9 @@ namespace RuniOS.Editor.Windows
 
             CreatePacks(root);
 
+            // 핸들 트리를 만들면서 선택된 핸들을 상세에 보여 주므로 상세를 먼저 만듭니다.
+            CreateDetail(root);
+
             CreateHandles(root);
 
             SetSplitView(root.Q<TwoPaneSplitView>("split-view"));
@@ -168,6 +171,7 @@ namespace RuniOS.Editor.Windows
         {
             reloadButton?.SetEnabled(!ResourceManager.isLoading);
             RefreshHandles();
+            RefreshDetail();
         }
     }
 }

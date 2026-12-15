@@ -36,6 +36,48 @@
                 </ui:Columns>
             </ui:MultiColumnTreeView>
         </ui:VisualElement>
-        <ui:ScrollView name="detail-pane" view-data-key="resource-panel-detail-scroll-view" class="runios-resource-panel__detail-pane" />
+        <ui:VisualElement name="detail-pane" class="runios-resource-panel__detail-pane">
+            <ui:Label name="detail-empty" class="runios-resource-panel__detail-empty" />
+            <ui:VisualElement name="detail-content" class="runios-resource-panel__detail-content">
+                <ui:Label name="detail-title" class="runios-resource-panel__detail-title" />
+                <ui:Label name="detail-retired-note" class="runios-resource-panel__detail-note" />
+                <ui:VisualElement class="runios-resource-panel__detail-row">
+                    <ui:Label name="detail-registry-key" class="runios-resource-panel__detail-key" />
+                    <ui:Label name="detail-registry" class="runios-resource-panel__detail-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="runios-resource-panel__detail-row">
+                    <ui:Label name="detail-status-key" class="runios-resource-panel__detail-key" />
+                    <ui:Label name="detail-status" class="runios-resource-panel__detail-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="runios-resource-panel__detail-row">
+                    <ui:Label name="detail-source-key" class="runios-resource-panel__detail-key" />
+                    <ui:Label name="detail-source" class="runios-resource-panel__detail-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="runios-resource-panel__detail-row">
+                    <ui:Label name="detail-shadowed-key" class="runios-resource-panel__detail-key" />
+                    <ui:Label name="detail-shadowed" class="runios-resource-panel__detail-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="runios-resource-panel__detail-row">
+                    <ui:Label name="detail-scopes-key" class="runios-resource-panel__detail-key" />
+                    <ui:Label name="detail-scopes" class="runios-resource-panel__detail-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="runios-resource-panel__detail-row">
+                    <ui:Label name="detail-unload-key" class="runios-resource-panel__detail-key" />
+                    <ui:Label name="detail-unload" class="runios-resource-panel__detail-value" />
+                </ui:VisualElement>
+                <ui:VisualElement name="detail-tab-bar" class="runios-resource-panel__detail-tab-bar" />
+                <ui:VisualElement name="call-sites-pane" class="runios-resource-panel__detail-tab-pane">
+                    <uie:Toolbar class="runios-resource-panel__detail-toolbar">
+                        <uie:ToolbarButton name="call-sites-refresh-button" />
+                    </uie:Toolbar>
+                    <ui:Label name="call-sites-note" class="runios-resource-panel__detail-note" />
+                    <ui:TreeView name="call-site-tree" fixed-item-height="18" selection-type="Single" class="runios-resource-panel__detail-tree" />
+                </ui:VisualElement>
+                <ui:VisualElement name="history-pane" class="runios-resource-panel__detail-tab-pane">
+                    <ui:Label name="history-note" class="runios-resource-panel__detail-note" />
+                    <ui:TreeView name="history-tree" fixed-item-height="18" selection-type="Single" class="runios-resource-panel__detail-tree" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:TwoPaneSplitView>
 </ui:UXML>

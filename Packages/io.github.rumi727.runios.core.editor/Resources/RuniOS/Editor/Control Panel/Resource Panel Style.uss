@@ -222,3 +222,103 @@
     min-height: 60px;
     background-color: var(--unity-colors-window-background);
 }
+
+.runios-resource-panel__detail-empty {
+    flex-grow: 1;
+    opacity: 0.6;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.runios-resource-panel__detail-content {
+    flex-grow: 1;
+    padding: 4px;
+}
+
+/* 세로로 쌓인 칸에서 자동 줄바꿈 글자는 감긴 높이보다 낮게 잡혀 아래 요소를 덮을 수 있으므로, 상세의 글자는 한 줄로 두고 툴팁으로 전체를 보여 줍니다. */
+.runios-resource-panel__detail-title {
+    flex-shrink: 0;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-font-style: bold;
+}
+
+.runios-resource-panel__detail-note {
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.7;
+}
+
+.runios-resource-panel__detail-row {
+    flex-shrink: 0;
+    flex-direction: row;
+}
+
+.runios-resource-panel__detail-key {
+    flex-shrink: 0;
+    width: 90px;
+    opacity: 0.7;
+}
+
+.runios-resource-panel__detail-value {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.runios-resource-panel__detail-tab-bar {
+    flex-shrink: 0;
+    flex-direction: row;
+    margin: 6px 0 2px 0;
+}
+
+.runios-resource-panel__detail-tab-pane {
+    flex-grow: 1;
+    min-height: 60px;
+}
+
+.runios-resource-panel__detail-toolbar {
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.runios-resource-panel__detail-tree {
+    flex-grow: 1;
+}
+
+/* 메서드 이름이 길어도 트리 들여쓰기와 펼침 영역이 줄어들지 않게 남는 너비만 씁니다. */
+.runios-resource-panel__detail-node {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: row;
+    align-items: center;
+}
+
+.runios-resource-panel__detail-node-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.runios-resource-panel__detail-node-info {
+    flex-shrink: 0;
+    padding: 0 4px;
+    opacity: 0.6;
+}
+
+.runios-resource-panel__detail-node-count {
+    flex-shrink: 0;
+    padding-right: 4px;
+    -unity-font-style: bold;
+}
