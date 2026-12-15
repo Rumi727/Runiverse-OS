@@ -282,7 +282,7 @@ namespace RuniOS.IO
         /// </remarks>
         public static bool IsRepresentable(RuniPath path)
         {
-#if UNITY_EDITOR_WINDOWS || (!UNITY_EDITOR && UNITY_STANDALONE_WINDOWS)
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
             foreach (var segment in path.GetSegmentsSpan())
             {
                 if (segment is "..")
