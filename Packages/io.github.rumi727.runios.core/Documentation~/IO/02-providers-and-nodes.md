@@ -113,6 +113,17 @@ classDiagram
 
 같은 폴더를 가리키는 `PhysicalIOProvider` 두 개는 다른 객체지만 `IsSameTarget`으로는 같은 대상입니다. 리소스 핸들은 리로드 때 이 판정으로 기존 핸들을 재사용할지 정합니다([11.3절](11-consumers.md#113-에셋-레지스트리와-핸들)).
 
+[`Recreate(path)`](../../Runtime/IO/IIOProvider.cs#L86)는 공급자 안의 하위 폴더를 루트로 하는 새 공급자를 만듭니다(빈 경로면 자기 자신). `IONode.Recreate()`는 노드의 경로로 이것을 부릅니다. 새 루트가 원래 루트를 벗어나는지는 원래 공급자가 다른 작업과 같은 규칙으로 검사하므로, 호출자는 따로 검사하지 않습니다. 종속 리소스팩처럼 공급자 종류를 모른 채 하위 폴더를 팩 루트로 삼아야 할 때, 그리고 `Storage`의 스코프 → 네임스페이스 → 폴더 단계에서 씁니다.
+
+| 공급자 | 루트 바깥(맨 앞 `..`) | 새 루트가 없을 때 |
+| --- | --- | --- |
+| Physical | 샌드박스 정책을 따름 (`Unrestricted`면 허용) | 허용 |
+| Virtual | `ArgumentException` | `DirectoryNotFoundException` |
+| Android | `ArgumentException` | 허용 |
+| Group | 자식의 동작을 그대로 따름 (새 그룹이 재생성된 자식을 소유) | 자식의 동작 |
+| Empty | 항상 자기 자신 | — |
+| `PackageIOProvider` (에디터) | 안쪽 Physical과 같음, 읽기 전용 유지 | 허용 |
+
 > **관찰된 동작:** `isIndependent`는 모든 공급자가 구현하지만 읽는 코드가 없습니다. XML 주석은 압축 파일 공급자를 예로 들지만 그런 공급자는 없습니다([`#L25`](../../Runtime/IO/IIOProvider.cs#L25)).
 
 ## 2.3 `IWritableIOProvider`와 표시 인터페이스

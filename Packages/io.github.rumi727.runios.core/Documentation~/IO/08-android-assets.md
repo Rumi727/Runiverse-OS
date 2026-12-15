@@ -34,7 +34,9 @@ Android에서 `StreamingAssets`의 파일은 APK(zip) 안의 `assets/` 항목으
 
 ② `SubsystemRegistration`은 Unity가 가장 먼저 부르는 초기화 시점이고, 메인 스레드에서 불립니다. 그래서 이후 대부분의 호출이 스레드 풀에서 일어나도([8.6절](#86-스레드와-비용)) 액티비티는 메인 스레드에서 미리 얻어 둔 것을 씁니다. ③ 그때 액티비티가 없었으면 처음 쓰는 순간 [`CreateAssetManager`](../../Runtime/IO/StreamingAssets/Android/AndroidStreamingIOProvider.cs#L37)가 다시 얻고, Android가 아니면 `PlatformNotSupportedException`을 던집니다.
 
-APK 에셋은 하나뿐이므로 공급자 인스턴스가 여러 개여도 같은 대상입니다. [`IsSameTarget`](../../Runtime/IO/StreamingAssets/Android/AndroidStreamingIOProvider.cs#L60)은 상대가 이 타입이기만 하면 `true`입니다.
+공급자는 APK 에셋 안의 한 폴더를 루트로 삼습니다([`rootPath`](../../Runtime/IO/StreamingAssets/Android/AndroidStreamingIOProvider.cs#L60), 기본은 빈 경로 = StreamingAssets 루트). 모든 호출은 `ToAssetPath`로 `rootPath / path`를 만든 뒤 `AssetManager`에 넘기고, `IOEntry.path`는 공급자 기준 경로 그대로 둡니다. 에셋에는 루트 바깥이 없으므로, 맨 앞에 `..`이 남은 경로는 `ArgumentException`으로 거부합니다. [`Recreate`](../../Runtime/IO/StreamingAssets/Android/AndroidStreamingIOProvider.cs#L99)는 `rootPath / path`를 루트로 하는 새 공급자를 만들며, 폴더가 없어도 됩니다.
+
+APK 에셋은 하나뿐이므로 루트가 같으면 인스턴스가 여러 개여도 같은 대상입니다. [`IsSameTarget`](../../Runtime/IO/StreamingAssets/Android/AndroidStreamingIOProvider.cs#L109)은 상대가 이 타입이고 `rootPath`가 같으면 `true`입니다.
 
 ## 8.2 JNI 호출 세 가지
 

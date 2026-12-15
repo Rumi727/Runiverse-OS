@@ -17,30 +17,30 @@
 <line x1="167.0" y1="177.0" x2="167.0" y2="193.0" stroke="#9ca3af" stroke-width="1.5" marker-end="url(#agray)"/>
 <rect x="24.0" y="194.0" width="286.0" height="64.0" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1" opacity="1"/>
 <text x="36.0" y="216.0" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>RuniPath.NormalizePath</text>
-<text x="36.0" y="234.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">앞뒤 &#x27;/&#x27; 제거, &#x27;//&#x27; 합침</text>
-<text x="36.0" y="249.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">&#x27;..&#x27; · &#x27;\&#x27; · 대소문자는 그대로</text>
+<text x="36.0" y="234.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">&#x27;//&#x27;·&#x27;.&#x27; 제거, &#x27;..&#x27; 해석</text>
+<text x="36.0" y="249.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">&#x27;\&#x27; · 대소문자는 이름 그대로</text>
 <rect x="330.0" y="194.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
-<text x="342.0" y="230.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>assets/runios/../lang\ko.json</text>
+<text x="342.0" y="230.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>assets/lang\ko.json</text>
 <rect x="665.0" y="194.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
-<text x="677.0" y="230.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>assets/runios/../lang\ko.json</text>
+<text x="677.0" y="230.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>assets/lang\ko.json</text>
 <line x1="167.0" y1="259.0" x2="167.0" y2="275.0" stroke="#9ca3af" stroke-width="1.5" marker-end="url(#agray)"/>
 <rect x="24.0" y="276.0" width="286.0" height="64.0" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1" opacity="1"/>
 <text x="36.0" y="298.0" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>PhysicalPath.Combine</text>
-<text x="36.0" y="316.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">targetPath / path</text>
+<text x="36.0" y="316.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Windows: 있을 수 없는 이름 거부</text>
 <text x="36.0" y="331.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">&#x27;/&#x27;만 운영체제 구분자로</text>
 <rect x="330.0" y="276.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
-<text x="342.0" y="312.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>/game/sa/assets/runios/../lang\ko.json</text>
+<text x="342.0" y="312.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>/game/sa/assets/lang\ko.json</text>
 <rect x="665.0" y="276.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
-<text x="677.0" y="312.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>C:\Game\SA\assets\runios\..\lang\ko.json</text>
+<text x="677.0" y="312.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>ArgumentException (\가 든 이름)</text>
 <line x1="167.0" y1="341.0" x2="167.0" y2="357.0" stroke="#9ca3af" stroke-width="1.5" marker-end="url(#agray)"/>
 <rect x="24.0" y="358.0" width="286.0" height="64.0" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1" opacity="1"/>
 <text x="36.0" y="380.0" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>PhysicalPath.NormalizePath</text>
-<text x="36.0" y="398.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Path.GetFullPath: &#x27;..&#x27; 해석</text>
-<text x="36.0" y="413.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Windows: &#x27;\&#x27;도 구분자, 전부 소문자</text>
+<text x="36.0" y="398.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Path.GetFullPath: 맨 앞 &#x27;..&#x27; 해석</text>
+<text x="36.0" y="413.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Windows: 전부 소문자</text>
 <rect x="330.0" y="358.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
 <text x="342.0" y="394.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>/game/sa/assets/lang\ko.json</text>
 <rect x="665.0" y="358.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
-<text x="677.0" y="394.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>c:\game\sa\assets\lang\ko.json</text>
+<text x="677.0" y="394.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>— (도달하지 않음)</text>
 <line x1="167.0" y1="423.0" x2="167.0" y2="439.0" stroke="#9ca3af" stroke-width="1.5" marker-end="url(#agray)"/>
 <rect x="24.0" y="440.0" width="286.0" height="64.0" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1" opacity="1"/>
 <text x="36.0" y="462.0" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold">샌드박스 (4장)</text>
@@ -49,5 +49,5 @@
 <rect x="330.0" y="440.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
 <text x="342.0" y="476.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">루트 안 → System.IO로</text>
 <rect x="665.0" y="440.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
-<text x="677.0" y="476.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">루트 안 → System.IO로</text>
+<text x="677.0" y="476.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal">—</text>
 </svg>

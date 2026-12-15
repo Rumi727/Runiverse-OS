@@ -78,6 +78,9 @@ CreateSymbolicLink
 `CopyFile`, `CopyDirectory`, `MoveFile`, `MoveDirectory`, `WriteAll*`, and `WriteLines` have default implementations, so a provider only implements them when it needs to.\
 `CreateSymbolicLink` is available only on providers whose `supportsSymbolicLink` is `true`. `PhysicalIOProvider` supports it.
 
+`Recreate(path)` creates a provider whose root is a subfolder of this provider. On a node, use `node.Recreate()`.\
+The original provider checks whether the new root leaves its root with the same rules as its other operations, so callers do not check it themselves. `Storage` uses it in the order scope → namespace → folder.
+
 ## RuniPath
 
 `RuniPath` is the platform-independent logical path used inside the project.\
@@ -89,19 +92,21 @@ The directory separator is always `/`. Leading and trailing `/` characters are r
 ```
 
 `RuniPath` does not follow Unix or Windows path rules directly.\
-Only `/` is treated as a path separator. Every other character remains part of a name.
+Only `/` is treated as a path separator. Every other character, including `\`, remains part of a name.
 
-This means `.` and `..` are not special traversal syntax in `RuniPath` itself.
+`.` and `..` are resolved during normalization. `.` is dropped, and `..` removes the name before it.\
+A `..` with no name left to remove stays at the start, which means the path points above its root (`IsOutsideRoot`).
 
 ```text
-assets/../lang
+assets/./runios/../lang  -> assets/lang
+a/../../b                -> ../b
 ```
 
-In this value, `..` is just a segment named `..`.\
-`RuniPath.NormalizePath` does not interpret dot segments.
+So the same location always has the same `RuniPath`, and every provider reads it as the same location.\
+`/` follows the same rule, so `(a / b) / c` equals `a / (b / c)`. `GetParentPath()` always equals `path / ".."`, so the parent of the empty path is `..`.
 
-However, once a `RuniPath` is combined with `PhysicalPath` and becomes a real file-system path, `Path.GetFullPath` and OS path rules apply.\
-So `RuniPath` itself is a logical path, but real file-system meaning can appear when it is resolved by a physical provider.
+Each provider decides how to handle a path outside its root. The virtual and Android providers throw `ArgumentException`, and the physical provider follows its sandbox policy.\
+On Windows, the physical provider rejects names that Windows would read as another location: names with `\` or `:`, names ending with a dot or a space, and reserved device names (`PhysicalPath.IsRepresentable`).
 
 ## PhysicalPath
 

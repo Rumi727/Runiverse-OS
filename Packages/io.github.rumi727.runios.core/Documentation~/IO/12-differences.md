@@ -25,6 +25,9 @@
 | 경로 대소문자 (열거 결과) | Windows: 소문자 / 그 밖: 유지 | 자식 | 유지 | 유지 | [1.5](01-paths.md#15-physicalpath-디스크에-닿을-때) |
 | `lastWriteTime` | 실제 값 | 자식 | 없음 | 생성 시각에서 안 바뀜 | [2.5](02-providers-and-nodes.md#25-ioentry와-filemetadata) |
 | 링크 | 정책에 따라 예외 | 자식 | — | — | [4.4](04-physical-and-sandbox.md#44-열거와-샌드박스) |
+| 루트 바깥 경로 (맨 앞 `..`) | 샌드박스 정책 (`Unrestricted`면 허용) | 자식 | `ArgumentException` | `ArgumentException` | [2.2](02-providers-and-nodes.md#22-iioprovider-읽기-계약) |
+| Windows에서 있을 수 없는 이름 | 존재 확인 `false`, 그 밖 `ArgumentException` | 자식 | — | 이름 그대로 | [1.5](01-paths.md#15-physicalpath-디스크에-닿을-때) |
+| `Recreate`, 새 루트가 없을 때 | 허용 | 자식 | 허용 | `DirectoryNotFoundException` | [2.2](02-providers-and-nodes.md#22-iioprovider-읽기-계약) |
 | 없는 파일 삭제 | 조용히 넘어감 | — | — | 예외 | [5.5](05-write-operations.md#55-공급자별-재정의) |
 | `Dispose` | 빈 메서드 | `leaveOpen`이 아니면 자식 dispose | 빈 메서드 | 빈 메서드 | [6.6](06-group-provider.md#66-dispose와-leaveopen) |
 
@@ -36,7 +39,7 @@
 | --- | --- |
 | 11행: 공급자 예로 "압축 파일, 원격 저장소"를 듦 | 그런 공급자는 없습니다. `IIOProvider.isIndependent`의 XML 주석([`#L25`](../../Runtime/IO/IIOProvider.cs#L25))도 압축 파일을 예로 듭니다. |
 | 45행: 읽기 API는 모두 비동기 | 시그니처는 비동기지만 Physical은 호출 스레드에서 동기로 끝납니다([4.5절](04-physical-and-sandbox.md#45-읽기쓰기는-동기로-끝난다)). |
-| 82~114행 (경로 규칙) | Windows 물리 경로 소문자화, Windows에서 `\`가 구분자가 되는 것, 루트 안에 머무는 `..`이 해석되어 통과하는 것은 적혀 있지 않습니다([1.5절](01-paths.md#15-physicalpath-디스크에-닿을-때)). |
+| 82~114행 (경로 규칙) | Windows 물리 경로 소문자화는 적혀 있지 않습니다([1.5절](01-paths.md#15-physicalpath-디스크에-닿을-때)). |
 | 183~187행: `BlockLinks`는 링크를 지나는 모든 경로를 막음 | `targetPath` 자신·조상은 검사하지 않고, `GetPhysicalPath`는 검사를 거치지 않으며, 열거 중 링크는 열거 전체를 끝냅니다([4.3](04-physical-and-sandbox.md#43-validatesandboxpolicy), [4.4](04-physical-and-sandbox.md#44-열거와-샌드박스), [4.6](04-physical-and-sandbox.md#46-샌드박스를-거치지-않는-길)). |
 | 195, 208행: 환경마다 서비스가 하나, "그 밖의 플랫폼"은 Player | Player 어셈블리는 WebGL도 제외하므로 WebGL에는 서비스가 없습니다([7.2절](07-streaming-assets.md#72-환경별-구현)). 기본 팩 생성 코드는 서비스가 여럿인 경우도 처리합니다. |
 | 197~220행 (에디터 StreamingAssets) | `EditorStreamingAssets`·`editorProvider`, 관리형 패키지의 읽기 전용 `PackageIOProvider`, `.meta` 열거, 패키지 사이 순서가 정해지지 않은 것은 적혀 있지 않습니다([7.3](07-streaming-assets.md#73-에디터-프로젝트와-패키지-겹치기), [7.5](07-streaming-assets.md#75-editorstreamingassets)). |

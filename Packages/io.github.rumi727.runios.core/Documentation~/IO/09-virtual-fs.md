@@ -110,6 +110,8 @@ stateDiagram-v2
     }
 ```
 
+가상 트리에는 루트 바깥이 없으므로, `GetNode`와 `CreateDirectory`는 맨 앞에 `..`이 남은 경로를 `ArgumentException`으로 거부합니다. 이 검사는 캐시를 보기 **전에** 합니다. 캐시 키를 만드는 `fullPath.Combine(path)`가 `..`을 해석하므로, 하위 디렉터리에서 `../x`를 찾으면 형제 노드 `x`의 캐시 키와 맞아떨어지기 때문입니다. `GetFile`, `GetDirectory`, `Attach` 등은 `GetNode(path.GetParentPath())`를 거치므로 같은 검사를 받습니다. 빈 경로의 부모는 `..`이므로([1.2절](01-paths.md#12-결합과-파생-경로)), `GetFile("")`은 부모를 찾기 전에 `null`을 돌려줍니다.
+
 ② 어느 디렉터리에서 찾든 루트 기준 전체 경로를 키로 쓰므로, 트리의 어느 위치에서 찾은 결과도 같은 캐시를 씁니다. 구조가 바뀌면(붙이기, 떼기, 지우기) 캐시 전체를 비웁니다([`InvalidateCache`](../../Runtime/IO/Virtual/VirtualDirectoryBase.cs#L443)). 부분 무효화는 하지 않습니다.
 
 > **관찰된 동작:** 자식 이름 사전(`SortedDictionary<string, …>`)은 기본 문자열 비교자(현재 문화권)를 쓰고([`VirtualDirectory.cs#L10`](../../Runtime/IO/Virtual/VirtualDirectory.cs#L10)), 경로 캐시는 `RuniPath`의 ordinal 비교를 씁니다.

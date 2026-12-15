@@ -78,6 +78,9 @@ CreateSymbolicLink
 `CopyFile`, `CopyDirectory`, `MoveFile`, `MoveDirectory`, `WriteAll*`, `WriteLines`는 기본 구현이 있어서 provider가 필요한 경우에만 직접 구현합니다.\
 `CreateSymbolicLink`는 `supportsSymbolicLink`가 `true`인 provider에서만 사용할 수 있습니다. `PhysicalIOProvider`가 이를 지원합니다.
 
+`Recreate(path)`는 provider 안의 하위 폴더를 루트로 하는 새 provider를 만듭니다. 노드에서는 `node.Recreate()`로 씁니다.\
+새 루트가 원래 루트를 벗어나는지는 원래 provider가 다른 작업과 같은 규칙으로 검사하므로, 호출하는 쪽에서 따로 검사하지 않습니다. `Storage`가 스코프 → 네임스페이스 → 폴더 순서로 이것을 씁니다.
+
 ## RuniPath
 
 `RuniPath`는 프로젝트 내부에서 사용하는 플랫폼 독립 경로입니다.\
@@ -89,19 +92,21 @@ CreateSymbolicLink
 ```
 
 `RuniPath`는 Unix 경로나 Windows 경로를 그대로 따라가지 않습니다.\
-`/`만 경로 구분자로 취급하고, 그 밖의 문자는 이름의 일부로 둡니다.
+`/`만 경로 구분자로 취급하고, 그 밖의 문자는 이름의 일부로 둡니다. 그래서 `\`도 이름의 일부입니다.
 
-그래서 `.`과 `..`도 `RuniPath` 자체에서는 특별한 디렉터리 이동 문법이 아닙니다.
+`.`과 `..`은 정규화할 때 해석합니다. `.`은 버리고, `..`은 바로 앞의 이름을 지웁니다.\
+지울 이름이 없는 `..`은 맨 앞에 남으며, 그 경로가 기준 루트보다 위를 가리킨다는 뜻입니다(`IsOutsideRoot`).
 
 ```text
-assets/../lang
+assets/./runios/../lang  -> assets/lang
+a/../../b                -> ../b
 ```
 
-위 값에서 `..`는 그냥 `..`라는 이름의 세그먼트입니다.\
-`RuniPath.NormalizePath`는 dot segment를 해석하지 않습니다.
+그래서 같은 위치는 항상 같은 `RuniPath`가 되고, 어느 공급자에 넘겨도 같은 위치를 가리킵니다.\
+`/` 결합도 같은 규칙을 따르므로 `(a / b) / c`와 `a / (b / c)`는 같습니다. `GetParentPath()`는 항상 `path / ".."`와 같아서, 빈 경로의 부모는 `..`입니다.
 
-다만 `PhysicalPath`와 결합되어 실제 파일 시스템 경로가 되는 순간에는 `Path.GetFullPath`와 OS 경로 규칙이 적용됩니다.\
-즉 `RuniPath` 자체는 논리 경로이지만, 물리 파일 시스템으로 내려갈 때는 실제 경로 의미가 다시 생길 수 있습니다.
+루트 바깥 경로를 어떻게 처리할지는 공급자가 정합니다. 가상 공급자와 Android 공급자는 `ArgumentException`을 던지고, Physical 공급자는 샌드박스 정책을 따릅니다.\
+Windows의 Physical 공급자는 `\`나 `:`가 든 이름, 점이나 공백으로 끝나는 이름, 예약된 장치 이름을 Windows가 다른 위치로 해석하지 않도록 거부합니다(`PhysicalPath.IsRepresentable`).
 
 ## PhysicalPath
 
