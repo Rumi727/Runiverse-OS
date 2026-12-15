@@ -300,10 +300,12 @@ namespace RuniOS.IO
 
         /// <summary>
         /// Normalizes a path string into the internal physical path format.<br/>
-        /// The path is first resolved with <see cref="Path.GetFullPath(string)"/>, then trailing separators outside the root are removed.
+        /// The path is first resolved with <see cref="Path.GetFullPath(string)"/>, then trailing separators outside the root are removed.<br/>
+        /// Letter case is kept as is on every platform, because whether case matters depends on each file system, not on the platform.
         /// <br/><br/>
         /// 경로 문자열을 내부 물리 경로 형식으로 정규화합니다.<br/>
-        /// 먼저 <see cref="Path.GetFullPath(string)"/>로 경로를 해석한 뒤, 루트 밖의 끝 구분자를 제거합니다.
+        /// 먼저 <see cref="Path.GetFullPath(string)"/>로 경로를 해석한 뒤, 루트 밖의 끝 구분자를 제거합니다.<br/>
+        /// 대소문자를 구분하는지는 플랫폼이 아니라 파일 시스템마다 다르므로, 모든 플랫폼에서 대소문자를 그대로 유지합니다.
         /// </summary>
         /// <param name="path">
         /// The path string to normalize.<br/>
@@ -329,11 +331,7 @@ namespace RuniOS.IO
             while (trimmedLength > rootLength && (fullPath[trimmedLength - 1] == Path.DirectorySeparatorChar || fullPath[trimmedLength - 1] == Path.AltDirectorySeparatorChar))
                 trimmedLength--;
 
-#if UNITY_EDITOR_WINDOWS || (!UNITY_EDITOR && UNITY_STANDALONE_WINDOWS)
-            bool needsCopy = true;
-#else
             bool needsCopy = trimmedLength != fullPath.Length || fullPath.Contains(Path.AltDirectorySeparatorChar);
-#endif
             if (!needsCopy)
                 return fullPath;
 
@@ -342,9 +340,6 @@ namespace RuniOS.IO
                 for (int i = 0; i < span.Length; i++)
                 {
                     char c = state[i];
-#if UNITY_EDITOR_WINDOWS || (!UNITY_EDITOR && UNITY_STANDALONE_WINDOWS)
-                    c = char.ToLowerInvariant(c);
-#endif
                     if (c == Path.AltDirectorySeparatorChar)
                         span[i] = Path.DirectorySeparatorChar;
                     else
