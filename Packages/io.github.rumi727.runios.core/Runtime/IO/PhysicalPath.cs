@@ -199,10 +199,18 @@ namespace RuniOS.IO
         /// The normalized physical path produced by combining this path and <paramref name="path"/>.<br/>
         /// 현재 경로와 <paramref name="path"/>를 결합해 만든 정규화된 물리 경로를 반환합니다.
         /// </returns>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="path"/> contains a name that cannot exist on the current file system. See <see cref="IsRepresentable"/>.<br/>
+        /// <paramref name="path"/>에 현재 파일 시스템에 있을 수 없는 이름이 들어 있는 경우 발생합니다. <see cref="IsRepresentable"/>를 참고하세요.
+        /// </exception>
         public readonly PhysicalPath Combine(RuniPath path)
         {
             if (path.length == 0)
                 return this;
+
+            // 있을 수 없는 이름을 그대로 넘기면 운영체제가 다른 위치로 해석하므로, 결합하기 전에 거부합니다.
+            if (!IsRepresentable(path))
+                throw new ArgumentException($"The path '{path}' contains a name that cannot exist on this file system.", nameof(path));
 
             return (PhysicalPath)string.Create(length + 1 + path.length, (left: this, right: path), static (span, state) =>
             {
@@ -242,6 +250,51 @@ namespace RuniOS.IO
         /// 현재 경로와 <paramref name="path"/>를 결합해 만든 정규화된 물리 경로를 반환합니다.
         /// </returns>
         public readonly PhysicalPath Combine(string path) => Combine((RuniPath)path);
+
+        /// <summary>
+        /// Determines whether every name in the specified logical path can exist on the current file system.<br/>
+        /// 지정된 논리 경로의 모든 이름이 현재 파일 시스템에 있을 수 있는지 확인합니다.
+        /// </summary>
+        /// <param name="path">
+        /// The logical path to inspect.<br/>
+        /// 검사할 논리 경로입니다.
+        /// </param>
+        /// <returns>
+        /// <see langword="true"/> if every name can exist; otherwise, <see langword="false"/>.<br/>
+        /// 모든 이름이 있을 수 있으면 <see langword="true"/>를 반환하고, 그렇지 않으면 <see langword="false"/>를 반환합니다.
+        /// </returns>
+        /// <remarks>
+        /// <para>On Windows, a name is rejected when Windows would read it as a different location instead of failing:</para>
+        /// <list type="bullet">
+        /// <item><description>it contains <c>\</c> or <c>:</c>,</description></item>
+        /// <item><description>it ends with <c>.</c> or a space,</description></item>
+        /// <item><description>or it is a reserved device name such as <c>CON</c>.</description></item>
+        /// </list>
+        /// <para>Leading <c>..</c> segments are not names and are left to the sandbox. On other platforms, every name is accepted.</para>
+        /// <br/><br/>
+        /// <para>Windows에서는 실패하지 않고 다른 위치로 해석되는 이름을 거부합니다.</para>
+        /// <list type="bullet">
+        /// <item><description><c>\</c>나 <c>:</c>가 들어 있는 이름</description></item>
+        /// <item><description><c>.</c>이나 공백으로 끝나는 이름</description></item>
+        /// <item><description><c>CON</c> 같은 예약된 장치 이름</description></item>
+        /// </list>
+        /// <para>맨 앞의 <c>..</c> 세그먼트는 이름이 아니므로 샌드박스에 맡깁니다. 다른 플랫폼에서는 모든 이름을 받아들입니다.</para>
+        /// </remarks>
+        public static bool IsRepresentable(RuniPath path)
+        {
+#if UNITY_EDITOR_WINDOWS || (!UNITY_EDITOR && UNITY_STANDALONE_WINDOWS)
+            foreach (var segment in path.GetSegmentsSpan())
+            {
+                if (segment is "..")
+                    continue;
+
+                if (segment.IndexOfAny('\\', ':') >= 0 || segment[^1] is '.' or ' ' || RuniPathUtility.IsWindowsReservedName(segment))
+                    return false;
+            }
+#endif
+
+            return true;
+        }
 
 
 

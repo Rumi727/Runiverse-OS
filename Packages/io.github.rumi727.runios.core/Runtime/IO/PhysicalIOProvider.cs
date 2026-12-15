@@ -98,15 +98,19 @@ namespace RuniOS.IO
         public bool IsSameTarget(IIOProvider other) => other is PhysicalIOProvider otherPhysical && targetPath == otherPhysical.targetPath && sandboxPolicy == otherPhysical.sandboxPolicy;
 
         /// <inheritdoc/>
-        public UniTask<bool> DirectoryExists(RuniPath path, CancellationToken cancellationToken = default) => UniTask.FromResult(Directory.Exists(ResolveFullPath(path)));
+        public UniTask<bool> DirectoryExists(RuniPath path, CancellationToken cancellationToken = default) => UniTask.FromResult(PhysicalPath.IsRepresentable(path) && Directory.Exists(ResolveFullPath(path)));
 
         /// <inheritdoc/>
-        public UniTask<bool> FileExists(RuniPath path, CancellationToken cancellationToken = default) => UniTask.FromResult(File.Exists(ResolveFullPath(path)));
+        public UniTask<bool> FileExists(RuniPath path, CancellationToken cancellationToken = default) => UniTask.FromResult(PhysicalPath.IsRepresentable(path) && File.Exists(ResolveFullPath(path)));
 
         #region Entry
         /// <inheritdoc/>
         public UniTask<IOEntry?> GetEntry(RuniPath path, CancellationToken cancellationToken = default)
         {
+            // 있을 수 없는 이름의 파일은 없는 파일과 같습니다.
+            if (!PhysicalPath.IsRepresentable(path))
+                return UniTask.FromResult<IOEntry?>(null);
+
             string fullPath = ResolveFullPath(path);
             var info = new FileInfo(fullPath);
             if (!info.Exists)
