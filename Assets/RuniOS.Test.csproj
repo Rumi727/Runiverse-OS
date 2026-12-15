@@ -44,6 +44,7 @@
     <UpmProjectReference Include="Unity.TextMeshPro.gen.csproj" />
     <UpmProjectReference Include="RuniOS.UIElements.csproj" />
     <UpmProjectReference Include="UniTask.gen.csproj" />
+    <UpmProjectReference Include="UniTask.Linq.gen.csproj" />
     <UpmProjectReference Include="UnityEngine.UI.gen.csproj" />
     <UpmProjectReference Include="UnityEditor.UI.gen.csproj" />
     <UpmProjectReference Include="Unity.RenderPipelines.Core.Runtime.gen.csproj" />
