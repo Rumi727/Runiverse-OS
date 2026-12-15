@@ -56,7 +56,7 @@ namespace RuniOS.Editor
         /// The sandbox policy applied before physical file-system access.<br/>
         /// 실제 파일 시스템 접근 전에 적용할 샌드박스 정책입니다.
         /// </param>
-        public PackageIOProvider(PackageInfo package, PhysicalPath targetPath, SandboxPolicy sandboxPolicy = SandboxPolicy.BlockLinks)
+        public PackageIOProvider(PackageInfo package, PhysicalPath targetPath, SandboxPolicy sandboxPolicy = SandboxPolicy.AllowInternalLinks | SandboxPolicy.AllowNonLinkReparsePoints)
         {
             this.package = package;
             physicalProvider = new PhysicalIOProvider(targetPath, sandboxPolicy);

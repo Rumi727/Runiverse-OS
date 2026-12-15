@@ -34,7 +34,7 @@ namespace RuniOS.IO
         /// The sandbox policy applied before physical file-system access.<br/>
         /// 실제 파일 시스템 접근 전에 적용할 샌드박스 정책입니다.
         /// </param>
-        public PhysicalIOProvider(PhysicalPath targetPath, SandboxPolicy sandboxPolicy = SandboxPolicy.BlockLinks) : this(targetPath, sandboxPolicy, ServiceRegistry.Get<IFinalPathResolverService>()) { }
+        public PhysicalIOProvider(PhysicalPath targetPath, SandboxPolicy sandboxPolicy = SandboxPolicy.AllowInternalLinks | SandboxPolicy.AllowNonLinkReparsePoints) : this(targetPath, sandboxPolicy, ServiceRegistry.Get<IFinalPathResolverService>()) { }
 
         // Recreate는 서비스를 다시 조회하지 않고 부모의 것을 물려받습니다.
         PhysicalIOProvider(PhysicalPath targetPath, SandboxPolicy sandboxPolicy, IFinalPathResolverService? finalPathResolver)
