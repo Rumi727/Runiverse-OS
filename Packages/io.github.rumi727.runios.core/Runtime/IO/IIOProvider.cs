@@ -227,7 +227,7 @@ namespace RuniOS.IO
         {
             await using var stream = await OpenRead(path, cancellationToken);
             using var reader = new StreamReader(stream);
-            return await reader.ReadToEndAsync();
+            return await reader.ReadToEndAsync(cancellationToken);
         }
 
         /// <summary>
@@ -258,7 +258,7 @@ namespace RuniOS.IO
             {
                 ct.ThrowIfCancellationRequested();
 
-                string? line = await reader.ReadLineAsync();
+                string? line = await reader.ReadLineAsync(ct);
                 if (line == null) break;
 
                 await writer.YieldAsync(line);
