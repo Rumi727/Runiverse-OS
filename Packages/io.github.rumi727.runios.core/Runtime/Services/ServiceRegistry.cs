@@ -1,7 +1,9 @@
 #nullable enable
 using RuniOS.Resource;
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 
 namespace RuniOS.Services
 {
@@ -15,11 +17,17 @@ namespace RuniOS.Services
     /// </remarks>
     public static class ServiceRegistry
     {
+        // Guards the registration state and the caches derived from it: services, registriesById,
+        // servicesByContract, and serviceTypes must always describe the same set of registered services.
+        // IService.isAvailable is service code, so it is never evaluated under this lock.
+        static readonly Lock registryLock = new();
         static readonly HashSet<IService> services = [];
         static readonly Dictionary<Identifier, IService> registriesById = [];
         static readonly Dictionary<Type, IService[]> servicesByContract = [];
-        static readonly Dictionary<Type, Identifier> defaultIds = [];
         static Type[]? serviceTypes;
+
+        // Each default is updated on its own per contract type, so it is not guarded by registryLock.
+        static readonly ConcurrentDictionary<Type, Identifier> defaultIds = new();
 
         /// <summary>
         /// Registers the specified service.<br/>
@@ -35,12 +43,15 @@ namespace RuniOS.Services
         /// </exception>
         public static void Register(IService service)
         {
-            if (!registriesById.TryAdd(service.id, service))
-                throw new InvalidOperationException($"Registry ID conflict: {service.id}");
+            lock (registryLock)
+            {
+                if (!registriesById.TryAdd(service.id, service))
+                    throw new InvalidOperationException($"Registry ID conflict: {service.id}");
 
-            services.Add(service);
-            servicesByContract.Clear();
-            serviceTypes = null;
+                services.Add(service);
+                servicesByContract.Clear();
+                serviceTypes = null;
+            }
         }
 
         /// <summary>
@@ -57,15 +68,18 @@ namespace RuniOS.Services
         /// </exception>
         public static void Unregister(IService service)
         {
-            if (Get(service.id) is not { } otherService)
-                throw new InvalidOperationException($"Unregistered registry: {service.id}");
-            if (service != otherService)
-                throw new InvalidOperationException($"Unregistered registry instance: {service.id}");
+            lock (registryLock)
+            {
+                if (!registriesById.TryGetValue(service.id, out IService? otherService))
+                    throw new InvalidOperationException($"Unregistered registry: {service.id}");
+                if (service != otherService)
+                    throw new InvalidOperationException($"Unregistered registry instance: {service.id}");
 
-            services.Remove(service);
-            registriesById.Remove(service.id);
-            servicesByContract.Clear();
-            serviceTypes = null;
+                services.Remove(service);
+                registriesById.Remove(service.id);
+                servicesByContract.Clear();
+                serviceTypes = null;
+            }
         }
 
         /// <summary>
@@ -89,7 +103,7 @@ namespace RuniOS.Services
             if (serviceId is { } id)
                 defaultIds[type] = id;
             else
-                defaultIds.Remove(type);
+                defaultIds.TryRemove(type, out _);
         }
 
         /// <summary>
@@ -150,7 +164,11 @@ namespace RuniOS.Services
         /// The matching service, or <see langword="null"/> when no service is registered with the identifier.<br/>
         /// 일치하는 서비스를 반환하며, 해당 식별자로 등록된 서비스가 없으면 <see langword="null"/>을 반환합니다.
         /// </returns>
-        public static IService? Get(Identifier identifier) => registriesById.GetValueOrDefault(identifier);
+        public static IService? Get(Identifier identifier)
+        {
+            lock (registryLock)
+                return registriesById.GetValueOrDefault(identifier);
+        }
 
         /// <summary>
         /// Gets the service for the contract type <typeparamref name="T"/>.<br/>
@@ -242,10 +260,19 @@ namespace RuniOS.Services
         /// 등록된 모든 서비스를 가져옵니다.
         /// </summary>
         /// <returns>
-        /// A read-only set containing all registered services.<br/>
-        /// 등록된 모든 서비스를 포함하는 읽기 전용 집합을 반환합니다.
+        /// A read-only set containing all services registered at the time of the call.<br/>
+        /// 호출 시점에 등록된 모든 서비스를 포함하는 읽기 전용 집합을 반환합니다.
         /// </returns>
-        public static ReadOnlySet<IService> GetAll() => services.AsReadOnly();
+        /// <remarks>
+        /// The returned set is a copy and does not reflect services registered or unregistered later.<br/>
+        /// 반환된 집합은 복사본이므로 이후에 등록하거나 등록 해제한 서비스를 반영하지 않습니다.
+        /// </remarks>
+        public static ReadOnlySet<IService> GetAll()
+        {
+            // A live view of services could not be read safely while another thread registers, so each call copies it.
+            lock (registryLock)
+                return new HashSet<IService>(services).AsReadOnly();
+        }
 
         /// <summary>
         /// Gets all registered services that are instances of the contract type <typeparamref name="T"/>.<br/>
@@ -279,10 +306,13 @@ namespace RuniOS.Services
         /// </remarks>
         public static IReadOnlyList<IService> GetAll(Type type)
         {
-            if (!servicesByContract.TryGetValue(type, out IService[]? array))
-                servicesByContract[type] = array = [..services.Where(type.IsInstanceOfType)];
+            lock (registryLock)
+            {
+                if (!servicesByContract.TryGetValue(type, out IService[]? array))
+                    servicesByContract[type] = array = [..services.Where(type.IsInstanceOfType)];
 
-            return array;
+                return array;
+            }
         }
 
         /// <summary>
@@ -300,11 +330,17 @@ namespace RuniOS.Services
         /// The result is indexed on its first request and discarded whenever a service is registered or unregistered.<br/>
         /// 결과는 처음 요청할 때 인덱싱되며, 서비스를 등록하거나 등록 해제할 때마다 폐기됩니다.
         /// </remarks>
-        public static IReadOnlyList<Type> GetServiceTypes() => serviceTypes ??=
-        [
-            ..services.SelectMany(x => x.GetType().GetInterfaces())
-                .Where(x => x != typeof(IService) && typeof(IService).IsAssignableFrom(x))
-                .Distinct()
-        ];
+        public static IReadOnlyList<Type> GetServiceTypes()
+        {
+            lock (registryLock)
+            {
+                return serviceTypes ??=
+                [
+                    ..services.SelectMany(x => x.GetType().GetInterfaces())
+                        .Where(x => x != typeof(IService) && typeof(IService).IsAssignableFrom(x))
+                        .Distinct()
+                ];
+            }
+        }
     }
 }
