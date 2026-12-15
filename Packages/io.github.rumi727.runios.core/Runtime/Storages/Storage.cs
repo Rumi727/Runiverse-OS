@@ -78,10 +78,14 @@ namespace RuniOS.Storages
         /// <paramref name="path"/>에 식별자에서 허용되지 않는 문자가 있는 경우 발생합니다.
         /// </exception>
         /// <exception cref="ArgumentException">
-        /// Thrown when <paramref name="scope"/> is <see langword="default"/>, or a segment of the namespace or <paramref name="path"/> ends with a dot.<br/>
-        /// <paramref name="scope"/>가 <see langword="default"/>이거나, 네임스페이스나 <paramref name="path"/>의 세그먼트가 점으로 끝나는 경우 발생합니다.
+        /// Thrown when <paramref name="scope"/> is <see langword="default"/>, or <paramref name="path"/> contains a name that cannot exist on the current file system (see <see cref="PhysicalPath.IsRepresentable"/>).<br/>
+        /// <paramref name="scope"/>가 <see langword="default"/>이거나, <paramref name="path"/>에 현재 파일 시스템에 있을 수 없는 이름이 들어 있는 경우 발생합니다(<see cref="PhysicalPath.IsRepresentable"/> 참고).
         /// </exception>
-        public IWritableIOProvider GetWritableProvider(StorageScope scope, string path) => new PhysicalIOProvider(GetPhysicalPath(scope, path));
+        /// <exception cref="UnauthorizedAccessException">
+        /// Thrown when <paramref name="path"/> leaves the namespace folder, or the folder is reached through a link.<br/>
+        /// <paramref name="path"/>가 네임스페이스 폴더를 벗어나거나, 링크를 거쳐 폴더에 닿는 경우 발생합니다.
+        /// </exception>
+        public IWritableIOProvider GetWritableProvider(StorageScope scope, string path) => GetFolderProvider(scope, new Identifier(nameSpace, path));
 
         /// <summary>
         /// Gets a provider for reading the folder identified by the specified <paramref name="identifier"/>, regardless of its owner.<br/>
@@ -100,31 +104,28 @@ namespace RuniOS.Storages
         /// 폴더의 프로바이더를 반환합니다. 폴더 자체는 만들지 않으므로 없을 수 있습니다.
         /// </returns>
         /// <exception cref="ArgumentException">
-        /// Thrown when <paramref name="scope"/> is <see langword="default"/>, or a segment of <paramref name="identifier"/> ends with a dot.<br/>
-        /// <paramref name="scope"/>가 <see langword="default"/>이거나, <paramref name="identifier"/>의 세그먼트가 점으로 끝나는 경우 발생합니다.
+        /// Thrown when <paramref name="scope"/> is <see langword="default"/>, or <paramref name="identifier"/> contains a name that cannot exist on the current file system (see <see cref="PhysicalPath.IsRepresentable"/>).<br/>
+        /// <paramref name="scope"/>가 <see langword="default"/>이거나, <paramref name="identifier"/>에 현재 파일 시스템에 있을 수 없는 이름이 들어 있는 경우 발생합니다(<see cref="PhysicalPath.IsRepresentable"/> 참고).
         /// </exception>
-        public static IIOProvider GetProvider(StorageScope scope, Identifier identifier) => new PhysicalIOProvider(ResolvePath(scope, identifier));
+        /// <exception cref="UnauthorizedAccessException">
+        /// Thrown when the path of <paramref name="identifier"/> leaves its namespace folder, or the folder is reached through a link.<br/>
+        /// <paramref name="identifier"/>의 경로가 네임스페이스 폴더를 벗어나거나, 링크를 거쳐 폴더에 닿는 경우 발생합니다.
+        /// </exception>
+        public static IIOProvider GetProvider(StorageScope scope, Identifier identifier) => GetFolderProvider(scope, identifier);
 
-        internal PhysicalPath GetPhysicalPath(StorageScope scope, string path) => ResolvePath(scope, new Identifier(nameSpace, path));
+        internal PhysicalPath GetPhysicalPath(StorageScope scope, string path) => GetFolderProvider(scope, new Identifier(nameSpace, path)).targetPath;
 
-        static PhysicalPath ResolvePath(StorageScope scope, Identifier identifier)
-        {
-            PhysicalPath scopePath = GetScopePath(scope);
+        // 네임스페이스와 경로를 따로 Recreate해야 경로의 ".."이 다른 네임스페이스의 폴더로 넘어가지 못합니다. 루트 밖 검사는 각 단계의 공급자가 맡습니다.
+        static PhysicalIOProvider GetFolderProvider(StorageScope scope, Identifier identifier) => GetScopeProvider(scope).Recreate(RuniPath.From(identifier.nameSpace)).Recreate(identifier.path);
 
-            // ".."은 프로바이더의 루트 자체를 밖으로 옮기므로 프로바이더의 샌드박스가 막지 못합니다.
-            // Windows는 이름 끝의 점을 지우므로, "runios."처럼 점으로 끝나는 이름도 다른 폴더와 겹칩니다.
-            if (RuniPathUtility.HasSegmentEndingWithDot(identifier.nameSpace) || RuniPathUtility.HasSegmentEndingWithDot(identifier.path.value))
-                throw new ArgumentException($"A segment of a storage identifier cannot end with '.': '{identifier}'", nameof(identifier));
+        internal static PhysicalPath GetScopePath(StorageScope scope) => GetScopeProvider(scope).targetPath;
 
-            return scopePath / identifier.nameSpace / identifier.path;
-        }
-
-        internal static PhysicalPath GetScopePath(StorageScope scope)
+        static PhysicalIOProvider GetScopeProvider(StorageScope scope)
         {
             if (scope.root.IsEmpty())
                 throw new ArgumentException("The storage scope does not refer to any location.", nameof(scope));
 
-            return rootPath / scope.root;
+            return new PhysicalIOProvider(rootPath).Recreate(scope.root);
         }
     }
 }

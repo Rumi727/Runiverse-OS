@@ -279,11 +279,16 @@ namespace RuniOS.Resource
         /// <summary>
         /// 네임스페이스의 유효성을 검사합니다.
         /// 허용되는 문자: 'a-z', '0-9', '.', '-', '_'
+        /// 네임스페이스는 이름 하나이므로 '.'과 '..'은 허용하지 않습니다.
         /// </summary>
         public static bool IsNamespaceValid([NotNullWhen(false)] string? nameSpace)
         {
             if (string.IsNullOrEmpty(nameSpace))
                 return true; // 빈 문자열 또는 null은 유효한 네임스페이스로 간주 (기본값을 사용하거나 생략 가능)
+
+            // 경로로 쓰면 "."은 사라지고 ".."은 위 폴더가 되어, 다른 네임스페이스의 폴더를 가리키게 됩니다.
+            if (nameSpace is "." or "..")
+                return false;
 
             return nameSpace.All(static item =>
                 (item >= 'a' && item <= 'z') || (item >= '0' && item <= '9') || item == '.' || item == '-' || item == '_');
@@ -304,7 +309,7 @@ namespace RuniOS.Resource
 
 
 
-        public static string GetInvalidNamespaceMessage(string? nameSpace) => $"Invalid namespace: '{nameSpace}'. Allowed characters are 'a-z', '0-9', '.', '-', and '_'.";
+        public static string GetInvalidNamespaceMessage(string? nameSpace) => $"Invalid namespace: '{nameSpace}'. Allowed characters are 'a-z', '0-9', '.', '-', and '_', and it cannot be '.' or '..'.";
 
         public static string GetInvalidPathMessage(RuniPath path) => $"Invalid path: '{path}'. Allowed characters are 'a-z', '0-9', '.', '/', '-', and '_'.";
     }
