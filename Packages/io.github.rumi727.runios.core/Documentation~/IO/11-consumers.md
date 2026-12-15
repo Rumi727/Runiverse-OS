@@ -44,7 +44,7 @@ IO 시스템을 실제로 어떻게 쓰는지 core와 다른 패키지의 대표
 120     await assetFolder.dir.GetDirectories()                  // 네임스페이스 = assets/ 아래 폴더
 ```
 
-팩은 공급자의 종류를 모릅니다. 디스크 폴더(`ResourcePack.Create(PhysicalPath)`는 기본 정책 `BlockLinks`의 `PhysicalIOProvider`를 만듦, [`#L62`](../../Runtime/Resource/ResourcePack.Static.cs#L62)), StreamingAssets 서비스의 공급자, 에디터의 겹친 공급자가 모두 같은 코드로 읽힙니다.
+팩은 공급자의 종류를 모릅니다. 디스크 폴더(`ResourcePack.Create(PhysicalPath)`는 기본 정책(`AllowInternalLinks | AllowNonLinkReparsePoints`)의 `PhysicalIOProvider`를 만듦, [`#L62`](../../Runtime/Resource/ResourcePack.Static.cs#L62)), StreamingAssets 서비스의 공급자, 에디터의 겹친 공급자가 모두 같은 코드로 읽힙니다.
 
 기본 팩(`runios:vanilla`)은 등록된 StreamingAssets 서비스의 공급자로 만듭니다.
 

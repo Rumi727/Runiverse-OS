@@ -183,15 +183,18 @@ var provider = new PhysicalIOProvider((PhysicalPath)"./Packs/MyPack");
 IONode packInfo = provider.rootNode.CreateChild("pack.json");
 ```
 
-`SandboxPolicy` selects how physical paths are validated. The default is `SandboxPolicy.BlockLinks`.
+`SandboxPolicy` selects how physical paths are validated. It is a flags enum, so combine only what you want to allow. The default is `SandboxPolicy.AllowInternalLinks | SandboxPolicy.AllowNonLinkReparsePoints`.
 
 | Value | Behavior |
 | --- | --- |
-| `BlockLinks` | Blocks every path that passes through a symbolic link or reparse point. |
-| `AllowInternalLinks` | Allows symbolic links whose final target stays inside the provider root, and blocks links that escape it. |
-| `Unrestricted` | Performs no validation. |
+| `BlockLinks` | `0`. Blocks every path that passes through a symbolic link or reparse point. |
+| `AllowNonLinkReparsePoints` | Allows reparse points that do not redirect the path (for example OneDrive placeholders and compressed files). |
+| `AllowInternalLinks` | Allows symbolic links and junctions whose final location stays inside the provider root, and blocks links that escape it. |
+| `Unrestricted` | Performs no validation. The other flags are ignored. |
 
-Paths that escape the provider root (for example with `..`) are always blocked unless the policy is `Unrestricted`. With `AllowInternalLinks`, reparse points that are not links (for example OneDrive placeholders) are allowed.
+Paths that escape the provider root (for example with `..`) are always blocked unless the policy is `Unrestricted`. Links are judged by the final location the operating system resolves, and are checked every time a path is used. Hard links, and paths that change between the check and the use, are not checked.
+
+When an `IFinalPathResolverService` is registered (Linux, Windows), the provider asks the operating system for the final path, which costs the same regardless of path depth; otherwise it resolves the path itself.
 
 Special cases can use `SandboxPolicy.Unrestricted`.\
 For example, `PlayerStreamingAssetsService` and `EditorStreamingAssetsService` use unvalidated physical providers when wrapping Unity-provided `StreamingAssets` paths.

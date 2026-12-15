@@ -40,16 +40,16 @@
 
 ## 10.3 위치에서 공급자로
 
-`FileLocation.ioProvider`가 위치를 IO 시스템으로 잇는 다리입니다. 플랫폼 구현은 마운트 지점을 루트로 하는 `PhysicalIOProvider`를 기본 정책(`BlockLinks`)으로 만듭니다(예: `io.github.rumi727.runios.linux`의 `LinuxDeviceLocation.cs:95`, `io.github.rumi727.runios.windows`의 `WindowsDeviceLocation.cs:78`).
+`FileLocation.ioProvider`가 위치를 IO 시스템으로 잇는 다리입니다. 플랫폼 구현은 마운트 지점을 루트로 하는 `PhysicalIOProvider`를 기본 정책(`AllowInternalLinks | AllowNonLinkReparsePoints`)으로 만듭니다(예: `io.github.rumi727.runios.linux`의 `LinuxDeviceLocation.cs:95`, `io.github.rumi727.runios.windows`의 `WindowsDeviceLocation.cs:78`).
 
 ```mermaid
 flowchart LR
     svc["IDeviceLocationService<br/>(플랫폼 패키지)"] -->|EnumerateLocations| loc["DeviceLocation"]
-    loc -->|ioProvider| pp["PhysicalIOProvider<br/>mountPoint, BlockLinks"]
+    loc -->|ioProvider| pp["PhysicalIOProvider<br/>mountPoint, 기본 정책"]
     pp -->|rootNode| node["IONode"]
     root["IRootAccessService"] -->|RequestRoot| any["IIOProvider?"]
 ```
 
-파일 브라우저(`io.github.rumi727.runios.uielements`의 [`FileSystemBrowser.GetNodeFromPhysicalRoot`](../../../io.github.rumi727.runios.uielements/Runtime/UIElements/IO/FileSystemBrowser.cs#L317))는 위치를 열 때 이 공급자를 그대로 쓰지 않고, 드라이브 루트(`/`, `C:\`)마다 하나씩 캐시한 `Unrestricted` 공급자의 노드로 바꿔 엽니다. 그래서 어느 위치에서 열었든 같은 드라이브면 같은 공급자를 쓰고, 위치의 마운트 지점보다 위로도 올라갈 수 있습니다. 그 대신 위치가 만든 공급자의 `BlockLinks` 정책은 브라우저에서는 적용되지 않습니다.
+파일 브라우저(`io.github.rumi727.runios.uielements`의 [`FileSystemBrowser.GetNodeFromPhysicalRoot`](../../../io.github.rumi727.runios.uielements/Runtime/UIElements/IO/FileSystemBrowser.cs#L317))는 위치를 열 때 이 공급자를 그대로 쓰지 않고, 드라이브 루트(`/`, `C:\`)마다 하나씩 캐시한 `Unrestricted` 공급자의 노드로 바꿔 엽니다. 그래서 어느 위치에서 열었든 같은 드라이브면 같은 공급자를 쓰고, 위치의 마운트 지점보다 위로도 올라갈 수 있습니다. 그 대신 위치가 만든 공급자의 샌드박스 정책은 브라우저에서는 적용되지 않습니다.
 
 > **관찰된 동작:** `IRootAccessService`를 구현한 서비스는 현재 저장소에 없습니다.

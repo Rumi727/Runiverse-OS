@@ -183,15 +183,18 @@ var provider = new PhysicalIOProvider((PhysicalPath)"./Packs/MyPack");
 IONode packInfo = provider.rootNode.CreateChild("pack.json");
 ```
 
-`SandboxPolicy`로 물리 경로를 검증하는 방식을 고릅니다. 기본값은 `SandboxPolicy.BlockLinks`입니다.
+`SandboxPolicy`로 물리 경로를 검증하는 방식을 고릅니다. 플래그이므로 허용할 것만 골라 조합합니다. 기본값은 `SandboxPolicy.AllowInternalLinks | SandboxPolicy.AllowNonLinkReparsePoints`입니다.
 
 | 값 | 동작 |
 | --- | --- |
-| `BlockLinks` | 심볼릭 링크나 재분석 지점을 지나는 모든 경로를 차단합니다. |
-| `AllowInternalLinks` | 최종 대상이 provider 루트 안에 있는 심볼릭 링크는 허용하고, 루트 밖으로 벗어나는 링크는 차단합니다. |
-| `Unrestricted` | 검증하지 않습니다. |
+| `BlockLinks` | `0`. 심볼릭 링크나 재분석 지점을 지나는 모든 경로를 차단합니다. |
+| `AllowNonLinkReparsePoints` | 경로를 바꾸지 않는 재분석 지점(예: OneDrive 자리 표시자, 압축 파일)을 허용합니다. |
+| `AllowInternalLinks` | 최종 위치가 provider 루트 안에 있는 심볼릭 링크와 정션은 허용하고, 루트 밖으로 벗어나는 링크는 차단합니다. |
+| `Unrestricted` | 검증하지 않습니다. 다른 플래그는 무시합니다. |
 
-루트 밖으로 벗어나는 경로(`..` 등)는 `Unrestricted`가 아니면 항상 차단됩니다. `AllowInternalLinks`에서 링크가 아닌 재분석 지점(예: OneDrive 자리 표시자)은 허용됩니다.
+루트 밖으로 벗어나는 경로(`..` 등)는 `Unrestricted`가 아니면 항상 차단됩니다. 링크는 운영체제가 해석하는 것과 같은 최종 위치로 판정하며, 경로를 사용할 때마다 검사합니다. 하드 링크와, 검사와 사용 사이에 경로가 바뀌는 경우는 검사하지 않습니다.
+
+`IFinalPathResolverService`가 등록되어 있으면(Linux, Windows) 운영체제에 최종 경로를 물어 경로 깊이와 상관없이 빠르게 검사하고, 없으면 provider가 직접 해석합니다.
 
 특수한 경우에는 `SandboxPolicy.Unrestricted`를 사용할 수 있습니다.\
 예를 들어 `PlayerStreamingAssetsService`와 `EditorStreamingAssetsService`는 Unity가 제공한 `StreamingAssets` 경로를 그대로 다루기 위해 검증하지 않는 물리 provider를 사용합니다.
