@@ -245,7 +245,7 @@ namespace RuniOS.Resource
                         Debug.RuntimeLogError($"Failed to unload asset '{displayName}'! The exception is: {e}", GetType().Name);
                     }
 
-                    Debug.Log($"Unloaded asset '{displayName}'", GetType().Name);
+                    //Debug.Log($"Unloaded asset '{displayName}'", GetType().Name);
                 });
 
 #if UNITY_EDITOR || UNITY_ENABLE_CHECKS
