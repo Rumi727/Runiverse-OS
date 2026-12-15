@@ -80,7 +80,7 @@ IO 시스템을 실제로 어떻게 쓰는지 core와 다른 패키지의 대표
     }
 ```
 
-① 열거를 두 번 하지 않으려고 에셋 매처와 보조 파일(사이드카 `.json`) 매처를 [`PatternMatcherSet`](03-enumeration-and-matchers.md#32-매처)으로 합칩니다. ② 확장자를 뗀 경로가 식별자가 되므로, [1.4절](01-paths.md#14-fileextension과-확장자-규칙)의 확장자 규칙과 [1.5절](01-paths.md#15-physicalpath-디스크에-닿을-때)의 Windows 소문자화가 식별자에 그대로 반영됩니다. ③ 열거 엔트리의 경로가 루트 기준이라 `Bind`를 씁니다([2.4절](02-providers-and-nodes.md#24-ionode-공급자--경로)).
+① 열거를 두 번 하지 않으려고 에셋 매처와 보조 파일(사이드카 `.json`) 매처를 [`PatternMatcherSet`](03-enumeration-and-matchers.md#32-매처)으로 합칩니다. ② 확장자를 뗀 경로가 식별자가 되므로, [1.4절](01-paths.md#14-fileextension과-확장자-규칙)의 확장자 규칙과 파일 이름의 대소문자가 식별자에 그대로 반영됩니다. 식별자는 소문자만 허용하므로, 대문자가 든 파일 이름은 모든 플랫폼에서 똑같이 식별자가 될 수 없습니다. ③ 열거 엔트리의 경로가 루트 기준이라 `Bind`를 씁니다([2.4절](02-providers-and-nodes.md#24-ionode-공급자--경로)).
 
 에셋 핸들은 노드와 열거 때의 메타데이터를 들고 있다가, 리로드 때 같은 파일인지 비교합니다.
 

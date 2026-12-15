@@ -82,7 +82,7 @@
 
 `MoveFile`의 XML 주석(257~266행)은 대소문자를 구분하지 않는 파일 시스템에서 **대소문자만 다른 이름 변경**은 `overwrite`와 관계없이 이름을 바꾼다고 약속하고, 다른 경로가 같은 파일을 가리킬 수 있는 공급자는 이 메서드를 재정의해야 한다고 적습니다. 기본 구현은 서로 다른 경로를 서로 다른 파일로 다루므로, 이 약속은 재정의한 구현(Physical)이 지킵니다.
 
-> **관찰된 동작 (실행으로 확인하지 않음):** Physical의 `MoveFile`은 두 경로를 [`ResolveFullPath`](04-physical-and-sandbox.md#42-모든-경로가-지나는-resolvefullpath)로 바꾼 뒤 `File.Move`를 부릅니다. Windows에서는 [1.5절](01-paths.md#15-physicalpath-디스크에-닿을-때)의 소문자화로 대소문자만 다른 두 경로가 같은 문자열이 되므로, 대소문자만 바꾸는 이동이 이름을 바꾸지 못할 수 있습니다.
+Physical의 `MoveFile`은 두 경로를 [`ResolveFullPath`](04-physical-and-sandbox.md#42-모든-경로가-지나는-resolvefullpath)로 바꾼 뒤 `File.Move`를 부릅니다. 물리 경로는 대소문자를 그대로 두므로([1.5절](01-paths.md#15-physicalpath-디스크에-닿을-때)), 대소문자만 바꾸는 이름 변경은 운영체제가 처리합니다.
 
 ## 5.4 디렉터리 복사·이동
 

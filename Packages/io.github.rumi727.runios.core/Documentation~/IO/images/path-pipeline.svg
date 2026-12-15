@@ -36,7 +36,7 @@
 <rect x="24.0" y="358.0" width="286.0" height="64.0" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1" opacity="1"/>
 <text x="36.0" y="380.0" font-size="13" fill="#1f2937" text-anchor="start" font-weight="bold" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>PhysicalPath.NormalizePath</text>
 <text x="36.0" y="398.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Path.GetFullPath: 맨 앞 &#x27;..&#x27; 해석</text>
-<text x="36.0" y="413.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">Windows: 전부 소문자</text>
+<text x="36.0" y="413.0" font-size="11.5" fill="#6b7280" text-anchor="start" font-weight="normal">대소문자는 그대로</text>
 <rect x="330.0" y="358.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>
 <text x="342.0" y="394.0" font-size="12" fill="#1f2937" text-anchor="start" font-weight="normal" font-family='"JetBrains Mono","Cascadia Code",Consolas,monospace'>/game/sa/assets/lang\ko.json</text>
 <rect x="665.0" y="358.0" width="315.0" height="64.0" rx="6" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" opacity="1"/>

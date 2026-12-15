@@ -244,38 +244,31 @@ IO 시스템에는 경로 타입이 둘 있습니다.
 
 ## 1.5 `PhysicalPath`: 디스크에 닿을 때
 
-[`PhysicalPath`](../../Runtime/IO/PhysicalPath.cs#L19)는 항상 절대 경로입니다. 생성할 때 [`NormalizePath`](../../Runtime/IO/PhysicalPath.cs#L320)가 운영체제 규칙으로 정리합니다.
+[`PhysicalPath`](../../Runtime/IO/PhysicalPath.cs#L19)는 항상 절대 경로입니다. 생성할 때 [`NormalizePath`](../../Runtime/IO/PhysicalPath.cs#L322)가 운영체제 규칙으로 정리합니다.
 
 ```csharp
 // Runtime/IO/PhysicalPath.cs
-320 public static string NormalizePath(string path)
+322 public static string NormalizePath(string path)
     {
-322     if (string.IsNullOrEmpty(path))
-323         path = Directory.GetCurrentDirectory();           // ① 빈 경로 = 현재 작업 디렉터리
-325     string fullPath = Path.GetFullPath(path);             // ② '..' 해석, Windows에서는 '\'도 구분자
-326     int rootLength = Path.GetPathRoot(fullPath.AsSpan()).Length;
-328     int trimmedLength = fullPath.Length;
-329     while (trimmedLength > rootLength && (fullPath[trimmedLength - 1] == Path.DirectorySeparatorChar || fullPath[trimmedLength - 1] == Path.AltDirectorySeparatorChar))
-330         trimmedLength--;                                  // ③ 끝 구분자 제거 (루트는 남김)
-332 #if UNITY_EDITOR_WINDOWS || (!UNITY_EDITOR && UNITY_STANDALONE_WINDOWS)
-333     bool needsCopy = true;
-334 #else
-335     bool needsCopy = trimmedLength != fullPath.Length || fullPath.Contains(Path.AltDirectorySeparatorChar);
-336 #endif
-337     if (!needsCopy)
-338         return fullPath;                                  // ④ 바꿀 것이 없으면 할당 없이 반환
-340     return string.Create(trimmedLength, fullPath, static (span, state) =>
+324     if (string.IsNullOrEmpty(path))
+325         path = Directory.GetCurrentDirectory();           // ① 빈 경로 = 현재 작업 디렉터리
+327     string fullPath = Path.GetFullPath(path);             // ② '..' 해석, Windows에서는 '\'도 구분자
+328     int rootLength = Path.GetPathRoot(fullPath.AsSpan()).Length;
+330     int trimmedLength = fullPath.Length;
+331     while (trimmedLength > rootLength && (fullPath[trimmedLength - 1] == Path.DirectorySeparatorChar || fullPath[trimmedLength - 1] == Path.AltDirectorySeparatorChar))
+332         trimmedLength--;                                  // ③ 끝 구분자 제거 (루트는 남김)
+334     bool needsCopy = trimmedLength != fullPath.Length || fullPath.Contains(Path.AltDirectorySeparatorChar);
+335     if (!needsCopy)
+336         return fullPath;                                  // ④ 바꿀 것이 없으면 할당 없이 반환
+338     return string.Create(trimmedLength, fullPath, static (span, state) =>
         {
-342         for (int i = 0; i < span.Length; i++)
+340         for (int i = 0; i < span.Length; i++)
             {
-344             char c = state[i];
-345 #if UNITY_EDITOR_WINDOWS || (!UNITY_EDITOR && UNITY_STANDALONE_WINDOWS)
-346             c = char.ToLowerInvariant(c);                 // ⑤ Windows에서는 전부 소문자
-347 #endif
-348             if (c == Path.AltDirectorySeparatorChar)
-349                 span[i] = Path.DirectorySeparatorChar;    // ⑥ '/'를 운영체제 구분자로
-350             else
-351                 span[i] = c;
+342             char c = state[i];
+343             if (c == Path.AltDirectorySeparatorChar)
+344                 span[i] = Path.DirectorySeparatorChar;    // ⑤ '/'를 운영체제 구분자로
+345             else
+346                 span[i] = c;
             }
         });
     }
@@ -283,7 +276,7 @@ IO 시스템에는 경로 타입이 둘 있습니다.
 
 ① `default(PhysicalPath)`의 `value`도 이 경로를 거쳐 현재 작업 디렉터리가 됩니다([`#L29`](../../Runtime/IO/PhysicalPath.cs#L29)). 매번 계산되므로 작업 디렉터리가 바뀌면 값도 바뀝니다. ② `Path.GetFullPath`가 `..`과 `.`을 해석합니다. `RuniPath`는 이미 정규화되어 맨 앞에만 `..`이 남으므로, 여기서 해석되는 것은 `PhysicalPath`를 위로 올리는 맨 앞의 `..`뿐입니다. 두 해석은 모두 링크를 따라가지 않고 문자열만 보므로 결과가 같습니다.
 
-> **관찰된 동작:** ⑤ Windows 에디터와 Windows 스탠드얼론에서는 물리 경로 전체를 소문자로 바꿉니다. 그래서 [`PhysicalIOProvider.EnumerateEntries`](../../Runtime/IO/PhysicalIOProvider.cs#L127)가 돌려주는 `IOEntry.path`도 Windows에서만 소문자가 되고(파일 이름 `metaData.name`은 원래 대소문자), Linux·Android·가상 공급자는 원래 대소문자를 유지합니다. 경로를 대소문자 구분 규칙으로 다시 검사하는 코드(예: [리소스 `Identifier`](../../Runtime/Resource/Identifier.cs#L296)는 소문자만 허용)는 플랫폼에 따라 결과가 달라질 수 있습니다.
+대소문자는 모든 플랫폼에서 그대로 둡니다. 대소문자를 구분하는지는 플랫폼이 아니라 파일 시스템마다 다르기 때문입니다(Windows의 폴더별 구분 설정, 리눅스에 마운트한 FAT·NTFS, macOS 볼륨 등). 그래서 `PhysicalPath`의 비교(`Equals`, `StartsWith`, `TryGetRelativePath`)는 "같은 파일인가"가 아니라 "같은 경로 문자열인가"를 봅니다. 대소문자를 무시하는 파일 시스템에서는 대소문자만 다른 두 경로를 다르게 볼 수 있지만, 샌드박스는 루트 아래인 경로만 허용하므로 이때도 거부하는 쪽으로만 틀립니다. 대소문자를 어떻게 다룰지는 실제로 파일을 여는 운영체제가 정합니다.
 
 `RuniPath`를 붙일 때는 [`Combine(RuniPath)`](../../Runtime/IO/PhysicalPath.cs#L206)를 씁니다.
 
@@ -306,7 +299,7 @@ IO 시스템에는 경로 타입이 둘 있습니다.
     }
 ```
 
-③ 결과를 `(PhysicalPath)`로 캐스트하면 [`explicit operator`](../../Runtime/IO/PhysicalPath.cs#L433)가 `NormalizePath`를 다시 부릅니다. 이때 맨 앞의 `..`이 해석되어 경로가 위로 올라갈 수 있습니다. 이것을 루트 밖으로 나가지 못하게 막는 일이 [4장](04-physical-and-sandbox.md)의 샌드박스입니다.
+③ 결과를 `(PhysicalPath)`로 캐스트하면 [`explicit operator`](../../Runtime/IO/PhysicalPath.cs#L428)가 `NormalizePath`를 다시 부릅니다. 이때 맨 앞의 `..`이 해석되어 경로가 위로 올라갈 수 있습니다. 이것을 루트 밖으로 나가지 못하게 막는 일이 [4장](04-physical-and-sandbox.md)의 샌드박스입니다.
 
 ① 운영체제가 실패하지 않고 **다른 위치로 해석하는** 이름은 결합하기 전에 거부합니다. [`IsRepresentable`](../../Runtime/IO/PhysicalPath.cs#L283)은 Windows 에디터와 Windows 스탠드얼론에서만 이런 세그먼트를 찾습니다. 맨 앞의 `..`은 이름이 아니므로 검사하지 않습니다.
 
@@ -321,7 +314,7 @@ IO 시스템에는 경로 타입이 둘 있습니다.
 
 상위 판정 [`StartsWith`](../../Runtime/IO/PhysicalPath.cs#L149)는 `RuniPath`와 같은 조각 경계 규칙에, 루트(`C:\`, `/`)는 이미 구분자로 끝나므로 접두사만 보는 분기를 더합니다(156~157행).
 
-두 경로 타입의 문자열 변환 규칙은 다릅니다. `PhysicalPath`는 `string`으로 **암시적** 변환되고([`#L423`](../../Runtime/IO/PhysicalPath.cs#L423)) `System.IO` API에 바로 넘길 수 있습니다. `RuniPath`는 **명시적** 변환만 있습니다([`RuniPath.cs#L596`](../../Runtime/IO/RuniPath.cs#L596)). 그래서 논리 경로는 운영체제 API에 저절로 넘어가지 않고, 넘기려면 명시적으로 변환해야 합니다.
+두 경로 타입의 문자열 변환 규칙은 다릅니다. `PhysicalPath`는 `string`으로 **암시적** 변환되고([`#L418`](../../Runtime/IO/PhysicalPath.cs#L418)) `System.IO` API에 바로 넘길 수 있습니다. `RuniPath`는 **명시적** 변환만 있습니다([`RuniPath.cs#L596`](../../Runtime/IO/RuniPath.cs#L596)). 그래서 논리 경로는 운영체제 API에 저절로 넘어가지 않고, 넘기려면 명시적으로 변환해야 합니다.
 
 ## 1.6 직렬화
 
@@ -341,5 +334,5 @@ IO 시스템에는 경로 타입이 둘 있습니다.
 | `RuniPath.NormalizePath` | 앞뒤 `/` 제거, 연속 `/` 합침, `.` 제거, `..` 해석 (남는 `..`은 맨 앞) | `\`, 대소문자 |
 | `RuniPath` `/` 결합 | `/` 하나로 이어 붙임, 오른쪽이 `..`으로 시작하면 다시 정규화 | |
 | `PhysicalPath.Combine` | Windows에서 있을 수 없는 이름 거부, `/` → 운영체제 구분자 | |
-| `PhysicalPath.NormalizePath` | `GetFullPath`(맨 앞 `..` 해석), 끝 구분자 제거, Windows 소문자화 | |
+| `PhysicalPath.NormalizePath` | `GetFullPath`(맨 앞 `..` 해석), 끝 구분자 제거, `/`를 운영체제 구분자로 | 대소문자 |
 | 샌드박스 ([4장](04-physical-and-sandbox.md)) | 루트 밖·링크 경유 거부 | |
