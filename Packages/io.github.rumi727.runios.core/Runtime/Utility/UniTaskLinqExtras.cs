@@ -1,6 +1,7 @@
 ﻿#nullable enable
 using Cysharp.Threading.Tasks.Linq;
 using Cysharp.Threading.Tasks;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 
 // ReSharper disable once CheckNamespace
@@ -35,6 +36,11 @@ namespace RuniOS.Linq.Async
             
             // 배압(Backpressure)을 위한 세마포어 생성
             SemaphoreSlim? semaphore = queueLimit != null ? new SemaphoreSlim(queueLimit.Value, queueLimit.Value) : null;
+
+            // 생산자의 예외는 채널에 넣지 않고 여기에 담았다가, 생산자가 끝난 뒤 소비자 쪽에서 다시 던집니다.
+            // UniTask 채널은 예외와 함께 닫히면 아무도 기다리지 않는 UniTask.FromException을 따로 만들어, GC 때 관찰되지 않은 예외로 로그를 남기기 때문입니다.
+            // 생산자 스레드에서 쓰고 producerTask를 기다린 뒤에만 읽으므로, 작업 완료가 쓰기를 보이게 해 줍니다.
+            Exception? producerException = null;
 
             // [Producer] 스레드 풀
             UniTask producerTask = UniTask.RunOnThreadPool(async () =>
@@ -87,7 +93,7 @@ namespace RuniOS.Linq.Async
                 }
                 catch (Exception exception)
                 {
-                    channel.Writer.TryComplete(exception);
+                    producerException = exception;
                 }
                 finally
                 {
@@ -128,6 +134,10 @@ namespace RuniOS.Linq.Async
                 await producerTask.SuppressCancellationThrow();
                 semaphore?.Dispose();
             }
+
+            // 취소는 위의 소비자와 같이 무시합니다.
+            if (producerException is not null and not OperationCanceledException)
+                ExceptionDispatchInfo.Throw(producerException);
         });
     }
 }
