@@ -5,7 +5,11 @@ namespace RuniOS.Resource
     /// 에셋 핸들에 대한 사용(참조)을 추적하고, 사용 완료 시 자동으로 핸들에 반환되도록 하는 래퍼 클래스입니다.
     /// <br/>이 클래스는 <see cref="IDisposable"/> 패턴을 사용하여 에셋의 생명주기를 관리합니다.
     /// </summary>
-    public sealed class AssetScope<TAsset> : IAssetScope<TAsset> where TAsset : notnull
+    public sealed class AssetScope<TAsset> : IAssetScope<TAsset>
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+        , IAssetScopeDiagnostics
+#endif
+        where TAsset : notnull
     {
         /// <summary>
         /// 이 스코프가 참조하는 <see cref="AssetHandle{T}"/>을 가져옵니다.
@@ -19,7 +23,7 @@ namespace RuniOS.Resource
         internal int index;
 
 #if UNITY_EDITOR || UNITY_ENABLE_CHECKS
-        // 스코프를 요청한 GetScope 호출 시점의 스택. ResourceDiagnostics.recordStackTraces가 꺼져 있었으면 null입니다.
+        System.Diagnostics.StackTrace? IAssetScopeDiagnostics.creationStackTrace => creationStackTrace;
         // 로드를 기다린 뒤에 스코프가 만들어지면 그때의 스택은 요청한 곳이 아니므로, 핸들이 첫 await 전에 잡아서 넣어 줍니다.
         internal System.Diagnostics.StackTrace? creationStackTrace;
 #endif

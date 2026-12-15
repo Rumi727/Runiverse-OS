@@ -158,7 +158,7 @@ namespace RuniOS.Editor.Windows
 
                 if (registry is IAssetRegistryDiagnostics diagnostics)
                 {
-                    IReadOnlyList<(Identifier assetId, ResourcePack resourcePack)> shadowedAssets = diagnostics.shadowedAssets;
+                    IReadOnlyList<ShadowedAsset> shadowedAssets = diagnostics.shadowedAssets;
                     for (int i = 0; i < shadowedAssets.Count; i++)
                     {
                         if (FindPackRow(shadowedAssets[i].resourcePack) is { } row)

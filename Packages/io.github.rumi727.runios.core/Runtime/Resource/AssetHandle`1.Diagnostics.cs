@@ -7,73 +7,72 @@ namespace RuniOS.Resource
 {
     public abstract partial class AssetHandle<TAsset> : IAssetHandleDiagnostics
     {
-        const int historyCapacity = 32;
+        AssetHandleState IAssetHandleDiagnostics.state
+        {
+            get
+            {
+                if (isLoading)
+                    return AssetHandleState.loading;
+                if (assetObject != null && !IsDefaultAsset(assetObject))
+                    return AssetHandleState.loaded;
 
-        string IAssetHandleDiagnostics.displayName => displayName;
+                return lastLoadFailed ? AssetHandleState.failed : AssetHandleState.unloaded;
+            }
+        }
 
-        bool IAssetHandleDiagnostics.isLoaded => assetObject != null && !IsDefaultAsset(assetObject);
+        int? IAssetHandleDiagnostics.remainingUnloadFrames
+        {
+            get
+            {
+                if (_unloadSubscription == null)
+                    return null;
 
-        // ReSharper disable once ConvertToAutoProperty
-        bool IAssetHandleDiagnostics.lastLoadFailed => lastLoadFailed;
-
-        long? IAssetHandleDiagnostics.unloadRequestedFrame => _unloadSubscription != null ? unloadRequestedFrame : null;
+                long elapsed = ObservableSystem.DefaultFrameProvider.GetFrameCount() - unloadRequestedFrame;
+                return (int)Max(unloadDelayFrame - elapsed, 0L);
+            }
+        }
         // 마지막으로 언로드 대기를 시작한 R3 프레임. 대기 중인지는 _unloadSubscription으로 판단합니다.
         long unloadRequestedFrame;
 
-        // 처음 기록할 때 만드는 원형 버퍼. historyStart는 가장 오래된 항목의 위치입니다.
-        AssetHandleEvent[]? history;
-        int historyStart;
-        int historyCount;
-
-        int IAssetHandleDiagnostics.CountLiveScopes()
+        int IAssetHandleDiagnostics.scopeCount
         {
-            int count = 0;
-            for (int i = 0; i < assetScopes.Count; i++)
+            get
             {
-                if (assetScopes[i].TryGetTarget(out _))
-                    count++;
-            }
+                int count = 0;
+                for (int i = 0; i < assetScopes.Count; i++)
+                {
+                    if (assetScopes[i].TryGetTarget(out _))
+                        count++;
+                }
 
-            return count;
-        }
-
-        void IAssetHandleDiagnostics.CollectLiveScopes(List<IAssetScope> results)
-        {
-            for (int i = 0; i < assetScopes.Count; i++)
-            {
-                if (assetScopes[i].TryGetTarget(out AssetScope<TAsset>? scope))
-                    results.Add(scope);
+                return count;
             }
         }
 
-        void IAssetHandleDiagnostics.CollectHistory(List<AssetHandleEvent> results)
+        // 상세 정보를 볼 때만 열거하므로 반복기 할당을 허용합니다.
+        IEnumerable<IAssetScope> IAssetHandleDiagnostics.scopes
         {
-            if (history == null)
-                return;
-
-            for (int i = 0; i < historyCount; i++)
-                results.Add(history[(historyStart + i) % historyCapacity]);
+            get
+            {
+                for (int i = 0; i < assetScopes.Count; i++)
+                {
+                    if (assetScopes[i].TryGetTarget(out AssetScope<TAsset>? scope))
+                        yield return scope;
+                }
+            }
         }
+
+        IReadOnlyList<AssetHandleEvent> IAssetHandleDiagnostics.history => (IReadOnlyList<AssetHandleEvent>?)history ?? Array.Empty<AssetHandleEvent>();
+        // 처음 기록할 때 만듭니다.
+        AssetHandleHistory? history;
 
         void RecordEvent(AssetHandleEventKind kind, StackTrace? stackTrace = null)
         {
             if (!ResourceDiagnostics.recordStackTraces)
                 return;
 
-            history ??= new AssetHandleEvent[historyCapacity];
-
-            AssetHandleEvent item = new AssetHandleEvent(kind, ObservableSystem.DefaultFrameProvider.GetFrameCount(), UnityEngine.Time.realtimeSinceStartupAsDouble, stackTrace);
-            if (historyCount < historyCapacity)
-            {
-                history[(historyStart + historyCount) % historyCapacity] = item;
-                historyCount++;
-            }
-            else
-            {
-                // 가득 찼으면 가장 오래된 항목을 덮어씁니다.
-                history[historyStart] = item;
-                historyStart = (historyStart + 1) % historyCapacity;
-            }
+            history ??= new AssetHandleHistory();
+            history.Add(new AssetHandleEvent(kind, ObservableSystem.DefaultFrameProvider.GetFrameCount(), UnityEngine.Time.realtimeSinceStartupAsDouble, stackTrace));
         }
     }
 }

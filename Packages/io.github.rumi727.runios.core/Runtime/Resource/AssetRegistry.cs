@@ -81,10 +81,10 @@ namespace RuniOS.Resource
         Dictionary<Identifier, THandle>? trackedHandles = null;
 
 #if UNITY_EDITOR || UNITY_ENABLE_CHECKS
-        IReadOnlyList<(Identifier assetId, ResourcePack resourcePack)> IAssetRegistryDiagnostics.shadowedAssets => shadowedAssets;
+        IReadOnlyList<ShadowedAsset> IAssetRegistryDiagnostics.shadowedAssets => shadowedAssets;
         // 핸들과 같이 추적 세션 단위로 바꿔 끼웁니다.
-        List<(Identifier assetId, ResourcePack resourcePack)> shadowedAssets = [];
-        List<(Identifier assetId, ResourcePack resourcePack)>? trackedShadowedAssets = null;
+        List<ShadowedAsset> shadowedAssets = [];
+        List<ShadowedAsset>? trackedShadowedAssets = null;
 #endif
 
         /// <summary>
@@ -222,7 +222,7 @@ namespace RuniOS.Resource
             if (!isTracking)
                 throw new InvalidOperationException("Tracking is not started. Call BeginTracking() before recording shadowed assets.");
 
-            trackedShadowedAssets!.Add((identifier, resourcePack));
+            trackedShadowedAssets!.Add(new ShadowedAsset(identifier, resourcePack));
 #endif
         }
         

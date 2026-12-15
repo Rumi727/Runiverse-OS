@@ -2,27 +2,48 @@
 #if UNITY_EDITOR || UNITY_ENABLE_CHECKS
 namespace RuniOS.Resource
 {
-    // 에디터의 추적 UI가 에셋 타입을 모른 채 AssetHandle<T>의 상태를 읽기 위한 인터페이스입니다.
-    interface IAssetHandleDiagnostics
+    /// <summary>
+    /// Provides diagnostic information about an asset handle without depending on the asset type.<br/>
+    /// This type exists only in the editor and in builds with <c>UNITY_ENABLE_CHECKS</c>.
+    /// <br/><br/>
+    /// 에셋 타입에 의존하지 않고 에셋 핸들의 진단 정보를 제공합니다.<br/>
+    /// 이 타입은 에디터와 <c>UNITY_ENABLE_CHECKS</c>가 정의된 빌드에만 존재합니다.
+    /// </summary>
+    public interface IAssetHandleDiagnostics
     {
-        string displayName { get; }
+        /// <summary>
+        /// Gets the current load state of the handle.<br/>
+        /// 핸들의 현재 로드 상태를 가져옵니다.
+        /// </summary>
+        AssetHandleState state { get; }
 
-        bool isLoading { get; }
-        bool isLoaded { get; }
-        bool lastLoadFailed { get; }
+        /// <summary>
+        /// Gets the number of frames left until the scheduled unload, or <see langword="null"/> if no unload is scheduled.<br/>
+        /// 예약된 언로드까지 남은 프레임 수를 가져옵니다. 예약된 언로드가 없으면 <see langword="null"/>입니다.
+        /// </summary>
+        int? remainingUnloadFrames { get; }
 
-        int unloadDelayFrame { get; }
+        /// <summary>
+        /// Gets the number of scopes that have not been returned and have not been garbage collected.<br/>
+        /// 반환되지 않았고 아직 가비지 컬렉트되지 않은 스코프 수를 가져옵니다.
+        /// </summary>
+        int scopeCount { get; }
 
-        // 언로드 대기 중이면 대기를 시작한 R3 프레임, 아니면 null입니다.
-        long? unloadRequestedFrame { get; }
+        /// <summary>
+        /// Gets the scopes counted by <see cref="scopeCount"/>. The order has no meaning.<br/>
+        /// <see cref="scopeCount"/>가 세는 스코프들을 가져옵니다. 순서에는 의미가 없습니다.
+        /// </summary>
+        IEnumerable<IAssetScope> scopes { get; }
 
-        // 반환되지 않았고 아직 GC되지 않은 스코프 수입니다.
-        int CountLiveScopes();
-
-        void CollectLiveScopes(List<IAssetScope> results);
-
-        // 오래된 것부터 추가합니다.
-        void CollectHistory(List<AssetHandleEvent> results);
+        /// <summary>
+        /// Gets the recent load and unload history of the handle, oldest first.<br/>
+        /// 핸들의 최근 로드·언로드 이력을 오래된 것부터 가져옵니다.
+        /// </summary>
+        /// <remarks>
+        /// Only events raised while <see cref="ResourceDiagnostics.recordStackTraces"/> is <see langword="true"/> are recorded, and only the most recent ones are kept.<br/>
+        /// <see cref="ResourceDiagnostics.recordStackTraces"/>가 <see langword="true"/>인 동안 발생한 이벤트만 기록되며, 가장 최근 것만 남습니다.
+        /// </remarks>
+        IReadOnlyList<AssetHandleEvent> history { get; }
     }
 }
 #endif
