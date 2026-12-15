@@ -26,7 +26,7 @@ namespace RuniOS.Tasks
         {
             this.name = name;
             this.description = description;
-            this.cancellable = cancellable;
+            this.cancellable = new(cancellable);
 
             _asyncTasks.Add(this);
             asyncTaskAdd.SafeInvoke();
@@ -36,12 +36,12 @@ namespace RuniOS.Tasks
 
 
 
-        public override Text name { get; set; } = Text.empty;
-        public override Text description { get; set; } = Text.empty;
+        public override Text name { get; }
+        public override Text description { get; }
 
         public override ReactiveProperty<float> progress { get; } = new();
 
-        public override bool cancellable { get; set; } = false;
+        public override ReactiveProperty<bool> cancellable { get; }
 
         public override event Action? cancelEvent = null;
 
@@ -74,6 +74,7 @@ namespace RuniOS.Tasks
             runningTimeWatch.Stop();
             
             progress.Dispose();
+            cancellable.Dispose();
         }
     }
 }

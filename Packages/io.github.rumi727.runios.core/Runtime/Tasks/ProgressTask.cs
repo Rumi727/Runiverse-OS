@@ -6,11 +6,11 @@ namespace RuniOS.Tasks
 {
     public abstract class ProgressTask : IProgress<float>, IDisposable
     {
-        public abstract Text name { get; set; }
-        public abstract Text description { get; set; }
-        
+        public abstract Text name { get; }
+        public abstract Text description { get; }
+
         public abstract ReactiveProperty<float> progress { get; }
-        public abstract bool cancellable { get; set; }
+        public abstract ReactiveProperty<bool> cancellable { get; }
 
         public bool isRunning => !isDisposed;
 
