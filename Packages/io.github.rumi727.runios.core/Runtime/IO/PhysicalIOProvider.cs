@@ -168,6 +168,11 @@ namespace RuniOS.IO
             PhysicalPath fullPath = targetPath / path;
             ValidateSandboxPolicy(fullPath);
 
+            // 열거는 반복기 안에서 시작되어 스레드 풀을 거치므로, 없는 디렉터리도 예외가 나기까지 메인 스레드로 돌아오는 프레임을 기다리게 됩니다.
+            // 없는 디렉터리를 자주 열거하는 쪽(리소스 팩 등)을 위해 여기서 바로 예외를 던집니다.
+            if (!Directory.Exists(fullPath.value))
+                throw new DirectoryNotFoundException($"Could not find a part of the path '{fullPath}'.");
+
             // 생각보다 I/O가 엄청 빠름 수만개 파일도 0.2초면 끝내버림
             // 하지만 ToUniTaskAsyncEnumerable()를 쓰니까 OneDrive 같은 실제 물리 장치에 마운트된게 아닐 때 렉 생겨서 몇 ms 밖에 안되는거 스레드 풀에 보내는게 나을듯
             return EnumerateEntries(fullPath, recursive).EnumerateOnThreadPool();

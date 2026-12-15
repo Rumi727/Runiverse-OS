@@ -146,11 +146,13 @@ flowchart TD
     {
         PhysicalPath fullPath = targetPath / path;
 169     ValidateSandboxPolicy(fullPath);                                // ① 시작점은 호출 시점에 검사
-173     return EnumerateEntries(fullPath, recursive).EnumerateOnThreadPool();
+174     if (!Directory.Exists(fullPath.value))
+            throw new DirectoryNotFoundException(…);                    // ①' 없는 디렉터리도 호출 시점에
+178     return EnumerateEntries(fullPath, recursive).EnumerateOnThreadPool();
     }
-177 IEnumerable<IOEntry> EnumerateEntries(PhysicalPath fullPath, bool recursive)   // ② 반복기: 열거할 때마다 상태를 새로 시작
+182 IEnumerable<IOEntry> EnumerateEntries(PhysicalPath fullPath, bool recursive)   // ② 반복기: 열거할 때마다 상태를 새로 시작
     {
-180     HashSet<string>? visitedFinalPaths = null;
+185     HashSet<string>? visitedFinalPaths = null;
         var enumerable = new FileSystemEnumerable<IOEntry>(fullPath.value, (ref FileSystemEntry entry) =>
         {
             …
@@ -158,40 +160,40 @@ flowchart TD
         },
         new EnumerationOptions
         {
-208         RecurseSubdirectories = recursive,
-209         IgnoreInaccessible = true,                                  // ④ 권한 없는 항목은 건너뜀
-214         AttributesToSkip = 0                                        // ⑤ 숨김·시스템 항목도 반환
+213         RecurseSubdirectories = recursive,
+214         IgnoreInaccessible = true,                                  // ④ 권한 없는 항목은 건너뜀
+219         AttributesToSkip = 0                                        // ⑤ 숨김·시스템 항목도 반환
         })
         {
-219         ShouldIncludePredicate = (ref FileSystemEntry entry) =>
+224         ShouldIncludePredicate = (ref FileSystemEntry entry) =>
             {
                 if ((entry.Attributes & FileAttributes.ReparsePoint) == 0)
                     return true;
                 try
                 {
-226                 ValidateSandboxPolicy((PhysicalPath)entry.ToFullPath());   // ⑥ 링크·재분석 지점만 검사
+231                 ValidateSandboxPolicy((PhysicalPath)entry.ToFullPath());   // ⑥ 링크·재분석 지점만 검사
                     return true;
                 }
-229             catch (IOException e)
+234             catch (IOException e)
                 {
-233                 Debug.LogWarning(…);                                // ⑦ 해석할 수 없는 항목은 경고 후 건너뜀
+238                 Debug.LogWarning(…);                                // ⑦ 해석할 수 없는 항목은 경고 후 건너뜀
                     return false;
                 }
             },
-237         ShouldRecursePredicate = (ref FileSystemEntry entry) =>
+242         ShouldRecursePredicate = (ref FileSystemEntry entry) =>
             {
                 if ((entry.Attributes & FileAttributes.ReparsePoint) == 0)
                     return true;                                        // ⑧ 일반 폴더
     #if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
-243             if (new FileInfo(entry.ToFullPath()).LinkTarget == null)
+248             if (new FileInfo(entry.ToFullPath()).LinkTarget == null)
                     return true;                                        // ⑨ 링크가 아닌 재분석 지점 폴더
     #endif
                 try
                 {
-252                 visitedFinalPaths ??= new HashSet<string>(pathComparer) { GetFinalPath(fullPath) };
-253                 return visitedFinalPaths.Add(GetFinalPath((PhysicalPath)entry.ToFullPath()));   // ⑩ 처음 보는 최종 경로만
+257                 visitedFinalPaths ??= new HashSet<string>(pathComparer) { GetFinalPath(fullPath) };
+258                 return visitedFinalPaths.Add(GetFinalPath((PhysicalPath)entry.ToFullPath()));   // ⑩ 처음 보는 최종 경로만
                 }
-255             catch (IOException) { return false; }
+260             catch (IOException) { return false; }
             }
         };
         …
@@ -199,6 +201,7 @@ flowchart TD
 ```
 
 - ① 시작점 검사는 열거를 시작하기 전에 해서, 위반이면 `EnumerateEntries`를 부른 시점에 바로 예외가 납니다.
+- ①' 반복기 본문은 스레드 풀에서 열거를 시작할 때 실행되므로, 없는 디렉터리라도 예외가 나기까지 메인 스레드로 돌아오는 프레임을 기다리게 됩니다. 리소스 팩처럼 없는 폴더를 많이 열거하는 쪽이 이 대기로 크게 느려지므로, 시작 디렉터리가 있는지는 호출 시점에 확인합니다.
 - ② `EnumerateOnThreadPool`은 열거할 때마다 `GetEnumerator`를 부르므로, 반복기로 만들어 방문 집합이 열거마다 새로 시작되게 했습니다.
 - ③ 열거가 돌려주는 물리 경로를 루트 기준 `RuniPath`로 바꿉니다. 열거가 돌려준 대소문자가 그대로 남습니다([1.5절](01-paths.md#15-physicalpath-디스크에-닿을-때)). 링크 너머의 항목은 `link/file` 같은 경로로 나오며, 그 경로로 실제로 열 수 있습니다.
 - ⑤ 숨길지는 사용하는 쪽이 정합니다(예: 에디터의 팩 브라우저는 `.meta`를 직접 거릅니다).
@@ -217,12 +220,12 @@ flowchart TD
 
 ```csharp
 // Runtime/IO/PhysicalIOProvider.cs
-269 // 비동기 파일 API는 스레드 풀을 거쳐, 메인 스레드에서 기다리면 호출마다 다음 업데이트까지 미뤄집니다.
-270 // 로컬 파일 하나를 읽고 쓰는 일은 그보다 훨씬 빠르므로 바로 처리합니다.
-273 public FileStream OpenRead(RuniPath path) => File.OpenRead(ResolveFullPath(path));
-274 UniTask<Stream> IIOProvider.OpenRead(RuniPath path, CancellationToken cancellationToken) => UniTask.FromResult<Stream>(OpenRead(path));
+274 // 비동기 파일 API는 스레드 풀을 거쳐, 메인 스레드에서 기다리면 호출마다 다음 업데이트까지 미뤄집니다.
+275 // 로컬 파일 하나를 읽고 쓰는 일은 그보다 훨씬 빠르므로 바로 처리합니다.
+278 public FileStream OpenRead(RuniPath path) => File.OpenRead(ResolveFullPath(path));
+279 UniTask<Stream> IIOProvider.OpenRead(RuniPath path, CancellationToken cancellationToken) => UniTask.FromResult<Stream>(OpenRead(path));
 …
-281 public UniTask<string> ReadAllText(RuniPath path, CancellationToken cancellationToken = default) =>
+286 public UniTask<string> ReadAllText(RuniPath path, CancellationToken cancellationToken = default) =>
         UniTask.FromResult(File.ReadAllText(ResolveFullPath(path)));
 ```
 
