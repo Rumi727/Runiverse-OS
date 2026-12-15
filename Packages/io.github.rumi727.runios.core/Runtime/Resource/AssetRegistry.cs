@@ -85,6 +85,9 @@ namespace RuniOS.Resource
         // 핸들과 같이 추적 세션 단위로 바꿔 끼웁니다.
         List<ShadowedAsset> shadowedAssets = [];
         List<ShadowedAsset>? trackedShadowedAssets = null;
+
+        IReadOnlyList<RetiredAssetHandle> IAssetRegistryDiagnostics.retiredHandles => retiredHandles;
+        readonly List<RetiredAssetHandle> retiredHandles = [];
 #endif
 
         /// <summary>
@@ -126,6 +129,10 @@ namespace RuniOS.Resource
             if (!isTracking)
                 throw new InvalidOperationException("Tracking is not started. Cannot end tracking.");
 
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            RetireHandles(trackedHandles!);
+#endif
+
             assetHandles = trackedHandles;
             trackedHandles = null;
 
@@ -134,6 +141,23 @@ namespace RuniOS.Resource
             trackedShadowedAssets = null;
 #endif
         }
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+        // 새 목록에 같은 핸들로 남지 않은 기존 핸들 중, 아직 에셋이나 스코프를 가진 것을 기록합니다.
+        void RetireHandles(Dictionary<Identifier, THandle> newHandles)
+        {
+            retiredHandles.RemoveAll(static x => RetiredAssetHandle.IsReleased(x.handle));
+
+            foreach (KeyValuePair<Identifier, THandle> pair in assetHandles)
+            {
+                if (newHandles.TryGetValue(pair.Key, out THandle? newHandle) && ReferenceEquals(newHandle, pair.Value))
+                    continue;
+
+                if (!RetiredAssetHandle.IsReleased(pair.Value))
+                    retiredHandles.Add(new RetiredAssetHandle(pair.Key, pair.Value));
+            }
+        }
+#endif
 
         /// <summary>
         /// Determines whether the specified <paramref name="identifier"/> is currently being tracked.<br/>
