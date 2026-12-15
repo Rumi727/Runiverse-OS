@@ -14,6 +14,30 @@ namespace RuniOS.Editor.UIElements.Sounds
         public const string iconUssClassName = ussClassName + "__icon";
         public const string volumeUssClassName = ussClassName + "__volume";
 
+        static ThemeStyleSheet controlStyle
+        {
+            get
+            {
+                if (_controlStyle == null)
+                    _controlStyle = Resources.Load<ThemeStyleSheet>("RuniOS/Editor/Sounds/UI Elements/ROS Control Style");
+
+                return _controlStyle;
+            }
+        }
+        static ThemeStyleSheet? _controlStyle;
+
+        static ThemeStyleSheet editorTheme
+        {
+            get
+            {
+                if (_editorTheme == null)
+                    _editorTheme = Resources.Load<ThemeStyleSheet>("RuniOS/Editor/Sounds/UI Elements/Editor/ROS Editor Theme");
+
+                return _editorTheme;
+            }
+        }
+        static ThemeStyleSheet? _editorTheme;
+
         public IAudioPlayer? player { get; set; }
 
         IPlayControl? playControl => player as IPlayControl;
@@ -42,6 +66,7 @@ namespace RuniOS.Editor.UIElements.Sounds
         protected AudioPreviewToolbar()
         {
             this.AddManipulator(new DefaultStyleManipulator(UIElementsUtility.rosControlStyle, UIElementsUtility.rosEditorTheme));
+            this.AddManipulator(new DefaultStyleManipulator(controlStyle, editorTheme));
             AddToClassList(ussClassName);
 
             playElement = CreateToggle("play", "Play");

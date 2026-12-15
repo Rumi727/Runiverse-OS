@@ -139,6 +139,7 @@ namespace RuniOS.Editor.UIElements.Resource
         public PackInspector()
         {
             this.AddManipulator(new DefaultStyleManipulator(UIElementsUtility.rosControlStyle, UIElementsUtility.rosEditorTheme));
+            this.AddManipulator(new DefaultStyleManipulator(EditorUIElementsUtility.rosControlStyle, EditorUIElementsUtility.rosEditorTheme));
             AddToClassList(ussClassName);
 
             title = new Label { name = "title" };

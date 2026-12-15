@@ -59,6 +59,30 @@ namespace RuniOS.UIElements.NBS
         // Below this many pixels per tick, which is the width of a block, the notes are drawn as rectangles instead of blocks.
         const double minimumBlockPixelsPerTick = 4;
 
+        static ThemeStyleSheet controlStyle
+        {
+            get
+            {
+                if (_controlStyle == null)
+                    _controlStyle = Resources.Load<ThemeStyleSheet>("RuniOS/NBS/UI Elements/ROS Control Style");
+
+                return _controlStyle;
+            }
+        }
+        static ThemeStyleSheet? _controlStyle;
+
+        static ThemeStyleSheet editorTheme
+        {
+            get
+            {
+                if (_editorTheme == null)
+                    _editorTheme = Resources.Load<ThemeStyleSheet>("RuniOS/NBS/UI Elements/Editor/ROS Editor Theme");
+
+                return _editorTheme;
+            }
+        }
+        static ThemeStyleSheet? _editorTheme;
+
         static readonly CustomStyleProperty<float> mutedNoteOpacityProperty = new("--runios-nbs-muted-note-opacity");
 
         // The average colors of the block textures, used while the notes are drawn as rectangles.
@@ -97,6 +121,7 @@ namespace RuniOS.UIElements.NBS
         public NBSNoteGridView()
         {
             this.AddManipulator(new DefaultStyleManipulator(UIElementsUtility.rosControlStyle, UIElementsUtility.rosEditorTheme));
+            this.AddManipulator(new DefaultStyleManipulator(controlStyle, editorTheme));
             AddToClassList(ussClassName);
 
             grid = new GridView { name = "grid", readOnly = true, headerWidth = 120 };

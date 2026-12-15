@@ -11,6 +11,36 @@ namespace RuniOS.Editor.UIElements
     public static class EditorUIElementsUtility
     {
         /// <summary>
+        /// RuniOS 에디터 패키지의 컨트롤 스타일
+        /// </summary>
+        public static ThemeStyleSheet rosControlStyle
+        {
+            get
+            {
+                if (_rosControlStyle == null)
+                    _rosControlStyle = Resources.Load<ThemeStyleSheet>("RuniOS/Editor/UI Elements/ROS Control Style");
+
+                return _rosControlStyle;
+            }
+        }
+        static ThemeStyleSheet? _rosControlStyle;
+
+        /// <summary>
+        /// RuniOS 에디터 패키지의 에디터 테마
+        /// </summary>
+        public static ThemeStyleSheet rosEditorTheme
+        {
+            get
+            {
+                if (_rosEditorTheme == null)
+                    _rosEditorTheme = Resources.Load<ThemeStyleSheet>("RuniOS/Editor/UI Elements/Editor/ROS Editor Theme");
+
+                return _rosEditorTheme;
+            }
+        }
+        static ThemeStyleSheet? _rosEditorTheme;
+
+        /// <summary>
         /// 현재 호출 스택에서 <b>마지막으로</b> <see cref="PropertyDrawer.CreatePropertyGUI"/> 메서드를 호출한 <see cref="PropertyField"/>를 가져옵니다.<br/>
         /// 현재 스택에 해당 메서드 호출이 없거나, 메서드를 호출한 <see cref="PropertyField"/>가 없을 경우 <see langword="null"/>을 반환합니다.
         /// </summary>
