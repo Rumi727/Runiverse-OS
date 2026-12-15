@@ -18,6 +18,12 @@ namespace RuniOS.Resource
         AssetHandleState state { get; }
 
         /// <summary>
+        /// Gets the number of frames the handle waits after its last scope is returned before it unloads the asset.<br/>
+        /// 마지막 스코프가 반환된 뒤 에셋을 언로드하기까지 기다리는 프레임 수를 가져옵니다.
+        /// </summary>
+        int unloadDelayFrame { get; }
+
+        /// <summary>
         /// Gets the number of frames left until the scheduled unload, or <see langword="null"/> if no unload is scheduled.<br/>
         /// 예약된 언로드까지 남은 프레임 수를 가져옵니다. 예약된 언로드가 없으면 <see langword="null"/>입니다.
         /// </summary>

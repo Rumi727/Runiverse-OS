@@ -20,6 +20,8 @@ namespace RuniOS.Resource
             }
         }
 
+        int IAssetHandleDiagnostics.unloadDelayFrame => unloadDelayFrame;
+
         int? IAssetHandleDiagnostics.remainingUnloadFrames
         {
             get
