@@ -136,6 +136,9 @@ namespace RuniOS.Editor.Windows
             for (int i = 0; i < panels.Length; i++)
                 tabGroup.Add(new Button());
 
+            // 생성자에 넘긴 상태는 버튼이 없을 때 들어가 버튼 모양에 반영되지 않고, 버튼을 추가할 때도 값이 같으면 다시 그리지 않으므로 버튼을 다 넣은 뒤 다시 넣습니다.
+            tabGroup.SetValueWithoutNotify(CreateTabState());
+
             tabGroup.RegisterValueChangedCallback(evt =>
             {
                 ToggleButtonGroupState state = evt.newValue;
