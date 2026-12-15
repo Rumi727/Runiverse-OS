@@ -25,7 +25,17 @@
         <uie:ToolbarSearchField name="search-field" class="runios-resource-panel__search" />
     </ui:VisualElement>
     <ui:TwoPaneSplitView name="split-view" fixed-pane-index="1" fixed-pane-initial-dimension="300" view-data-key="resource-panel-split-view" class="runios-resource-panel__split">
-        <ui:VisualElement name="handle-pane" class="runios-resource-panel__handle-pane" />
+        <ui:VisualElement name="handle-pane" class="runios-resource-panel__handle-pane">
+            <ui:MultiColumnTreeView name="handle-tree" fixed-item-height="20" selection-type="Single" show-alternating-row-backgrounds="ContentOnly" view-data-key="resource-panel-handle-tree" class="runios-resource-panel__handle-tree">
+                <ui:Columns>
+                    <ui:Column name="identifier" stretchable="true" min-width="120" />
+                    <ui:Column name="source" width="100" />
+                    <ui:Column name="status" width="90" />
+                    <ui:Column name="scopes" width="50" />
+                    <ui:Column name="unload" width="70" />
+                </ui:Columns>
+            </ui:MultiColumnTreeView>
+        </ui:VisualElement>
         <ui:ScrollView name="detail-pane" view-data-key="resource-panel-detail-scroll-view" class="runios-resource-panel__detail-pane" />
     </ui:TwoPaneSplitView>
 </ui:UXML>

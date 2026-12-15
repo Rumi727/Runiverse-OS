@@ -15,6 +15,10 @@ namespace RuniOS.Editor.Windows
 
         const string resourcePath = "RuniOS/Editor/Control Panel/";
         const string recordStackTracesPrefsKey = "RuniOS.Resource.RecordStackTraces";
+        // 패널 인스턴스는 에디터를 다시 켜면 새로 만들어지므로, 다시 켜도 남아야 하는 설정은 EditorPrefs에 둡니다.
+        const string layoutPrefsKey = "RuniOS.ResourcePanel.Layout";
+        const string handleStateFilterPrefsKey = "RuniOS.ResourcePanel.HandleStateFilter";
+        const string handleOriginFilterPrefsKey = "RuniOS.ResourcePanel.HandleOriginFilter";
 
         // 이 너비보다 좁으면 열과 필터 줄을 좁은 배치로 바꿉니다.
         const float narrowWidth = 400;
@@ -30,7 +34,7 @@ namespace RuniOS.Editor.Windows
         public bool allowUpdate => false;
         public bool allowUpdateInEditor => false;
 
-        [SerializeField] ResourcePanelLayout layout = ResourcePanelLayout.auto;
+        ResourcePanelLayout layout;
 
         VisualElement? root;
         ToolbarButton? reloadButton;
@@ -43,6 +47,10 @@ namespace RuniOS.Editor.Windows
 
         public VisualElement CreateGUI()
         {
+            layout = (ResourcePanelLayout)EditorPrefs.GetInt(layoutPrefsKey, (int)ResourcePanelLayout.auto);
+            handleStateFilter = (HandleStates)EditorPrefs.GetInt(handleStateFilterPrefsKey, 0);
+            handleOriginFilter = (HandleOrigins)EditorPrefs.GetInt(handleOriginFilterPrefsKey, 0);
+
             root = new VisualElement();
             root.AddToClassList(ussClassName);
             root.styleSheets.Add(Resources.Load<StyleSheet>(resourcePath + "Resource Panel Style"));
@@ -51,6 +59,8 @@ namespace RuniOS.Editor.Windows
             CreateToolbar(root);
 
             CreatePacks(root);
+
+            CreateHandles(root);
 
             SetSplitView(root.Q<TwoPaneSplitView>("split-view"));
 
@@ -95,6 +105,7 @@ namespace RuniOS.Editor.Windows
             void AppendLayoutAction(ResourcePanelLayout value, string key) => menu.AppendAction(GetTextOrKey(key), _ =>
             {
                 layout = value;
+                EditorPrefs.SetInt(layoutPrefsKey, (int)value);
                 UpdateLayout();
             }, _ => layout == value ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
         }
@@ -105,7 +116,9 @@ namespace RuniOS.Editor.Windows
                 return;
 
             Rect rect = splitView.layout;
-            root.EnableInClassList(narrowUssClassName, rect.width < narrowWidth);
+            bool narrow = rect.width < narrowWidth;
+            root.EnableInClassList(narrowUssClassName, narrow);
+            SetHandleTreeNarrow(narrow);
 
             TwoPaneSplitViewOrientation orientation = layout switch
             {
@@ -151,6 +164,10 @@ namespace RuniOS.Editor.Windows
 
         void OnSplitViewGeometryChanged(GeometryChangedEvent evt) => UpdateLayout();
 
-        void Refresh() => reloadButton?.SetEnabled(!ResourceManager.isLoading);
+        void Refresh()
+        {
+            reloadButton?.SetEnabled(!ResourceManager.isLoading);
+            RefreshHandles();
+        }
     }
 }

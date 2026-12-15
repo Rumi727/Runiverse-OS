@@ -106,6 +106,117 @@
     min-height: 60px;
 }
 
+.runios-resource-panel__handle-tree {
+    flex-grow: 1;
+}
+
+/* 이름 길이만큼 자리를 요구하면 같은 줄의 트리 들여쓰기와 펼침 영역이 밀려 줄어드므로, 남는 너비만 쓰게 합니다. */
+.runios-resource-panel__handle-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: row;
+    align-items: center;
+}
+
+.runios-resource-panel__handle-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.runios-resource-panel__handle-label--registry {
+    -unity-font-style: bold;
+}
+
+.runios-resource-panel__handle-label--retired {
+    -unity-font-style: italic;
+    opacity: 0.6;
+}
+
+.runios-resource-panel__status {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+}
+
+.runios-resource-panel__status-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin: 0 4px;
+    border-radius: 4px;
+    display: none;
+}
+
+.runios-resource-panel__status-label {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+}
+
+.runios-resource-panel__status--unloaded .runios-resource-panel__status-dot {
+    display: flex;
+    background-color: rgb(128, 128, 128);
+}
+
+.runios-resource-panel__status--loading .runios-resource-panel__status-dot {
+    display: flex;
+    background-color: rgb(80, 150, 230);
+}
+
+.runios-resource-panel__status--loaded .runios-resource-panel__status-dot {
+    display: flex;
+    background-color: rgb(90, 180, 90);
+}
+
+.runios-resource-panel__status--unloading .runios-resource-panel__status-dot {
+    display: flex;
+    background-color: rgb(230, 170, 50);
+}
+
+.runios-resource-panel__status--failed .runios-resource-panel__status-dot {
+    display: flex;
+    background-color: rgb(220, 70, 70);
+}
+
+.runios-resource-panel__unload-bar {
+    flex-grow: 1;
+    justify-content: center;
+    margin: 3px 4px;
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: var(--unity-colors-default-border);
+    overflow: hidden;
+}
+
+.runios-resource-panel__unload-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(230, 170, 50, 0.5);
+}
+
+.runios-resource-panel__unload-bar-label {
+    padding: 0 2px;
+    font-size: 10px;
+    -unity-text-align: middle-center;
+}
+
+/* 좁은 폭에서는 상태를 색 점으로만 보여 줍니다. 글자는 셀의 툴팁에 남습니다. */
+.runios-resource-panel--narrow .runios-resource-panel__status-label {
+    display: none;
+}
+
 .runios-resource-panel__detail-pane {
     min-width: 100px;
     min-height: 60px;

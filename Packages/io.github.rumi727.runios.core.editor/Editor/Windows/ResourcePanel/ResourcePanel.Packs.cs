@@ -179,6 +179,8 @@ namespace RuniOS.Editor.Windows
             return null;
         }
 
+        static string GetPackDisplayName(ResourcePack pack) => string.IsNullOrEmpty(pack.metaData.name) ? pack.identifier.ToString() : pack.metaData.name;
+
         PackRow? GetPackRow(int index) => packTree != null ? packRows[packTree.GetIdForIndex(index)] : null;
 
         VisualElement MakePackNameCell()
@@ -348,7 +350,7 @@ namespace RuniOS.Editor.Windows
             public bool enabled { get; } = enabled;
             public bool isRequired => pack.requiredSort != RequiredPackSort.NotRequired;
 
-            public string displayName => string.IsNullOrEmpty(pack.metaData.name) ? pack.identifier.ToString() : pack.metaData.name;
+            public string displayName => GetPackDisplayName(pack);
 
             // 아직 세지 않았으면 null입니다.
             public int? providedCount { get; set; }
