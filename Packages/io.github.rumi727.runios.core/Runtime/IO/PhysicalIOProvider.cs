@@ -164,14 +164,27 @@ namespace RuniOS.IO
         /// <inheritdoc/>
         public IUniTaskAsyncEnumerable<IOEntry> EnumerateEntries(RuniPath path, bool recursive, CancellationToken cancellationToken = default)
         {
+            // 시작 경로는 열거를 시작하기 전에 검사해, 위반이면 호출 시점에 바로 예외를 던집니다.
+            PhysicalPath fullPath = targetPath / path;
+            ValidateSandboxPolicy(fullPath);
+
+            // 생각보다 I/O가 엄청 빠름 수만개 파일도 0.2초면 끝내버림
+            // 하지만 ToUniTaskAsyncEnumerable()를 쓰니까 OneDrive 같은 실제 물리 장치에 마운트된게 아닐 때 렉 생겨서 몇 ms 밖에 안되는거 스레드 풀에 보내는게 나을듯
+            return EnumerateEntries(fullPath, recursive).EnumerateOnThreadPool();
+        }
+
+        // 반복기로 만들어, 다시 열거할 때마다 방문한 링크 대상 집합을 새로 시작합니다.
+        IEnumerable<IOEntry> EnumerateEntries(PhysicalPath fullPath, bool recursive)
+        {
+            // 이번 열거에서 따라 들어간 디렉터리의 최종 경로입니다. 링크 디렉터리를 처음 만날 때 만듭니다.
+            HashSet<string>? visitedFinalPaths = null;
+
             var enumerable = new FileSystemEnumerable<IOEntry>
             (
-                ResolveFullPath(path),
+                fullPath.value,
                 (ref FileSystemEntry entry) =>
                 {
                     PhysicalPath entryFullPath = (PhysicalPath)entry.ToFullPath();
-                    ValidateSandboxPolicy(entryFullPath);
-
                     if (!entryFullPath.TryGetRelativePath(targetPath, out RuniPath entryPath))
                         throw CreateSandboxException(entryFullPath, targetPath);
 
@@ -200,11 +213,55 @@ namespace RuniOS.IO
                     // 숨김·시스템 항목을 건너뛰는 기본값 대신 모든 항목을 반환하고, 숨길지는 사용하는 쪽이 정합니다.
                     AttributesToSkip = 0
                 }
-            );
+            )
+            {
+                // 시작 경로는 이미 검사했고, 따라 들어간 링크도 그 링크 항목을 여기서 검사했으므로, 항목 자신이 재분석 지점일 때만 검사합니다.
+                ShouldIncludePredicate = (ref FileSystemEntry entry) =>
+                {
+                    if ((entry.Attributes & FileAttributes.ReparsePoint) == 0)
+                        return true;
 
-            // 생각보다 I/O가 엄청 빠름 수만개 파일도 0.2초면 끝내버림
-            // 하지만 ToUniTaskAsyncEnumerable()를 쓰니까 OneDrive 같은 실제 물리 장치에 마운트된게 아닐 때 렉 생겨서 몇 ms 밖에 안되는거 스레드 풀에 보내는게 나을듯
-            return enumerable.EnumerateOnThreadPool();
+                    try
+                    {
+                        ValidateSandboxPolicy((PhysicalPath)entry.ToFullPath());
+                        return true;
+                    }
+                    catch (IOException e)
+                    {
+                        // 순환 링크처럼 해석할 수 없는 항목 하나 때문에 열거 전체를 끝내지 않고, 경고만 남기고 없는 것으로 칩니다.
+                        // 정책을 위반한 링크(UnauthorizedAccessException)는 숨기지 않고 그대로 던집니다.
+                        Debug.LogWarning($"Skipped an entry that cannot be resolved: {e.Message}");
+                        return false;
+                    }
+                },
+                ShouldRecursePredicate = (ref FileSystemEntry entry) =>
+                {
+                    if ((entry.Attributes & FileAttributes.ReparsePoint) == 0)
+                        return true;
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
+                    // 링크가 아닌 재분석 지점(클라우드 파일 자리 표시자 등)인 디렉터리는 경로를 바꾸지 않으므로 그냥 들어갑니다. Windows 밖에서는 재분석 지점이 곧 링크입니다.
+                    if (new FileInfo(entry.ToFullPath()).LinkTarget == null)
+                        return true;
+#endif
+
+                    // .NET은 링크 디렉터리 안으로도 재귀하므로, 링크가 순환하면 끝없이 들어갑니다.
+                    // 그래서 링크는 이번 열거에서 처음 보는 최종 경로일 때만 따라 들어갑니다.
+                    // 재귀 여부가 포함 여부보다 먼저 정해지지만, 정책을 위반한 링크는 포함 검사가 예외로 열거를 끝내므로 그 안은 열거되지 않습니다.
+                    try
+                    {
+                        visitedFinalPaths ??= new HashSet<string>(pathComparer) { GetFinalPath(fullPath) };
+                        return visitedFinalPaths.Add(GetFinalPath((PhysicalPath)entry.ToFullPath()));
+                    }
+                    catch (IOException)
+                    {
+                        // 해석할 수 없는 링크는 포함 검사에서 경고를 남기고 건너뜁니다.
+                        return false;
+                    }
+                }
+            };
+
+            foreach (IOEntry entry in enumerable)
+                yield return entry;
         }
         #endregion
 
