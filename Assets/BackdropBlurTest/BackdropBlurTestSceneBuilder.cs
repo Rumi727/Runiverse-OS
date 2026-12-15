@@ -21,7 +21,7 @@ static class BackdropBlurTestSceneBuilder
 
 
 
-    [MenuItem("Tools/Backdrop Blur Test/Create Test Scene")]
+    [MenuItem("RuniOS/Tests/Backdrop Blur Test/Create Test Scene")]
     static void CreateTestScene()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

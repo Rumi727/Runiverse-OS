@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 [NoAutoStaticsCleanup]
 public sealed class RuniDialogTestWindow : EditorWindow
 {
-    [MenuItem("RuniOS/Runi Dialog Test")]
+    [MenuItem("RuniOS/Tests/Runi Dialog Test")]
     static void Open() => GetWindow<RuniDialogTestWindow>("Runi Dialog Test");
 
     const string styleSheetPath = "Assets/RuniDialogTestWindow.uss";

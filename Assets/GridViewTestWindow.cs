@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class GridViewTestWindow : EditorWindow
 {
-    [MenuItem("RuniOS/Grid View Test")]
+    [MenuItem("RuniOS/Tests/Grid View Test")]
     static void Open() => GetWindow<GridViewTestWindow>("Grid View Test");
 
     /// <summary>

@@ -17,7 +17,7 @@ using Toolbar = RuniOS.UIElements.Toolbar;
 [NoAutoStaticsCleanup]
 public sealed class RuniMenuTestWindow : EditorWindow
 {
-    [MenuItem("RuniOS/Runi Menu Test")]
+    [MenuItem("RuniOS/Tests/Runi Menu Test")]
     static void Open() => GetWindow<RuniMenuTestWindow>("Runi Menu Test");
 
     const string styleSheetPath = "Assets/RuniMenuTestWindow.uss";

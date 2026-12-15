@@ -18,7 +18,7 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed class IOBrowserTestWindow : EditorWindow
 {
-    [MenuItem("RuniOS/IO Browser Test")]
+    [MenuItem("RuniOS/Tests/IO Browser Test")]
     static void Open() => GetWindow<IOBrowserTestWindow>("IO Browser Test");
 
     // 사용자 폴더를 건드리지 않도록 임시 폴더에 만듭니다.

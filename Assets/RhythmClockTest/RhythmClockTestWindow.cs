@@ -18,7 +18,7 @@ using UnityEngine.UIElements;
 /// </summary>
 public sealed partial class RhythmClockTestWindow : EditorWindow
 {
-    [MenuItem("RuniOS/Rhythm Clock Test")]
+    [MenuItem("RuniOS/Tests/Rhythm Clock Test")]
     static void Open() => GetWindow<RhythmClockTestWindow>("Rhythm Clock Test");
 
     /// <summary>
