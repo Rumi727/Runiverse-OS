@@ -110,6 +110,13 @@ namespace RuniOS.IO
         /// The text after the last <see cref="directorySeparatorChar"/>, or the whole path when it has no separator.<br/>
         /// 마지막 <see cref="directorySeparatorChar"/> 뒤의 문자열을 반환하며, 구분자가 없으면 전체 경로를 반환합니다.
         /// </returns>
+        /// <remarks>
+        /// A path made only of <c>..</c> segments has no name, just like <see cref="empty"/>, so this method and the other name methods treat it as the root.<br/>
+        /// They look only at this path. To get the name of a combined location, combine first, as in <c>(a / b).GetFileName()</c>.
+        /// <br/><br/>
+        /// <c>..</c> 세그먼트로만 된 경로는 <see cref="empty"/>처럼 이름이 없으므로, 이 메서드와 다른 이름 메서드는 그 경로를 루트처럼 다룹니다.<br/>
+        /// 이 메서드들은 이 경로만 봅니다. 결합한 위치의 이름을 얻으려면 <c>(a / b).GetFileName()</c>처럼 먼저 결합합니다.
+        /// </remarks>
         public readonly string GetFileName() => RuniPathUtility.GetFileName(value).ToString();
 
         /// <summary>
@@ -149,10 +156,10 @@ namespace RuniOS.IO
         /// </remarks>
         public readonly RuniPath GetParentPath()
         {
-            // 이름은 잘라내면 한 칸 위가 되지만, 루트나 ".."은 잘라내면 오히려 아래로 내려가므로 ".."을 하나 더 붙입니다.
+            // 이름은 잘라내면 한 칸 위가 되지만, 이름이 없는 경로(루트나 ".."만 있는 경로)는 잘라내면 오히려 아래로 내려가므로 ".."을 하나 더 붙입니다.
             if (IsEmpty())
                 return new RuniPath { _value = ".." };
-            if (RuniPathUtility.GetFileName(value) is "..")
+            if (RuniPathUtility.GetFileName(value).IsEmpty)
                 return new RuniPath { _value = value + "/.." };
 
             return new RuniPath { _value = RuniPathUtility.GetParentPath(value).ToString() };

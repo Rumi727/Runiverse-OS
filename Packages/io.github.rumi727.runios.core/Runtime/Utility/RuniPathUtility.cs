@@ -171,21 +171,18 @@ namespace RuniOS.Utility
         /// 검사할 경로 문자열입니다.
         /// </param>
         /// <returns>
-        /// The extension represented by the last segment of <paramref name="path"/>.<br/>
-        /// <paramref name="path"/>의 마지막 세그먼트에서 얻은 확장자를 반환합니다.
+        /// The extension represented by the last segment of <paramref name="path"/>, or an empty span when the path has no name (see <see cref="GetFileName"/>).<br/>
+        /// <paramref name="path"/>의 마지막 세그먼트에서 얻은 확장자를 반환하며, 경로에 이름이 없으면 빈 span을 반환합니다(<see cref="GetFileName"/> 참고).
         /// </returns>
         public static ReadOnlySpan<char> GetExtension(ReadOnlySpan<char> path)
         {
-            if (path.IsEmpty)
+            ReadOnlySpan<char> fileName = GetFileName(path);
+            int extIndex = fileName.LastIndexOf(FileExtension.extensionSeparatorChar);
+
+            if (extIndex < 0)
                 return ReadOnlySpan<char>.Empty;
 
-            int separatorIndex = path.LastIndexOf(RuniPath.directorySeparatorChar);
-            int extIndex = path.LastIndexOf(FileExtension.extensionSeparatorChar);
-
-            if (extIndex <= separatorIndex)
-                return ReadOnlySpan<char>.Empty;
-
-            return path.Slice(extIndex);
+            return fileName.Slice(extIndex);
         }
 
 
@@ -200,15 +197,18 @@ namespace RuniOS.Utility
         /// </param>
         /// <returns>
         /// The text after the last <see cref="RuniPath.directorySeparatorChar"/>, or the whole span when it has no separator.<br/>
-        /// 마지막 <see cref="RuniPath.directorySeparatorChar"/> 뒤의 문자열을 반환하며, 구분자가 없으면 전체 span을 반환합니다.
+        /// When the last segment is <c>..</c>, returns an empty span, because a path made only of <c>..</c> segments has no name, just like the empty path.
+        /// <br/><br/>
+        /// 마지막 <see cref="RuniPath.directorySeparatorChar"/> 뒤의 문자열을 반환하며, 구분자가 없으면 전체 span을 반환합니다.<br/>
+        /// 마지막 세그먼트가 <c>..</c>이면 빈 span을 반환합니다. <c>..</c> 세그먼트로만 된 경로는 빈 경로처럼 이름이 없기 때문입니다.
         /// </returns>
         public static ReadOnlySpan<char> GetFileName(ReadOnlySpan<char> path)
         {
             int index = path.LastIndexOf(RuniPath.directorySeparatorChar);
-            if (index < 0)
-                return path;
+            ReadOnlySpan<char> fileName = index < 0 ? path : path.Slice(index + 1);
 
-            return path.Slice(index + 1);
+            // ".."은 이름이 아니라 위로 가는 이동이므로, 이름이 없는 루트처럼 다룹니다.
+            return fileName is ".." ? ReadOnlySpan<char>.Empty : fileName;
         }
 
         /// <summary>
@@ -244,21 +244,23 @@ namespace RuniOS.Utility
         /// 검사할 경로 span입니다.
         /// </param>
         /// <returns>
-        /// A span without the last segment extension, or the original span when no extension exists.<br/>
-        /// 마지막 세그먼트의 확장자가 제거된 span을 반환하며, 확장자가 없으면 원본 span을 반환합니다.
+        /// A span without the last segment extension, or the original span when no extension exists or the path has no name (see <see cref="GetFileName"/>).<br/>
+        /// 마지막 세그먼트의 확장자가 제거된 span을 반환하며, 확장자가 없거나 경로에 이름이 없으면 원본 span을 반환합니다(<see cref="GetFileName"/> 참고).
         /// </returns>
         public static ReadOnlySpan<char> GetPathWithoutExtension(ReadOnlySpan<char> path)
         {
-            int separatorIndex = path.LastIndexOf(RuniPath.directorySeparatorChar);
-            int extIndex = path.LastIndexOf(FileExtension.extensionSeparatorChar);
+            ReadOnlySpan<char> fileName = GetFileName(path);
+            int extIndex = fileName.LastIndexOf(FileExtension.extensionSeparatorChar);
 
-            if (extIndex <= separatorIndex)
+            if (extIndex < 0)
                 return path;
 
-            if (extIndex == separatorIndex + 1)
-                return separatorIndex < 0 ? ReadOnlySpan<char>.Empty : path.Slice(0, separatorIndex);
+            // 이름이 점으로 시작하면 이름 전체가 확장자이므로, 이름과 그 앞의 구분자까지 지웁니다.
+            int nameStart = path.Length - fileName.Length;
+            if (extIndex == 0)
+                return nameStart == 0 ? ReadOnlySpan<char>.Empty : path.Slice(0, nameStart - 1);
 
-            return path.Slice(0, extIndex);
+            return path.Slice(0, nameStart + extIndex);
         }
 
 
