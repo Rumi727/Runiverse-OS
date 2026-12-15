@@ -146,6 +146,10 @@ namespace RuniOS.IO.Virtual
         /// Thrown when a path segment exists but is not a directory.<br/>
         /// 경로 세그먼트가 존재하지만 디렉터리가 아닌 경우 발생합니다.
         /// </exception>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="path"/> points outside this directory, which a virtual directory cannot express.<br/>
+        /// <paramref name="path"/>가 이 디렉터리의 바깥을 가리키는 경우 발생합니다. 가상 디렉터리에는 바깥이라는 개념이 없습니다.
+        /// </exception>
         /// <exception cref="ObjectDisposedException">
         /// Thrown when this directory has been deleted.<br/>
         /// 이 디렉터리가 삭제된 경우 발생합니다.
@@ -153,6 +157,10 @@ namespace RuniOS.IO.Virtual
         public bool CreateDirectory(RuniPath path, Func<VirtualDirectoryBase>? constructor = null)
         {
             ThrowIfDeletedException();
+
+            // 가상 트리에는 루트 바깥이 없습니다. 맨 앞의 ".."을 이름으로 다루면 ".."이라는 디렉터리를 만들게 됩니다.
+            if (path.IsOutsideRoot())
+                throw new ArgumentException($"The path '{path}' points outside the root.", nameof(path));
 
             if (path.IsEmpty())
                 return false; // 빈 경로는 false 반환 (유효하지 않은 요청)
@@ -202,6 +210,10 @@ namespace RuniOS.IO.Virtual
         /// The matching <see cref="VirtualNode"/> if found; otherwise, <see langword="null"/>.<br/>
         /// 값을 찾은 경우 해당 <see cref="VirtualNode"/>를 반환하고, 그렇지 않으면 <see langword="null"/>을 반환합니다.
         /// </returns>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="path"/> points outside this directory, which a virtual directory cannot express.<br/>
+        /// <paramref name="path"/>가 이 디렉터리의 바깥을 가리키는 경우 발생합니다. 가상 디렉터리에는 바깥이라는 개념이 없습니다.
+        /// </exception>
         /// <exception cref="ObjectDisposedException">
         /// Thrown when this directory has been deleted.<br/>
         /// 이 디렉터리가 삭제된 경우 발생합니다.
@@ -209,6 +221,10 @@ namespace RuniOS.IO.Virtual
         public virtual VirtualNode? GetNode(RuniPath path)
         {
             ThrowIfDeletedException();
+
+            // 가상 트리에는 루트 바깥이 없습니다. 캐시 키는 fullPath와 합쳐 ".."을 해석하므로, 캐시를 보기 전에 막아야 다른 노드를 돌려주지 않습니다.
+            if (path.IsOutsideRoot())
+                throw new ArgumentException($"The path '{path}' points outside the root.", nameof(path));
 
             // 캐시에서 먼저 시도
             if (rootDirectoryCache.TryGetValue(fullPath?.Combine(path) ?? path, out VirtualNode? cachedNode))
