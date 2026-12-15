@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <uie:Toolbar name="toolbar" class="runios-resource-panel__toolbar">
+        <uie:ToolbarButton name="reload-button" />
+        <uie:ToolbarToggle name="record-stack-traces-toggle" />
+        <uie:ToolbarSpacer class="runios-resource-panel__toolbar-spacer" />
+        <uie:ToolbarMenu name="layout-menu" />
+    </uie:Toolbar>
+    <ui:Foldout name="packs-foldout" view-data-key="resource-panel-packs-foldout" class="runios-resource-panel__packs" />
+    <ui:VisualElement name="filter-bar" class="runios-resource-panel__filter-bar">
+        <ui:VisualElement name="status-chips" class="runios-resource-panel__status-chips" />
+        <uie:ToolbarSearchField name="search-field" class="runios-resource-panel__search" />
+    </ui:VisualElement>
+    <ui:TwoPaneSplitView name="split-view" fixed-pane-index="1" fixed-pane-initial-dimension="300" view-data-key="resource-panel-split-view" class="runios-resource-panel__split">
+        <ui:VisualElement name="handle-pane" class="runios-resource-panel__handle-pane" />
+        <ui:ScrollView name="detail-pane" view-data-key="resource-panel-detail-scroll-view" class="runios-resource-panel__detail-pane" />
+    </ui:TwoPaneSplitView>
+</ui:UXML>

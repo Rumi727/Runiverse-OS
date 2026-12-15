@@ -1,0 +1,57 @@
+.runios-resource-panel {
+    flex-grow: 1;
+}
+
+.runios-resource-panel__toolbar {
+    flex-shrink: 0;
+}
+
+.runios-resource-panel__toolbar-spacer {
+    flex-grow: 1;
+}
+
+.runios-resource-panel__packs {
+    flex-shrink: 0;
+    margin: 4px;
+}
+
+.runios-resource-panel__filter-bar {
+    flex-shrink: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 2px 4px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--unity-colors-default-border);
+}
+
+.runios-resource-panel__status-chips {
+    flex-grow: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.runios-resource-panel__search {
+    width: auto;
+    min-width: 120px;
+}
+
+.runios-resource-panel--narrow .runios-resource-panel__search {
+    flex-grow: 1;
+}
+
+.runios-resource-panel__split {
+    flex-grow: 1;
+}
+
+.runios-resource-panel__handle-pane {
+    min-width: 100px;
+    min-height: 60px;
+}
+
+.runios-resource-panel__detail-pane {
+    min-width: 100px;
+    min-height: 60px;
+    background-color: var(--unity-colors-window-background);
+}
