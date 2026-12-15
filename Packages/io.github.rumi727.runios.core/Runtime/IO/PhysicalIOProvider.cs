@@ -2,7 +2,7 @@
 using Cysharp.Threading.Tasks;
 using Cysharp.Threading.Tasks.Linq;
 using RuniOS.Linq.Async;
-using RuniOS.Spans;
+using RuniOS.Services;
 using System.IO;
 using System.IO.Enumeration;
 using System.Threading;
@@ -16,12 +16,16 @@ namespace RuniOS.IO
     /// 실제 로컬 파일 시스템 디렉터리를 <see cref="IWritableIOProvider"/> API로 제공합니다.<br/>
     /// 모든 프로바이더 기준 <see cref="RuniPath"/> 값은 <see cref="targetPath"/> 아래에서 해석됩니다.
     /// </summary>
-    public class PhysicalIOProvider : IWritableIOProvider, IPhysicalBackedIOProvider
+    public partial class PhysicalIOProvider : IWritableIOProvider, IPhysicalBackedIOProvider
     {
         /// <summary>
         /// Initializes a new <see cref="PhysicalIOProvider"/> with the specified physical root and sandbox policy.<br/>
         /// 지정된 물리 루트와 샌드박스 정책으로 새 <see cref="PhysicalIOProvider"/>를 초기화합니다.
         /// </summary>
+        /// <remarks>
+        /// The <see cref="IFinalPathResolverService"/> registered at this point is used for the lifetime of the provider.<br/>
+        /// 이 시점에 등록된 <see cref="IFinalPathResolverService"/>를 프로바이더가 살아 있는 동안 사용합니다.
+        /// </remarks>
         /// <param name="targetPath">
         /// The physical root path exposed by this provider.<br/>
         /// 이 프로바이더가 노출하는 물리 루트 경로입니다.
@@ -30,10 +34,14 @@ namespace RuniOS.IO
         /// The sandbox policy applied before physical file-system access.<br/>
         /// 실제 파일 시스템 접근 전에 적용할 샌드박스 정책입니다.
         /// </param>
-        public PhysicalIOProvider(PhysicalPath targetPath, SandboxPolicy sandboxPolicy = SandboxPolicy.BlockLinks)
+        public PhysicalIOProvider(PhysicalPath targetPath, SandboxPolicy sandboxPolicy = SandboxPolicy.BlockLinks) : this(targetPath, sandboxPolicy, ServiceRegistry.Get<IFinalPathResolverService>()) { }
+
+        // Recreate는 서비스를 다시 조회하지 않고 부모의 것을 물려받습니다.
+        PhysicalIOProvider(PhysicalPath targetPath, SandboxPolicy sandboxPolicy, IFinalPathResolverService? finalPathResolver)
         {
             this.targetPath = targetPath;
             this.sandboxPolicy = sandboxPolicy;
+            this.finalPathResolver = finalPathResolver;
         }
 
         /// <inheritdoc/>
@@ -60,6 +68,8 @@ namespace RuniOS.IO
         /// <inheritdoc/>
         public bool supportsSymbolicLink => true;
 
+        readonly IFinalPathResolverService? finalPathResolver;
+
         /// <summary>
         /// Creates a provider rooted at the specified provider-relative path with the same <see cref="sandboxPolicy"/>.<br/>
         /// 지정된 프로바이더 기준 경로를 새 루트로 삼고 같은 <see cref="sandboxPolicy"/>를 쓰는 프로바이더를 생성합니다.
@@ -83,7 +93,7 @@ namespace RuniOS.IO
 
             PhysicalPath fullPath = targetPath / path;
             ValidateSandboxPolicy(fullPath);
-            return new PhysicalIOProvider(fullPath, sandboxPolicy);
+            return new PhysicalIOProvider(fullPath, sandboxPolicy, finalPathResolver);
         }
         IWritableIOProvider IWritableIOProvider.Recreate(RuniPath path) => Recreate(path);
 
@@ -319,112 +329,6 @@ namespace RuniOS.IO
 
             return UniTask.CompletedTask;
         }
-
-        /// <summary>
-        /// Combines <paramref name="path"/> with <see cref="targetPath"/> and validates the result against the configured sandbox policy.<br/>
-        /// <paramref name="path"/>를 <see cref="targetPath"/>와 결합하고 설정된 샌드박스 정책으로 결과를 검증합니다.
-        /// </summary>
-        /// <param name="path">
-        /// The provider-relative path to resolve.<br/>
-        /// 해석할 프로바이더 기준 경로입니다.
-        /// </param>
-        /// <returns>
-        /// The normalized physical path used for the file-system operation.<br/>
-        /// 파일 시스템 작업에 사용할 정규화된 물리 경로를 반환합니다.
-        /// </returns>
-        /// <exception cref="UnauthorizedAccessException">
-        /// Thrown when the resolved path violates the configured sandbox policy.<br/>
-        /// 해석된 경로가 설정된 샌드박스 정책을 위반한 경우 발생합니다.
-        /// </exception>
-        string ResolveFullPath(RuniPath path)
-        {
-            PhysicalPath fullPath = targetPath / path;
-            ValidateSandboxPolicy(fullPath);
-            return fullPath.value;
-        }
-
-        /// <summary>
-        /// Applies the configured sandbox policy to the specified path.<br/>
-        /// 지정된 경로에 설정된 샌드박스 정책을 적용합니다.
-        /// </summary>
-        /// <param name="fullPath">
-        /// The physical path to validate.<br/>
-        /// 검증할 물리 경로입니다.
-        /// </param>
-        /// <exception cref="UnauthorizedAccessException">
-        /// Thrown when the path violates the configured sandbox policy.<br/>
-        /// 경로가 설정된 샌드박스 정책을 위반한 경우 발생합니다.
-        /// </exception>
-        void ValidateSandboxPolicy(PhysicalPath fullPath)
-        {
-            if (sandboxPolicy == SandboxPolicy.Unrestricted)
-                return;
-
-            if (!fullPath.TryGetRelativePath(targetPath, out RuniPath relativePath))
-                throw CreateSandboxException(fullPath, targetPath);
-
-            string currentPath = targetPath.value;
-
-            ReadOnlySpanSingleSplitter<char> segments = relativePath.GetSegmentsSpan();
-            foreach (var segment in segments)
-            {
-                currentPath = Path.Combine(currentPath, segment.ToString());
-                // 존재하지 않는 경로는 FileInfo.Attributes가 -1을 반환합니다.
-                FileAttributes attributes = new FileInfo(currentPath).Attributes;
-                if (attributes == (FileAttributes)(-1))
-                    continue;
-
-                if ((attributes & FileAttributes.ReparsePoint) == 0)
-                    continue;
-
-                if (sandboxPolicy == SandboxPolicy.BlockLinks)
-                    throw CreateReparsePointException(fullPath);
-
-                // 링크가 아닌 재분석 지점(OneDrive 자리 표시자 등)은 ResolveLinkTarget이 null을 반환하므로 그대로 허용합니다.
-                FileSystemInfo? linkTarget = File.ResolveLinkTarget(currentPath, true);
-                if (linkTarget != null && !((PhysicalPath)linkTarget.FullName).TryGetRelativePath(targetPath, out _))
-                    throw CreateSandboxException((PhysicalPath)linkTarget.FullName, targetPath);
-            }
-        }
-
-        /// <summary>
-        /// Creates an exception for a path that escapes the provider root.<br/>
-        /// 프로바이더 루트 밖으로 벗어난 경로에 대한 예외를 생성합니다.
-        /// </summary>
-        /// <param name="path">
-        /// The offending physical path.<br/>
-        /// 문제가 된 물리 경로입니다.
-        /// </param>
-        /// <param name="rootPath">
-        /// The physical root path that should contain <paramref name="path"/>.<br/>
-        /// <paramref name="path"/>를 포함해야 하는 물리 루트 경로입니다.
-        /// </param>
-        /// <returns>
-        /// An exception describing the sandbox boundary violation.<br/>
-        /// 샌드박스 경계 위반을 설명하는 예외를 반환합니다.
-        /// </returns>
-        static UnauthorizedAccessException CreateSandboxException(PhysicalPath path, PhysicalPath rootPath) => new UnauthorizedAccessException
-        (
-            $"The file path '{path}' is outside the bounds of the target directory '{rootPath}'. " +
-            "This may indicate an invalid symbolic link, reparse point, or path traversal violation."
-        );
-
-        /// <summary>
-        /// Creates an exception for a path blocked by the sandbox policy.<br/>
-        /// 샌드박스 정책에 의해 차단된 경로에 대한 예외를 생성합니다.
-        /// </summary>
-        /// <param name="path">
-        /// The physical path that contains a blocked reparse point.<br/>
-        /// 차단된 재분석 지점을 포함한 물리 경로입니다.
-        /// </param>
-        /// <returns>
-        /// An exception describing the blocked reparse-point access.<br/>
-        /// 차단된 재분석 지점 접근을 설명하는 예외를 반환합니다.
-        /// </returns>
-        static UnauthorizedAccessException CreateReparsePointException(PhysicalPath path) => new UnauthorizedAccessException
-        (
-            $"Reparse point access is blocked by policy: '{path}'."
-        );
 
         void IDisposable.Dispose() { }
     }
