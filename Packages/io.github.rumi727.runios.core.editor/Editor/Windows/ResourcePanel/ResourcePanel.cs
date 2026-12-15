@@ -50,8 +50,7 @@ namespace RuniOS.Editor.Windows
 
             CreateToolbar(root);
 
-            Foldout packsFoldout = root.Q<Foldout>("packs-foldout");
-            packsFoldout.AddText("runios-editor:control_panel.resource.packs", x => packsFoldout.text = x);
+            CreatePacks(root);
 
             SetSplitView(root.Q<TwoPaneSplitView>("split-view"));
 

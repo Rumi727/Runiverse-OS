@@ -15,6 +15,62 @@
     margin: 4px;
 }
 
+.runios-resource-panel__packs-header {
+    flex-direction: row;
+    align-items: center;
+}
+
+.runios-resource-panel__packs-note {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    opacity: 0.7;
+}
+
+.runios-resource-panel__pack-tree {
+    max-height: 220px;
+}
+
+/* 이름 길이만큼 자리를 요구하면 같은 줄의 트리 들여쓰기와 펼침 영역이 밀려 줄어드므로, 남는 너비만 쓰게 합니다. */
+.runios-resource-panel__pack-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: row;
+    align-items: center;
+}
+
+.runios-resource-panel__pack-toggle {
+    margin: 0 4px 0 0;
+}
+
+.runios-resource-panel__pack-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.runios-resource-panel__pack-label--invalid {
+    opacity: 0.5;
+}
+
+.runios-resource-panel__count {
+    flex-grow: 1;
+    padding-right: 4px;
+    -unity-text-align: middle-right;
+}
+
+.runios-resource-panel__required {
+    flex-grow: 1;
+    opacity: 0.7;
+    -unity-text-align: middle-center;
+}
+
 .runios-resource-panel__filter-bar {
     flex-shrink: 0;
     flex-direction: row;

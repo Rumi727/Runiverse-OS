@@ -5,7 +5,21 @@
         <uie:ToolbarSpacer class="runios-resource-panel__toolbar-spacer" />
         <uie:ToolbarMenu name="layout-menu" />
     </uie:Toolbar>
-    <ui:Foldout name="packs-foldout" view-data-key="resource-panel-packs-foldout" class="runios-resource-panel__packs" />
+    <ui:Foldout name="packs-foldout" view-data-key="resource-panel-packs-foldout" class="runios-resource-panel__packs">
+        <ui:VisualElement name="packs-header" class="runios-resource-panel__packs-header">
+            <ui:Label name="packs-session-note" class="runios-resource-panel__packs-note" />
+            <ui:Button name="add-pack-button" />
+            <ui:Button name="remove-pack-button" />
+        </ui:VisualElement>
+        <ui:MultiColumnTreeView name="pack-tree" fixed-item-height="20" reorderable="true" selection-type="Single" show-alternating-row-backgrounds="ContentOnly" view-data-key="resource-panel-pack-tree" class="runios-resource-panel__pack-tree">
+            <ui:Columns>
+                <ui:Column name="name" stretchable="true" min-width="80" />
+                <ui:Column name="provided" width="60" />
+                <ui:Column name="shadowed" width="60" />
+                <ui:Column name="required" width="50" />
+            </ui:Columns>
+        </ui:MultiColumnTreeView>
+    </ui:Foldout>
     <ui:VisualElement name="filter-bar" class="runios-resource-panel__filter-bar">
         <ui:VisualElement name="status-chips" class="runios-resource-panel__status-chips" />
         <uie:ToolbarSearchField name="search-field" class="runios-resource-panel__search" />
