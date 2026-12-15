@@ -261,7 +261,12 @@ namespace RuniOS.UIElements.IO
 
         public void Forward() => activeTab.Forward();
 
-        public virtual void Up() => node = node.GetParent();
+        // 루트의 부모는 루트 바깥(..)이므로, 루트에서는 위로 가지 않습니다.
+        public virtual void Up()
+        {
+            if (!node.path.IsEmpty())
+                node = node.GetParent();
+        }
 
         void OnTabFileOpened(IONode fileNode)
         {

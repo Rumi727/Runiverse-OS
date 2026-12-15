@@ -337,16 +337,10 @@ namespace RuniOS.Utility
                 return true;
             }
 
-            // 빈 경로(루트)는 모든 경로의 상위입니다.
-            if (relativeTo.IsEmpty)
-            {
-                result = path;
-                return true;
-            }
-
             if (StartsWith(path, relativeTo))
             {
-                result = path.Slice(relativeTo.Length + 1);
+                // 빈 경로(루트) 아래의 경로는 그 자체가 루트 기준 경로입니다.
+                result = relativeTo.IsEmpty ? path : path.Slice(relativeTo.Length + 1);
                 return true;
             }
 
@@ -370,16 +364,40 @@ namespace RuniOS.Utility
         /// <see langword="true"/> if <paramref name="path"/> equals <paramref name="startPath"/> or is under it; otherwise, <see langword="false"/>.<br/>
         /// <paramref name="path"/>가 <paramref name="startPath"/>와 같거나 그 아래에 있으면 <see langword="true"/>를 반환하고, 그렇지 않으면 <see langword="false"/>를 반환합니다.
         /// </returns>
+        /// <remarks>
+        /// A path that goes up from <paramref name="startPath"/> with <c>..</c> is not under it, so <c>../a</c> is not under the empty path and <c>../..</c> is not under <c>..</c>.<br/>
+        /// <paramref name="startPath"/>에서 <c>..</c>으로 올라가는 경로는 그 아래가 아니므로, <c>../a</c>는 빈 경로 아래가 아니고 <c>../..</c>는 <c>..</c> 아래가 아닙니다.
+        /// </remarks>
         public static bool StartsWith(scoped ReadOnlySpan<char> path, scoped ReadOnlySpan<char> startPath)
         {
-            // span의 ==는 내용이 아니라 같은 메모리를 가리키는지 비교하므로, 내용은 SequenceEqual로 비교합니다. 빈 경로(루트)는 모든 경로의 상위입니다.
-            if (startPath.IsEmpty || path.SequenceEqual(startPath))
+            // 빈 경로(루트)는 루트 밖을 가리키지 않는 모든 경로의 상위입니다.
+            if (startPath.IsEmpty)
+                return !IsOutsideRoot(path);
+            // span의 ==는 내용이 아니라 같은 메모리를 가리키는지 비교하므로, 내용은 SequenceEqual로 비교합니다.
+            if (path.SequenceEqual(startPath))
                 return true;
             if (path.Length <= startPath.Length)
                 return false;
 
             // 접두사 뒤에 구분자가 있어야 "folder_A"가 "folder"의 하위 경로로 판정되지 않습니다.
-            return path[startPath.Length] == RuniPath.directorySeparatorChar && path.StartsWith(startPath, StringComparison.Ordinal);
+            // 남은 부분이 ".."으로 시작하면 접두사보다 위로 올라가는 경로입니다. ".."만으로 된 접두사에서만 생깁니다.
+            return path[startPath.Length] == RuniPath.directorySeparatorChar
+                && path.StartsWith(startPath, StringComparison.Ordinal)
+                && !IsOutsideRoot(path.Slice(startPath.Length + 1));
         }
+
+        /// <summary>
+        /// Determines whether the normalized path points outside the root it is resolved against.<br/>
+        /// 정규화된 경로가 기준 루트의 바깥을 가리키는지 확인합니다.
+        /// </summary>
+        /// <param name="path">
+        /// The normalized path span to inspect.<br/>
+        /// 검사할 정규화된 경로 span입니다.
+        /// </param>
+        /// <returns>
+        /// <see langword="true"/> if the first segment is <c>..</c>; otherwise, <see langword="false"/>.<br/>
+        /// 첫 세그먼트가 <c>..</c>이면 <see langword="true"/>를 반환하고, 그렇지 않으면 <see langword="false"/>를 반환합니다.
+        /// </returns>
+        public static bool IsOutsideRoot(scoped ReadOnlySpan<char> path) => path.StartsWith("..") && (path.Length == 2 || path[2] == RuniPath.directorySeparatorChar);
     }
 }

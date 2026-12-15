@@ -322,6 +322,10 @@ namespace RuniOS.IO.Virtual
         /// </exception>
         public virtual VirtualFileBase? GetFile(RuniPath path)
         {
+            // 빈 경로는 이 디렉터리 자신이라 파일이 아닙니다. 루트의 부모는 ".."이므로 부모를 찾기 전에 돌려줍니다.
+            if (path.IsEmpty())
+                return null;
+
             VirtualDirectoryBase? directory = GetNode(path.GetParentPath())?.AsDirectory();
             if (directory == null)
                 ThrowDirectoryNotFound(path);

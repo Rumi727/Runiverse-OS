@@ -9,10 +9,12 @@ namespace RuniOS.IO
 {
     /// <summary>
     /// Represents a normalized logical path used by the framework.<br/>
-    /// Normalization trims leading and trailing <see cref="directorySeparatorChar"/> values and collapses repeated <see cref="directorySeparatorChar"/> separators.
+    /// Normalization drops empty and <c>.</c> segments and resolves <c>..</c> segments, so the same location always has the same text.<br/>
+    /// A <c>..</c> segment with no name left to remove stays at the start and means the path points outside its root.
     /// <br/><br/>
     /// 프레임워크에서 사용하는 정규화된 논리 경로를 나타냅니다.<br/>
-    /// 정규화 과정에서 시작과 끝의 <see cref="directorySeparatorChar"/> 값을 제거하고 반복된 <see cref="directorySeparatorChar"/> 구분자를 합칩니다.
+    /// 정규화 과정에서 빈 세그먼트와 <c>.</c> 세그먼트를 제거하고 <c>..</c> 세그먼트를 해석하므로, 같은 위치는 항상 같은 문자열이 됩니다.<br/>
+    /// 지울 이름이 남아 있지 않은 <c>..</c> 세그먼트는 맨 앞에 남으며, 그 경로가 루트 바깥을 가리킨다는 뜻입니다.
     /// </summary>
     [Serializable]
     [JsonConverter(typeof(RuniPathConverter))]
@@ -131,14 +133,30 @@ namespace RuniOS.IO
         public readonly RuniPath GetPathWithoutExtension() => new RuniPath { _value = RuniPathUtility.GetPathWithoutExtension(value).ToString() };
 
         /// <summary>
-        /// Gets the path that contains every segment except the last one.<br/>
-        /// 마지막 세그먼트를 제외한 나머지 경로를 가져옵니다.
+        /// Gets the path one level above this path.<br/>
+        /// 이 경로보다 한 단계 위의 경로를 가져옵니다.
         /// </summary>
         /// <returns>
-        /// The parent path, or <see cref="empty"/> when this path has no parent segment.<br/>
-        /// 상위 경로를 반환하며, 상위 세그먼트가 없으면 <see cref="empty"/>를 반환합니다.
+        /// The parent path. The result is always the same as combining this path with <c>..</c>.<br/>
+        /// 상위 경로를 반환합니다. 결과는 항상 이 경로에 <c>..</c>을 결합한 것과 같습니다.
         /// </returns>
-        public readonly RuniPath GetParentPath() => new RuniPath { _value = RuniPathUtility.GetParentPath(value).ToString() };
+        /// <remarks>
+        /// When this path ends with a name, the last segment is removed, so <c>a/b</c> becomes <c>a</c> and <c>a</c> becomes <see cref="empty"/>.<br/>
+        /// When this path is <see cref="empty"/> or ends with <c>..</c>, a <c>..</c> segment is appended, so <see cref="empty"/> becomes <c>..</c> and <c>..</c> becomes <c>../..</c>.
+        /// <br/><br/>
+        /// 이 경로가 이름으로 끝나면 마지막 세그먼트를 지우므로, <c>a/b</c>는 <c>a</c>가 되고 <c>a</c>는 <see cref="empty"/>가 됩니다.<br/>
+        /// 이 경로가 <see cref="empty"/>이거나 <c>..</c>으로 끝나면 <c>..</c> 세그먼트를 덧붙이므로, <see cref="empty"/>는 <c>..</c>이 되고 <c>..</c>은 <c>../..</c>가 됩니다.
+        /// </remarks>
+        public readonly RuniPath GetParentPath()
+        {
+            // 이름은 잘라내면 한 칸 위가 되지만, 루트나 ".."은 잘라내면 오히려 아래로 내려가므로 ".."을 하나 더 붙입니다.
+            if (IsEmpty())
+                return new RuniPath { _value = ".." };
+            if (RuniPathUtility.GetFileName(value) is "..")
+                return new RuniPath { _value = value + "/.." };
+
+            return new RuniPath { _value = RuniPathUtility.GetParentPath(value).ToString() };
+        }
 
 
 
@@ -212,6 +230,20 @@ namespace RuniOS.IO
         /// </returns>
         public readonly bool IsEmpty() => string.IsNullOrEmpty(_value);
 
+        /// <summary>
+        /// Determines whether this path points outside the root it is resolved against.<br/>
+        /// 이 경로가 기준 루트의 바깥을 가리키는지 확인합니다.
+        /// </summary>
+        /// <returns>
+        /// <see langword="true"/> if the first segment is <c>..</c>; otherwise, <see langword="false"/>.<br/>
+        /// 첫 세그먼트가 <c>..</c>이면 <see langword="true"/>를 반환하고, 그렇지 않으면 <see langword="false"/>를 반환합니다.
+        /// </returns>
+        /// <remarks>
+        /// After normalization, <c>..</c> can only remain at the start of a path, so checking the first segment is enough.<br/>
+        /// 정규화한 뒤에는 <c>..</c>이 경로의 맨 앞에만 남을 수 있으므로, 첫 세그먼트만 확인하면 됩니다.
+        /// </remarks>
+        public readonly bool IsOutsideRoot() => RuniPathUtility.IsOutsideRoot(value);
+
 
 
         /// <summary>
@@ -259,6 +291,13 @@ namespace RuniOS.IO
         /// The combined path, or the non-empty path when either side is empty.<br/>
         /// 결합된 경로를 반환하며, 한쪽 경로가 비어 있으면 비어 있지 않은 경로를 반환합니다.
         /// </returns>
+        /// <remarks>
+        /// Each leading <c>..</c> segment of <paramref name="path"/> removes the last name of this path, so the result always equals normalizing the two paths joined by <see cref="directorySeparatorChar"/>.<br/>
+        /// For this reason, <c>(a / b) / c</c> and <c>a / (b / c)</c> are always the same path.
+        /// <br/><br/>
+        /// <paramref name="path"/>의 맨 앞에 있는 각 <c>..</c> 세그먼트는 이 경로의 마지막 이름을 지우므로, 결과는 항상 두 경로를 <see cref="directorySeparatorChar"/>로 이어 정규화한 것과 같습니다.<br/>
+        /// 그래서 <c>(a / b) / c</c>와 <c>a / (b / c)</c>는 항상 같은 경로입니다.
+        /// </remarks>
         public readonly RuniPath Combine(RuniPath path)
         {
             if (length == 0 && path.length == 0)
@@ -267,6 +306,10 @@ namespace RuniOS.IO
                 return path;
             else if (path.length == 0)
                 return this;
+
+            // 오른쪽이 ".."으로 시작하면 왼쪽의 이름을 지워야 합니다. 드문 경우라 이어 붙인 문자열을 한 번 더 만들어 정규화합니다.
+            if (path.IsOutsideRoot())
+                return new RuniPath { _value = NormalizePath(string.Concat(value, "/", path.value)) };
 
             return new RuniPath
             {
@@ -309,10 +352,12 @@ namespace RuniOS.IO
 
         /// <summary>
         /// Normalizes a path string into the <see cref="RuniPath"/> text format.<br/>
-        /// The result trims leading and trailing <see cref="directorySeparatorChar"/> values and collapses repeated <see cref="directorySeparatorChar"/> separators without interpreting dot segments.
+        /// The result drops empty and <c>.</c> segments, and each <c>..</c> segment removes the name before it.<br/>
+        /// A <c>..</c> segment with no name left to remove stays at the start of the result.
         /// <br/><br/>
         /// 경로 문자열을 <see cref="RuniPath"/> 텍스트 형식으로 정규화합니다.<br/>
-        /// 결과는 시작과 끝의 <see cref="directorySeparatorChar"/> 값을 제거하고 반복된 <see cref="directorySeparatorChar"/> 구분자를 합치며, 점 세그먼트를 해석하지 않습니다.
+        /// 결과에서 빈 세그먼트와 <c>.</c> 세그먼트는 빠지고, 각 <c>..</c> 세그먼트는 바로 앞의 이름을 지웁니다.<br/>
+        /// 지울 이름이 남아 있지 않은 <c>..</c> 세그먼트는 결과의 맨 앞에 남습니다.
         /// </summary>
         /// <param name="path">
         /// The path string to normalize.<br/>
@@ -322,6 +367,13 @@ namespace RuniOS.IO
         /// The normalized path string, or <see cref="string.Empty"/> when <paramref name="path"/> has no usable segment.<br/>
         /// 정규화된 경로 문자열을 반환하며, <paramref name="path"/>에 사용할 수 있는 세그먼트가 없으면 <see cref="string.Empty"/>를 반환합니다.
         /// </returns>
+        /// <remarks>
+        /// For example, <c>/a/./b/../c/</c> becomes <c>a/c</c>, and <c>a/../../b</c> becomes <c>../b</c>.<br/>
+        /// <c>\</c> and letter case are kept as part of the name.
+        /// <br/><br/>
+        /// 예를 들어 <c>/a/./b/../c/</c>는 <c>a/c</c>가 되고, <c>a/../../b</c>는 <c>../b</c>가 됩니다.<br/>
+        /// <c>\</c>와 대소문자는 이름의 일부로 유지됩니다.
+        /// </remarks>
         public static string NormalizePath(ReadOnlySpan<char> path)
         {
             if (path.IsEmpty)
@@ -331,45 +383,96 @@ namespace RuniOS.IO
             if (length == 0)
                 return string.Empty;
 
+            // 뒤에서부터 채웁니다. 길이 계산과 같은 순서로 세그먼트를 읽어야 지울 이름이 똑같이 정해집니다.
             return string.Create(length, path, static (span, path) =>
             {
-                int dst = 0;
-                foreach (var item in path.Trim(directorySeparatorChar).SplitSpans(directorySeparatorChar))
+                int dst = span.Length;
+                int end = path.Length;
+                int skip = 0;
+                while (TryGetPreviousSegment(path, ref end, out ReadOnlySpan<char> segment))
                 {
-                    if (item.IsEmpty)
+                    if (segment.IsEmpty || segment is ".")
                         continue;
 
-                    if (dst > 0)
+                    if (segment is "..")
                     {
-                        span[dst] = directorySeparatorChar;
-                        dst++;
+                        skip++;
+                        continue;
                     }
 
-                    item.CopyTo(span.Slice(dst));
-                    dst += item.Length;
+                    if (skip > 0)
+                    {
+                        skip--;
+                        continue;
+                    }
+
+                    if (dst < span.Length)
+                        span[--dst] = directorySeparatorChar;
+
+                    dst -= segment.Length;
+                    segment.CopyTo(span.Slice(dst));
+                }
+
+                // 지울 이름이 바닥나고 남은 ".."은 맨 앞에 모입니다.
+                for (; skip > 0; skip--)
+                {
+                    if (dst < span.Length)
+                        span[--dst] = directorySeparatorChar;
+
+                    dst -= 2;
+                    span[dst] = '.';
+                    span[dst + 1] = '.';
                 }
             });
         }
 
         static int CalculateNormalizeLength(ReadOnlySpan<char> path)
         {
-            if (path.IsEmpty)
-                return 0;
-
-            path = path.Trim(directorySeparatorChar);
-            if (path.IsEmpty)
-                return 0;
-
             int length = 0;
-            foreach (var item in path.SplitSpans(directorySeparatorChar))
+            int count = 0;
+            int end = path.Length;
+            int skip = 0;
+            while (TryGetPreviousSegment(path, ref end, out ReadOnlySpan<char> segment))
             {
-                if (item.IsEmpty)
+                if (segment.IsEmpty || segment is ".")
                     continue;
 
-                length += item.Length + 1;
+                if (segment is "..")
+                {
+                    skip++;
+                    continue;
+                }
+
+                if (skip > 0)
+                {
+                    skip--;
+                    continue;
+                }
+
+                length += segment.Length;
+                count++;
             }
 
-            return length - 1;
+            length += skip * 2;
+            count += skip;
+
+            // 세그먼트 사이마다 구분자가 하나씩 들어갑니다.
+            return count == 0 ? 0 : (length + count) - 1;
+        }
+
+        // end에서 끝나는 세그먼트를 읽고 end를 그 앞의 구분자 위치로 옮깁니다. 빈 세그먼트도 그대로 돌려주며, 맨 앞까지 읽으면 end가 -1이 됩니다.
+        static bool TryGetPreviousSegment(ReadOnlySpan<char> path, ref int end, out ReadOnlySpan<char> segment)
+        {
+            if (end < 0)
+            {
+                segment = ReadOnlySpan<char>.Empty;
+                return false;
+            }
+
+            int separator = path.Slice(0, end).LastIndexOf(directorySeparatorChar);
+            segment = path.Slice(separator + 1, end - separator - 1);
+            end = separator;
+            return true;
         }
 
 
