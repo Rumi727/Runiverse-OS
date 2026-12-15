@@ -11,7 +11,7 @@ namespace RuniOS.Resource
     /// <br/>에셋의 출처에는 관여하지 않습니다. 파일 하나에서 로드하는 핸들은 <see cref="FileAssetHandle{TAsset}"/>를 상속합니다.
     /// </summary>
     /// <param name="unloadDelayFrame">에셋 스코프 카운트가 0이 된 후 언로드까지 대기할 프레임 수입니다. 기본값은 600입니다.</param>
-    public abstract class AssetHandle<TAsset>(int unloadDelayFrame = 600) : IAssetHandle<TAsset> where TAsset : notnull
+    public abstract partial class AssetHandle<TAsset>(int unloadDelayFrame = 600) : IAssetHandle<TAsset> where TAsset : notnull
     {
         /// <summary>
         /// Gets the name that identifies this handle in log messages.<br/>
@@ -60,6 +60,11 @@ namespace RuniOS.Resource
                 return null;
             }
 
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            // 첫 await 전에 잡아야 요청한 곳의 스택이 남습니다.
+            System.Diagnostics.StackTrace? requestStackTrace = ResourceDiagnostics.recordStackTraces ? new System.Diagnostics.StackTrace(true) : null;
+#endif
+
             // 중복 로딩 방지 (경합 조건 방지)
             bool waited = false;
             while (isLoading)
@@ -78,6 +83,10 @@ namespace RuniOS.Resource
                 // 위의 검사와 이 줄 사이에 await가 있으면 안 됩니다. 있으면 두 호출자가 모두 로드할 수 있습니다.
                 isLoading = true;
 
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+                RecordEvent(AssetHandleEventKind.loadStarted, requestStackTrace);
+#endif
+
                 try
                 {
                     assetObject = await Load();
@@ -93,6 +102,10 @@ namespace RuniOS.Resource
                     isLoading = false;
                 }
 
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+                RecordEvent(lastLoadFailed ? AssetHandleEventKind.loadFailed : AssetHandleEventKind.loadSucceeded);
+#endif
+
 #if UNITY_EDITOR
                 // 외부에서 해제된 에셋은 ExecuteUnload 없이 다시 로드되므로, 먼저 구독을 풀어 항상 하나만 남깁니다.
                 if (!lastLoadFailed)
@@ -107,6 +120,13 @@ namespace RuniOS.Resource
             {
                 AssetScope<TAsset> scope = new AssetScope<TAsset>(this, assetObject, assetScopes.Count);
                 assetScopes.Add(new WeakReference<AssetScope<TAsset>>(scope));
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+                scope.creationStackTrace = requestStackTrace;
+
+                if (_unloadSubscription != null)
+                    RecordEvent(AssetHandleEventKind.unloadCanceled);
+#endif
 
                 CancelUnloadWatch();
                 return scope;
@@ -152,6 +172,13 @@ namespace RuniOS.Resource
             if (assetScopes.Count <= 0)
             {
                 StartUnloadWatch();
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+                // DebounceFrame과 같은 프레임 공급자로 재야 남은 프레임이 맞습니다.
+                unloadRequestedFrame = ObservableSystem.DefaultFrameProvider.GetFrameCount();
+                RecordEvent(AssetHandleEventKind.unloadScheduled);
+#endif
+
                 _unloadTrigger.OnNext(Unit.Default);
             }
         }
@@ -221,6 +248,10 @@ namespace RuniOS.Resource
 
                     Debug.Log($"Unloaded asset '{displayName}'", GetType().Name);
                 });
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+                RecordEvent(AssetHandleEventKind.unloaded);
+#endif
             }
 
             this.assetObject = default;

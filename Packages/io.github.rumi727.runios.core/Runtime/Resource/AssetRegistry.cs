@@ -12,7 +12,11 @@ namespace RuniOS.Resource
     /// The type of handle stored by the registry.<br/>
     /// 레지스트리가 저장하는 핸들의 타입입니다.
     /// </typeparam>
-    public abstract class AssetRegistry<THandle> : IAssetRegistry<THandle> where THandle : IAssetHandle
+    public abstract class AssetRegistry<THandle> : IAssetRegistry<THandle>
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+        , IAssetRegistryDiagnostics
+#endif
+        where THandle : IAssetHandle
     {
         /// <summary>
         /// Gets the unique identifier of this registry.<br/>
@@ -75,7 +79,14 @@ namespace RuniOS.Resource
 
         Dictionary<Identifier, THandle> assetHandles = new();
         Dictionary<Identifier, THandle>? trackedHandles = null;
-        
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+        IReadOnlyList<(Identifier assetId, ResourcePack resourcePack)> IAssetRegistryDiagnostics.shadowedAssets => shadowedAssets;
+        // 핸들과 같이 추적 세션 단위로 바꿔 끼웁니다.
+        List<(Identifier assetId, ResourcePack resourcePack)> shadowedAssets = [];
+        List<(Identifier assetId, ResourcePack resourcePack)>? trackedShadowedAssets = null;
+#endif
+
         /// <summary>
         /// Starts tracking changes to the asset handle collection.<br/>
         /// 에셋 핸들 컬렉션의 변경 사항을 추적하기 시작합니다.
@@ -93,6 +104,10 @@ namespace RuniOS.Resource
                 throw new InvalidOperationException("Tracking is already started.");
 
             trackedHandles = new Dictionary<Identifier, THandle>();
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            trackedShadowedAssets = [];
+#endif
         }
         
         /// <summary>
@@ -113,6 +128,11 @@ namespace RuniOS.Resource
 
             assetHandles = trackedHandles;
             trackedHandles = null;
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            shadowedAssets = trackedShadowedAssets ?? [];
+            trackedShadowedAssets = null;
+#endif
         }
 
         /// <summary>
@@ -174,6 +194,36 @@ namespace RuniOS.Resource
                 assetHandle = value;
             
             trackedHandles[identifier] = assetHandle;
+        }
+
+        /// <summary>
+        /// Records that the asset with the specified <paramref name="identifier"/> in <paramref name="resourcePack"/> was hidden by a resource pack with a higher priority.<br/>
+        /// The record is used only for diagnostics, and calls are removed from builds without <c>UNITY_EDITOR</c> or <c>UNITY_ENABLE_CHECKS</c>.
+        /// <br/><br/>
+        /// <paramref name="resourcePack"/>에 있는 지정된 <paramref name="identifier"/>의 에셋이 우선순위가 더 높은 리소스 팩에 가려졌다고 기록합니다.<br/>
+        /// 기록은 진단에만 쓰이며, <c>UNITY_EDITOR</c>나 <c>UNITY_ENABLE_CHECKS</c>가 없는 빌드에서는 호출이 제거됩니다.
+        /// </summary>
+        /// <param name="identifier">
+        /// The identifier of the hidden asset.<br/>
+        /// 가려진 에셋의 식별자입니다.
+        /// </param>
+        /// <param name="resourcePack">
+        /// The resource pack that contains the hidden asset.<br/>
+        /// 가려진 에셋을 가진 리소스 팩입니다.
+        /// </param>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when <see cref="BeginTracking"/> has not been called.<br/>
+        /// <see cref="BeginTracking"/>을 호출하지 않은 상태에서 발생합니다.
+        /// </exception>
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("UNITY_ENABLE_CHECKS")]
+        protected void RecordShadowedAsset(Identifier identifier, ResourcePack resourcePack)
+        {
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            if (!isTracking)
+                throw new InvalidOperationException("Tracking is not started. Call BeginTracking() before recording shadowed assets.");
+
+            trackedShadowedAssets!.Add((identifier, resourcePack));
+#endif
         }
         
         /// <summary>

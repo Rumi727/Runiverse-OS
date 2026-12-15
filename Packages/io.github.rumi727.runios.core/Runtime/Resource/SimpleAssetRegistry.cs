@@ -134,7 +134,10 @@ namespace RuniOS.Resource
                 {
                     AssetLoadTarget target = loadTargetDict[i];
                     if (IsTracked(target.identifier))
+                    {
+                        RecordShadowedAsset(target.identifier, target.context.resourcePack);
                         continue;
+                    }
 
                     try
                     {

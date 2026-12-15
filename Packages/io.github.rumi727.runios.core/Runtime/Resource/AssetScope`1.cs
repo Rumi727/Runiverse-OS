@@ -18,6 +18,12 @@ namespace RuniOS.Resource
         // 핸들의 assetScopes에서 이 스코프의 위치. 이미 반환했으면 -1입니다.
         internal int index;
 
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+        // 스코프를 요청한 GetScope 호출 시점의 스택. ResourceDiagnostics.recordStackTraces가 꺼져 있었으면 null입니다.
+        // 로드를 기다린 뒤에 스코프가 만들어지면 그때의 스택은 요청한 곳이 아니므로, 핸들이 첫 await 전에 잡아서 넣어 줍니다.
+        internal System.Diagnostics.StackTrace? creationStackTrace;
+#endif
+
         /// <summary>
         /// <see cref="AssetScope{T}"/> 클래스의 새 인스턴스를 초기화합니다.
         /// </summary>
@@ -40,9 +46,17 @@ namespace RuniOS.Resource
         /// <summary>
         /// <see cref="AssetScope{T}"/>가 <see cref="Dispose()"/>를 통해 명시적으로 정리되지 않고 가비지 컬렉터에 의해 정리될 때 경고를 기록합니다.
         /// </summary>
-        ~AssetScope() => Debug.RuntimeLogError(
-            $"AssetScope for handle '{handle.displayName}' was finalized without being properly disposed.\n" +
-            "This is likely a resource leak. Ensure 'Dispose()' or 'using' is used to dispose this IDisposable asset."
-        );
+        ~AssetScope()
+        {
+            string message = $"AssetScope for handle '{handle.displayName}' was finalized without being properly disposed.\n" +
+                "This is likely a resource leak. Ensure 'Dispose()' or 'using' is used to dispose this IDisposable asset.";
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            if (creationStackTrace != null)
+                message += $"\nThe scope's creation stack trace is as follows: {creationStackTrace}";
+#endif
+
+            Debug.RuntimeLogError(message);
+        }
     }
 }
