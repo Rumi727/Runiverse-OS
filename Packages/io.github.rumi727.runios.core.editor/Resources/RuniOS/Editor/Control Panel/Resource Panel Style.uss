@@ -135,6 +135,12 @@
     -unity-font-style: bold;
 }
 
+.runios-resource-panel__registry-priority {
+    flex-shrink: 0;
+    padding: 0 0 0 4px;
+    opacity: 0.6;
+}
+
 .runios-resource-panel__handle-label--retired {
     -unity-font-style: italic;
     opacity: 0.6;

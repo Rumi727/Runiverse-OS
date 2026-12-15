@@ -12,6 +12,7 @@ namespace RuniOS.Editor.Windows
         public const string handleLabelUssClassName = ussClassName + "__handle-label";
         public const string registryLabelUssClassName = handleLabelUssClassName + "--registry";
         public const string retiredLabelUssClassName = handleLabelUssClassName + "--retired";
+        public const string registryPriorityUssClassName = ussClassName + "__registry-priority";
         public const string statusUssClassName = ussClassName + "__status";
         public const string statusDotUssClassName = ussClassName + "__status-dot";
         public const string statusLabelUssClassName = ussClassName + "__status-label";
@@ -375,6 +376,15 @@ namespace RuniOS.Editor.Windows
             cell.AddToClassList(handleNameUssClassName);
             cell.Add(MakeHandleLabelCell());
 
+            // 레지스트리 줄에만 "우선순위 N"을 붙입니다. 글자는 번역 문자열을, 숫자는 미리 만든 문자열을 그대로 써서 갱신마다 만들지 않습니다.
+            Label priorityKey = new Label();
+            priorityKey.AddToClassList(registryPriorityUssClassName);
+            cell.Add(priorityKey);
+
+            Label priorityValue = new Label();
+            priorityValue.AddToClassList(registryPriorityUssClassName);
+            cell.Add(priorityValue);
+
             return cell;
         }
 
@@ -388,6 +398,17 @@ namespace RuniOS.Editor.Windows
             label.tooltip = row.isRetired ? label.GetTextOrKey("runios-editor:control_panel.resource.handles.retired.tooltip") : row.tooltip;
             label.EnableInClassList(registryLabelUssClassName, row.isRegistry);
             label.EnableInClassList(retiredLabelUssClassName, row.isRetired);
+
+            Label priorityKey = (Label)cell[1];
+            Label priorityValue = (Label)cell[2];
+            priorityKey.style.display = row.isRegistry ? DisplayStyle.Flex : DisplayStyle.None;
+            priorityValue.style.display = row.isRegistry ? DisplayStyle.Flex : DisplayStyle.None;
+
+            if (row.isRegistry)
+            {
+                priorityKey.text = priorityKey.GetTextOrKey("runios-editor:control_panel.resource.handles.priority");
+                priorityValue.text = row.priorityText;
+            }
         }
 
         void BindHandleSourceCell(VisualElement cell, int index)
@@ -501,6 +522,7 @@ namespace RuniOS.Editor.Windows
                 tooltip = registry.handleType.FullName ?? registry.handleType.Name;
                 sourceText = registry.providedAssetType.Name;
                 sourceTooltip = registry.providedAssetType.FullName;
+                priorityText = registry.priority.ToString();
 
                 children = [];
             }
@@ -543,6 +565,9 @@ namespace RuniOS.Editor.Windows
             public string tooltip { get; }
             public string? sourceText { get; }
             public string? sourceTooltip { get; }
+
+            // 레지스트리 행에만 있습니다.
+            public string? priorityText { get; }
 
             // 레지스트리 행에만 있습니다. 필터를 적용할 때마다 비우고 다시 채웁니다.
             public List<TreeViewItemData<HandleRow>>? children { get; }

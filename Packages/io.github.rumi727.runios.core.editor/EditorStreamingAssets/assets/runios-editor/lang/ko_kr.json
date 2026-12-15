@@ -192,6 +192,7 @@
   "control_panel.resource.handles.scopes": "스코프",
   "control_panel.resource.handles.unload": "언로드까지",
   "control_panel.resource.handles.unload.tooltip": "언로드가 예약된 핸들이 언로드될 때까지 남은 프레임 수입니다.",
+  "control_panel.resource.handles.priority": "우선순위",
   "control_panel.resource.handles.filter.loaded": "로드됨",
   "control_panel.resource.handles.filter.loading": "로딩 중",
   "control_panel.resource.handles.filter.unloading": "언로드 대기",

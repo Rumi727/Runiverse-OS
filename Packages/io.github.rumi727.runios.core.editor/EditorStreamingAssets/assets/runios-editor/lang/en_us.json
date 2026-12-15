@@ -192,6 +192,7 @@
   "control_panel.resource.handles.scopes": "Scopes",
   "control_panel.resource.handles.unload": "Until Unload",
   "control_panel.resource.handles.unload.tooltip": "The number of frames left until a handle with a scheduled unload is unloaded.",
+  "control_panel.resource.handles.priority": "Priority",
   "control_panel.resource.handles.filter.loaded": "Loaded",
   "control_panel.resource.handles.filter.loading": "Loading",
   "control_panel.resource.handles.filter.unloading": "Unloading",

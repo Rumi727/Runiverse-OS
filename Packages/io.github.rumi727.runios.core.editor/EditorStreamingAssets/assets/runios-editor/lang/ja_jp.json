@@ -192,6 +192,7 @@
   "control_panel.resource.handles.scopes": "スコープ",
   "control_panel.resource.handles.unload": "アンロードまで",
   "control_panel.resource.handles.unload.tooltip": "アンロードが予約されたハンドルがアンロードされるまでの残りフレーム数です。",
+  "control_panel.resource.handles.priority": "優先度",
   "control_panel.resource.handles.filter.loaded": "ロード済み",
   "control_panel.resource.handles.filter.loading": "ロード中",
   "control_panel.resource.handles.filter.unloading": "アンロード待ち",
