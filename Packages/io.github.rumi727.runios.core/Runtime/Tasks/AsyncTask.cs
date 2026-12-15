@@ -59,7 +59,8 @@ namespace RuniOS.Tasks
 
         public override void Dispose()
         {
-            ObjectDisposedException.ThrowIf(isDisposed, this);
+            if (isDisposed)
+                return;
 
             cancelEvent.SafeInvoke();
             cancelEvent = null;
