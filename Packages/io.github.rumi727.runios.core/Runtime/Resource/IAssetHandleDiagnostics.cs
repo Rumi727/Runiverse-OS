@@ -3,7 +3,7 @@
 namespace RuniOS.Resource
 {
     // 에디터의 추적 UI가 에셋 타입을 모른 채 AssetHandle<T>의 상태를 읽기 위한 인터페이스입니다.
-    internal interface IAssetHandleDiagnostics
+    interface IAssetHandleDiagnostics
     {
         string displayName { get; }
 

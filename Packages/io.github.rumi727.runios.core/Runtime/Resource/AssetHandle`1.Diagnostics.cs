@@ -12,6 +12,8 @@ namespace RuniOS.Resource
         string IAssetHandleDiagnostics.displayName => displayName;
 
         bool IAssetHandleDiagnostics.isLoaded => assetObject != null && !IsDefaultAsset(assetObject);
+
+        // ReSharper disable once ConvertToAutoProperty
         bool IAssetHandleDiagnostics.lastLoadFailed => lastLoadFailed;
 
         long? IAssetHandleDiagnostics.unloadRequestedFrame => _unloadSubscription != null ? unloadRequestedFrame : null;
