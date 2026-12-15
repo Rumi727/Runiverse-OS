@@ -5,7 +5,8 @@ description: Mandatory project rules for splitting UI Toolkit styles between bas
 
 # USS Theme Separation
 
-- Styles belong to the package that owns the control. Each package keeps its own theme pair under its `Resources/RuniOS/<area>/UI Elements/` folder (for editor-only styles in a package that also has runtime code, the `Resources` folder goes under `Editor/`; an editor-only package such as `io.github.rumi727.runios.core.editor` uses its root `Resources`): `ROS Control Style.tss` and `Editor/ROS Editor Theme.tss`, which import only that package's USS. Never import another package's USS from a TSS.
+- A package's `Resources` folder is always at the package root, never under its `Editor/` folder, even for editor-only styles. Editor-only resources go in an `Editor` folder inside the `Resources` path instead (for example `Resources/RuniOS/Editor/...`).
+- Styles belong to the package that owns the control. Each package keeps its own theme pair under its `Resources/RuniOS/<area>/UI Elements/` folder: `ROS Control Style.tss` and `Editor/ROS Editor Theme.tss`, which import only that package's USS. Never import another package's USS from a TSS.
 - Each control's styles are split into a base USS imported by its package's control style TSS and theme USS files imported by its package's theme TSS (for example `Editor/... Style.uss` imported by `Editor/ROS Editor Theme.tss`).
 - A control outside `io.github.rumi727.runios.uielements` keeps the uielements pair (`UIElementsUtility.rosControlStyle`, `UIElementsUtility.rosEditorTheme`) for the shared controls it contains, and attaches its own package's pair with a second `DefaultStyleManipulator`, loaded lazily with `Resources.Load<ThemeStyleSheet>` and cached (follow `EditorUIElementsUtility.rosControlStyle`).
 - The base control USS may contain only rules the control cannot work without and whose values every theme is guaranteed to share: structural layout such as `flex-direction`, `flex-grow`/`flex-shrink`, `align-items`, `position` and overlay insets, `display`/`visibility` toggles that implement a state, `overflow`, `white-space`, and text alignment.
@@ -16,6 +17,6 @@ description: Mandatory project rules for splitting UI Toolkit styles between bas
 
 ## Windows
 
-- A window or panel layout (an `EditorWindow`, or a control panel tab) keeps its UXML and a single USS together in the owning package's `Resources/RuniOS/Editor/<window>/` folder (under `Editor/` if the package also has runtime code). Load them with `Resources.Load` and add the USS directly to the window root's `styleSheets`; windows use no TSS and no base/theme split.
+- A window or panel layout (an `EditorWindow`, or a control panel tab) keeps its UXML and a single USS together in the owning package's `Resources/RuniOS/Editor/<window>/` folder. Load them with `Resources.Load` and add the USS directly to the window root's `styleSheets`; windows use no TSS and no base/theme split.
 - Use Unity editor color variables (for example `--unity-colors-window-background`) instead of hard-coded colors, so both the light and dark editor skins work.
 - Controls a window uses keep their own styles. Do not restyle a control's internals from the window USS; give the control a class or variant instead.
