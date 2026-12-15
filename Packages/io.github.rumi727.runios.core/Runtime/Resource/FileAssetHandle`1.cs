@@ -20,7 +20,7 @@ namespace RuniOS.Resource
     /// The number of frames to wait before unloading after the last scope is returned.<br/>
     /// 마지막 스코프가 반환된 후 언로드까지 대기할 프레임 수입니다.
     /// </param>
-    public abstract class FileAssetHandle<TAsset>(IONode node, FileMetaData fileMetaData, int unloadDelayFrame = 600) : AssetHandle<TAsset>(unloadDelayFrame) where TAsset : notnull
+    public abstract class FileAssetHandle<TAsset>(IONode node, FileMetaData fileMetaData, int unloadDelayFrame = 600) : AssetHandle<TAsset>(unloadDelayFrame), IFileAssetHandle where TAsset : notnull
     {
         /// <summary>
         /// Gets the node that points to the asset file.<br/>
