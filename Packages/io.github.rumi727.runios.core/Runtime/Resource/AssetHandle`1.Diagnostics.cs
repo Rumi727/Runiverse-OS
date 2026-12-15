@@ -1,6 +1,5 @@
 #nullable enable
 #if UNITY_EDITOR || UNITY_ENABLE_CHECKS
-using R3;
 using System.Diagnostics;
 
 namespace RuniOS.Resource
@@ -29,11 +28,11 @@ namespace RuniOS.Resource
                 if (_unloadSubscription == null)
                     return null;
 
-                long elapsed = ObservableSystem.DefaultFrameProvider.GetFrameCount() - unloadRequestedFrame;
+                long elapsed = ResourceFrameCounter.frameCount - unloadRequestedFrame;
                 return (int)Max(unloadDelayFrame - elapsed, 0L);
             }
         }
-        // 마지막으로 언로드 대기를 시작한 R3 프레임. 대기 중인지는 _unloadSubscription으로 판단합니다.
+        // 마지막으로 언로드 대기를 시작한 ResourceFrameCounter 프레임. 대기 중인지는 _unloadSubscription으로 판단합니다.
         long unloadRequestedFrame;
 
         int IAssetHandleDiagnostics.scopeCount
@@ -74,7 +73,7 @@ namespace RuniOS.Resource
                 return;
 
             history ??= new AssetHandleHistory();
-            history.Add(new AssetHandleEvent(kind, ObservableSystem.DefaultFrameProvider.GetFrameCount(), UnityEngine.Time.realtimeSinceStartupAsDouble, stackTrace));
+            history.Add(new AssetHandleEvent(kind, ResourceFrameCounter.frameCount, UnityEngine.Time.realtimeSinceStartupAsDouble, stackTrace));
         }
     }
 }

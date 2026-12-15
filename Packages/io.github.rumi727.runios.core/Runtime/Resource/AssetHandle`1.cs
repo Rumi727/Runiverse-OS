@@ -174,8 +174,7 @@ namespace RuniOS.Resource
                 StartUnloadWatch();
 
 #if UNITY_EDITOR || UNITY_ENABLE_CHECKS
-                // DebounceFrame과 같은 프레임 공급자로 재야 남은 프레임이 맞습니다.
-                unloadRequestedFrame = ObservableSystem.DefaultFrameProvider.GetFrameCount();
+                unloadRequestedFrame = ResourceFrameCounter.frameCount;
                 RecordEvent(AssetHandleEventKind.unloadScheduled);
 #endif
 

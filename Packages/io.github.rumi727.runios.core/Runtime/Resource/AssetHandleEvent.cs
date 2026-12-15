@@ -13,8 +13,11 @@ namespace RuniOS.Resource
     /// 일어난 일입니다.
     /// </param>
     /// <param name="frame">
-    /// The frame count of the default R3 frame provider when the event happened. The delayed unload counts frames on the same provider.<br/>
-    /// 이벤트가 일어났을 때 R3 기본 프레임 공급자의 프레임 수입니다. 지연 언로드도 같은 공급자로 프레임을 셉니다.
+    /// The number of times the default R3 frame provider has run, counted the same way as the delayed unload, when the event happened.<br/>
+    /// Only the difference between two events is meaningful; it is not <c>Time.frameCount</c>.
+    /// <br/><br/>
+    /// 이벤트가 일어났을 때까지 R3 기본 프레임 공급자가 돈 횟수로, 지연 언로드와 같은 방식으로 셉니다.<br/>
+    /// 두 이벤트 사이의 차이만 의미가 있으며 <c>Time.frameCount</c>가 아닙니다.
     /// </param>
     /// <param name="time">
     /// The real time since startup when the event happened, in seconds.<br/>
