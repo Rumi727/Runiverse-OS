@@ -154,7 +154,7 @@ namespace RuniOS.Editor.Windows
             refreshDelayToggle.RegisterValueChangedCallback(evt => isDelayedRepaint = evt.newValue);
             header.Add(refreshDelayToggle);
 
-            header.Add(new Separator { style = { marginTop = 5, marginBottom = 5 } });
+            header.Add(new Separator { style = { marginTop = 5 } });
             rootVisualElement.Add(header);
 
             TitleUpdate();

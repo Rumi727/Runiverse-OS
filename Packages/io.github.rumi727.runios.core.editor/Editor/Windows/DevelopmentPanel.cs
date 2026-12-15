@@ -26,7 +26,7 @@ namespace RuniOS.Editor.Windows
         
         public VisualElement CreateGUI()
         {
-            ScrollView scrollView = new ScrollView { viewDataKey = "development-panel-scroll-view", style = { flexGrow = 1 } };
+            ScrollView scrollView = new ScrollView { viewDataKey = "development-panel-scroll-view", style = { flexGrow = 1, paddingTop = 5 } };
             scrollView.Add(new IMGUIContainer(OnGUI));
 
             return scrollView;
