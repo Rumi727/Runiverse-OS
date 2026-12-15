@@ -56,7 +56,7 @@ namespace RuniOS.IO
 
 
         public RuniPath(string path) => _value = NormalizePath(path);
-        public RuniPath(ReadOnlySpan<char> path) => _value = NormalizePath(path.ToString());
+        public RuniPath(ReadOnlySpan<char> path) => _value = NormalizePath(path);
 
 
 
@@ -322,19 +322,19 @@ namespace RuniOS.IO
         /// The normalized path string, or <see cref="string.Empty"/> when <paramref name="path"/> has no usable segment.<br/>
         /// 정규화된 경로 문자열을 반환하며, <paramref name="path"/>에 사용할 수 있는 세그먼트가 없으면 <see cref="string.Empty"/>를 반환합니다.
         /// </returns>
-        public static string NormalizePath(string path) // TODO : 나중에 유니티 닷넷 올라가면 Span으로 바꿀 것 (string.Create에 allows ref struct 붙어있어서 사용 가능)
+        public static string NormalizePath(ReadOnlySpan<char> path)
         {
-            if (string.IsNullOrEmpty(path))
+            if (path.IsEmpty)
                 return string.Empty;
 
-            int length = CalculateNormalizeLength(path.AsSpan());
+            int length = CalculateNormalizeLength(path);
             if (length == 0)
                 return string.Empty;
 
             return string.Create(length, path, static (span, path) =>
             {
                 int dst = 0;
-                foreach (var item in path.AsSpan().Trim(directorySeparatorChar).SplitSpans(directorySeparatorChar))
+                foreach (var item in path.Trim(directorySeparatorChar).SplitSpans(directorySeparatorChar))
                 {
                     if (item.IsEmpty)
                         continue;
