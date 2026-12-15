@@ -1,7 +1,9 @@
 ﻿#nullable enable
 using RuniOS.Editor.Localizations;
 using RuniOS.Reflection;
+using RuniOS.UIElements;
 using System.Collections.Immutable;
+using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.Windows
 {
@@ -38,14 +40,31 @@ namespace RuniOS.Editor.Windows
         public int panelIndex
         {
             get => _panelIndex;
-            set => _panelIndex = value;
+            set
+            {
+                if (_panelIndex == value)
+                    return;
+
+                _panelIndex = value;
+
+                // 창 UI가 아직 없으면 CreateGUI가 이 값으로 만듭니다.
+                if (tabGroup == null)
+                    return;
+
+                tabGroup.SetValueWithoutNotify(CreateTabState());
+                RebuildPanelElement();
+            }
         }
         [SerializeField] int _panelIndex = 0;
 
         public bool isDelayedRepaint
         {
             get => _isDelayedRepaint;
-            set => _isDelayedRepaint = value;
+            set
+            {
+                _isDelayedRepaint = value;
+                refreshDelayToggle?.SetValueWithoutNotify(value);
+            }
         }
         [SerializeField] bool _isDelayedRepaint = true;
 
@@ -71,74 +90,100 @@ namespace RuniOS.Editor.Windows
         
         void OnDisable() => EditorLocalization.onLanguageUpdate -= TitleUpdate;
 
-        void TitleUpdate() => titleContent = new GUIContent(GetTextOrKey("runios-editor:control_panel.title"), EditorGUIUtility.isProSkin ? _iconDark : _icon);
-        
+        void TitleUpdate()
+        {
+            titleContent = new GUIContent(GetTextOrKey("runios-editor:control_panel.title"), EditorGUIUtility.isProSkin ? _iconDark : _icon);
+
+            if (tabGroup != null)
+            {
+                for (int i = 0; i < panels.Length; i++)
+                    tabGroup.GetButton(i).text = GetTextOrKey(panels[i].label);
+            }
+
+            if (refreshDelayToggle != null)
+                refreshDelayToggle.text = GetTextOrKey("runios-editor:control_panel.refresh_delay");
+        }
+
+        bool isUpdatable => selectedPanel != null && (Kernel.isPlaying || selectedPanel.allowUpdateInEditor) && selectedPanel.allowUpdate;
+
         void Update()
         {
-            if (selectedPanel == null)
-                return;
-
-            if ((Kernel.isPlaying || selectedPanel.allowUpdateInEditor) && !isDelayedRepaint && selectedPanel.allowUpdate)
-                Repaint();
+            if (isUpdatable && !isDelayedRepaint)
+                panelElement?.MarkDirtyRepaint();
         }
 
         void OnInspectorUpdate()
         {
-            if (selectedPanel == null)
-                return;
+            // 플레이 모드에 들어가거나 나오면 갱신 가능 여부가 바뀌므로 여기서 같이 맞춥니다.
+            UpdateRefreshDelayToggle();
 
-            if ((Kernel.isPlaying || selectedPanel.allowUpdateInEditor) && isDelayedRepaint && selectedPanel.allowUpdate)
-                Repaint();
+            if (isUpdatable && isDelayedRepaint)
+                panelElement?.MarkDirtyRepaint();
         }
 
-        string[] toolbarTexts = [];
-        [SerializeField] Vector2 scrollPosition;
-        void OnGUI()
+        ToggleButtonGroup? tabGroup;
+        Toggle? refreshDelayToggle;
+        VisualElement? panelElement;
+        void CreateGUI()
         {
             if (panels.IsDefault)
                 return;
-            
-            if (toolbarTexts.Length != panels.Length)
-                toolbarTexts = new string[panels.Length];
 
-            for (int i = 0; i < toolbarTexts.Length; i++)
-                toolbarTexts[i] = GetTextOrKey(panels[i].label);
-            
-            Space();
-            
-            GUILayout.BeginHorizontal();
-            GUILayout.FlexibleSpace();
-            
-            panelIndex = GUILayout.Toolbar(panelIndex, toolbarTexts);
-            
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
-            
-            if (selectedPanel == null)
-                return;
-            
-            Space(5);
+            // 남는 높이는 패널만 맞추도록 머리 부분은 줄어들지 않게 합니다.
+            VisualElement header = new VisualElement { style = { flexShrink = 0, paddingTop = 10 } };
 
-            if ((Kernel.isPlaying || selectedPanel.allowUpdateInEditor) && selectedPanel.allowUpdate)
+            tabGroup = new ToggleButtonGroup(CreateTabState()) { isMultipleSelection = false, allowEmptySelection = false, style = { alignSelf = Align.Center } };
+            for (int i = 0; i < panels.Length; i++)
+                tabGroup.Add(new Button());
+
+            tabGroup.RegisterValueChangedCallback(evt =>
             {
-                GUILayout.BeginHorizontal();
-                GUILayout.FlexibleSpace();
+                ToggleButtonGroupState state = evt.newValue;
+                for (int i = 0; i < state.length; i++)
+                {
+                    if (state[i])
+                    {
+                        panelIndex = i;
+                        break;
+                    }
+                }
+            });
+            header.Add(tabGroup);
 
-                string toggleLabelText = GetTextOrKey("runios-editor:control_panel.refresh_delay");
-                
-                BeginLabelWidth(toggleLabelText);
-                isDelayedRepaint = EditorGUILayout.Toggle(toggleLabelText, isDelayedRepaint, GUILayout.ExpandWidth(false));
-                EndLabelWidth();
+            refreshDelayToggle = new Toggle { value = isDelayedRepaint, style = { alignSelf = Align.Center, marginTop = 5 } };
+            refreshDelayToggle.RegisterValueChangedCallback(evt => isDelayedRepaint = evt.newValue);
+            header.Add(refreshDelayToggle);
 
-                GUILayout.FlexibleSpace();
-                GUILayout.EndHorizontal();
-            }
+            header.Add(new Separator { style = { marginTop = 5, marginBottom = 5 } });
+            rootVisualElement.Add(header);
 
-            DrawHLine(2);
-            
-            scrollPosition = GUILayout.BeginScrollView(scrollPosition);
-            selectedPanel.OnGUI();
-            GUILayout.EndScrollView();
+            TitleUpdate();
+            UpdateRefreshDelayToggle();
+            RebuildPanelElement();
+        }
+
+        // 저장된 인덱스가 패널 수를 벗어나면(패널이 사라진 경우) 아무 탭도 고르지 않습니다. 이전에도 이때는 패널을 그리지 않았습니다.
+        ToggleButtonGroupState CreateTabState() => new ToggleButtonGroupState(selectedPanel != null ? 1UL << panelIndex : 0, panels.Length);
+
+        void UpdateRefreshDelayToggle()
+        {
+            if (refreshDelayToggle == null)
+                return;
+
+            DisplayStyle display = isUpdatable ? DisplayStyle.Flex : DisplayStyle.None;
+            if (refreshDelayToggle.style.display != display)
+                refreshDelayToggle.style.display = display;
+        }
+
+        void RebuildPanelElement()
+        {
+            panelElement?.RemoveFromHierarchy();
+            panelElement = selectedPanel?.CreateGUI();
+
+            if (panelElement != null)
+                rootVisualElement.Add(panelElement);
+
+            UpdateRefreshDelayToggle();
         }
 
         void OnDestroy()

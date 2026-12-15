@@ -6,6 +6,7 @@ using RuniOS.Texts;
 using RuniOS.Texts.Styles.TMPro;
 using RuniOS.Users;
 using UnityEngine.Profiling;
+using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.Windows
 {
@@ -18,7 +19,15 @@ namespace RuniOS.Editor.Windows
         public bool allowUpdate => true;
         public bool allowUpdateInEditor => true;
         
-        public void OnGUI()
+        public VisualElement CreateGUI()
+        {
+            ScrollView scrollView = new ScrollView { viewDataKey = "generic-panel-scroll-view", style = { flexGrow = 1 } };
+            scrollView.Add(new IMGUIContainer(OnGUI));
+
+            return scrollView;
+        }
+
+        void OnGUI()
         {
             DrawText("runios-editor:control_panel.generic.delta_time", Kernel.deltaTime);
             DrawText("runios-editor:control_panel.generic.smooth_delta_time", Kernel.smoothDeltaTime);

@@ -5,6 +5,7 @@ using RuniOS.Editor.IMGUI;
 using UnityEditor.AnimatedValues;
 using UnityEditorInternal;
 using UnityEngine.Profiling;
+using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.Windows
 {
@@ -23,7 +24,15 @@ namespace RuniOS.Editor.Windows
         [SerializeField] Vector2 drivenPropertyScrollPosition;
         bool reloadingWithDeepProfile;
         
-        public void OnGUI()
+        public VisualElement CreateGUI()
+        {
+            ScrollView scrollView = new ScrollView { viewDataKey = "development-panel-scroll-view", style = { flexGrow = 1 } };
+            scrollView.Add(new IMGUIContainer(OnGUI));
+
+            return scrollView;
+        }
+
+        void OnGUI()
         {
             EditorGUILayout.HelpBox(GetTextOrKey("runios-editor:control_panel.development.warning"), MessageType.Warning);
             Space();

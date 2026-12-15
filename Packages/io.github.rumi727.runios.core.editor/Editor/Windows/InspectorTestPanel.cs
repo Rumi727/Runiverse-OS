@@ -10,6 +10,7 @@ using RuniOS.Localizations;
 using RuniOS.Resource;
 using System.Collections.ObjectModel;
 using System.Collections;
+using UnityEngine.UIElements;
 
 namespace RuniOS.Editor.Windows
 {
@@ -29,7 +30,15 @@ namespace RuniOS.Editor.Windows
 
         void OnEnable() => inspector.Rebuild(new InspectableObject(test));
 
-        public void OnGUI()
+        public VisualElement CreateGUI()
+        {
+            ScrollView scrollView = new ScrollView { viewDataKey = "inspector-test-panel-scroll-view", style = { flexGrow = 1 } };
+            scrollView.Add(new IMGUIContainer(OnGUI));
+
+            return scrollView;
+        }
+
+        void OnGUI()
         {
             BeginWideMode();
             BeginHierarchyMode();

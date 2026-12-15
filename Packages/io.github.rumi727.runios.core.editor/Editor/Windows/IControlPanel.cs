@@ -1,4 +1,6 @@
 ﻿#nullable enable
+using UnityEngine.UIElements;
+
 namespace RuniOS.Editor.Windows
 {
     public interface IControlPanel
@@ -10,6 +12,6 @@ namespace RuniOS.Editor.Windows
         bool allowUpdate { get; }
         bool allowUpdateInEditor { get; }
 
-        void OnGUI();
+        VisualElement CreateGUI();
     }
 }
