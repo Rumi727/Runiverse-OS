@@ -62,6 +62,19 @@ namespace RuniOS.Editor
             physicalProvider = new PhysicalIOProvider(targetPath, sandboxPolicy);
         }
 
+        PackageIOProvider(PackageInfo package, PhysicalIOProvider physicalProvider)
+        {
+            this.package = package;
+            this.physicalProvider = physicalProvider;
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>
+        /// The new provider stays read-only and belongs to the same <see cref="package"/>. The path is checked by <see cref="PhysicalIOProvider.Recreate"/>.<br/>
+        /// 새 프로바이더도 읽기 전용이며 같은 <see cref="package"/>에 속합니다. 경로는 <see cref="PhysicalIOProvider.Recreate"/>가 검사합니다.
+        /// </remarks>
+        public IIOProvider Recreate(RuniPath path) => path.IsEmpty() ? this : new PackageIOProvider(package, physicalProvider.Recreate(path));
+
         /// <inheritdoc/>
         public PhysicalPath GetPhysicalPath(RuniPath path) => physicalProvider.GetPhysicalPath(path);
 

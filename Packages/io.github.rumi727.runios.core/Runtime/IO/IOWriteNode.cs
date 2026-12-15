@@ -106,11 +106,15 @@ namespace RuniOS.IO
 
         public IOWriteNode RemoveExtension() => new IOWriteNode(provider, path.GetPathWithoutExtension());
 
-        /*/// <summary>
+        /// <summary>
         /// Creates a root node from a writable provider recreated at this node's path.<br/>
         /// 이 노드의 경로를 새 루트로 재생성한 쓰기 가능 프로바이더의 루트 노드를 생성합니다.
         /// </summary>
-        public IOWriteNode Recreate() => provider.Recreate(path).rootNode;*/
+        /// <returns>
+        /// The root node of the provider returned by <see cref="IWritableIOProvider.Recreate"/>.<br/>
+        /// <see cref="IWritableIOProvider.Recreate"/>가 반환한 프로바이더의 루트 노드를 반환합니다.
+        /// </returns>
+        public IOWriteNode Recreate() => provider.Recreate(path).rootNode;
 
         public IOWriteNode CreateInRoot(RuniPath path) => new IOWriteNode(provider, path);
 

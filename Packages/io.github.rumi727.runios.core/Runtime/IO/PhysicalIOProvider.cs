@@ -60,8 +60,32 @@ namespace RuniOS.IO
         /// <inheritdoc/>
         public bool supportsSymbolicLink => true;
 
-        /*/// <inheritdoc/>
-        public IWritableIOProvider Recreate(RuniPath path) => path.IsEmpty() ? this : new PhysicalIOProvider(targetPath.Combine(path));*/
+        /// <summary>
+        /// Creates a provider rooted at the specified provider-relative path with the same <see cref="sandboxPolicy"/>.<br/>
+        /// 지정된 프로바이더 기준 경로를 새 루트로 삼고 같은 <see cref="sandboxPolicy"/>를 쓰는 프로바이더를 생성합니다.
+        /// </summary>
+        /// <param name="path">
+        /// The provider-relative path to use as the new root. The directory does not need to exist.<br/>
+        /// 새 루트로 삼을 프로바이더 기준 경로입니다. 디렉터리가 없어도 됩니다.
+        /// </param>
+        /// <returns>
+        /// A provider whose root is <paramref name="path"/>, or this provider when <paramref name="path"/> is empty.<br/>
+        /// 루트가 <paramref name="path"/>인 프로바이더를 반환하며, <paramref name="path"/>가 비어 있으면 이 프로바이더를 반환합니다.
+        /// </returns>
+        /// <exception cref="UnauthorizedAccessException">
+        /// Thrown when the new root violates <see cref="sandboxPolicy"/>, for example when it is outside <see cref="targetPath"/>.<br/>
+        /// 새 루트가 <see cref="targetPath"/> 바깥에 있는 경우처럼 <see cref="sandboxPolicy"/>를 위반하는 경우 발생합니다.
+        /// </exception>
+        public PhysicalIOProvider Recreate(RuniPath path)
+        {
+            if (path.IsEmpty())
+                return this;
+
+            PhysicalPath fullPath = targetPath / path;
+            ValidateSandboxPolicy(fullPath);
+            return new PhysicalIOProvider(fullPath, sandboxPolicy);
+        }
+        IWritableIOProvider IWritableIOProvider.Recreate(RuniPath path) => Recreate(path);
 
         /// <inheritdoc/>
         /// <remarks>

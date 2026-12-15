@@ -108,11 +108,15 @@ namespace RuniOS.IO
 
         public IONode CreateInRoot(RuniPath path) => new IONode(provider, path);
 
-        /*/// <summary>
+        /// <summary>
         /// Creates a root node from a provider recreated at this node's path.<br/>
         /// 이 노드의 경로를 새 루트로 재생성한 프로바이더의 루트 노드를 생성합니다.
         /// </summary>
-        public IONode Recreate() => provider.Recreate(path).rootNode;*/
+        /// <returns>
+        /// The root node of the provider returned by <see cref="IIOProvider.Recreate"/>.<br/>
+        /// <see cref="IIOProvider.Recreate"/>가 반환한 프로바이더의 루트 노드를 반환합니다.
+        /// </returns>
+        public IONode Recreate() => provider.Recreate(path).rootNode;
 
         /// <summary>
         /// Determines whether this node and another node refer to the same provider target and path.<br/>

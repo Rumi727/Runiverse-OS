@@ -30,12 +30,24 @@ namespace RuniOS.IO
         /// </remarks>
         bool supportsSymbolicLink => false;
 
-        /*/// <summary>
+        /// <summary>
         /// Creates a writable provider rooted at the specified provider-relative path.<br/>
         /// 지정된 프로바이더 기준 경로를 새 루트로 삼는 쓰기 가능 프로바이더를 생성합니다.
         /// </summary>
+        /// <param name="path">
+        /// The provider-relative path to use as the new root.<br/>
+        /// 새 루트로 삼을 프로바이더 기준 경로입니다.
+        /// </param>
+        /// <returns>
+        /// A writable provider whose root is <paramref name="path"/>, or this provider when <paramref name="path"/> is empty.<br/>
+        /// 루트가 <paramref name="path"/>인 쓰기 가능 프로바이더를 반환하며, <paramref name="path"/>가 비어 있으면 이 프로바이더를 반환합니다.
+        /// </returns>
+        /// <remarks>
+        /// The same rules as <see cref="IIOProvider.Recreate"/> apply.<br/>
+        /// <see cref="IIOProvider.Recreate"/>와 같은 규칙을 따릅니다.
+        /// </remarks>
         new IWritableIOProvider Recreate(RuniPath path);
-        IIOProvider IIOProvider.Recreate(RuniPath path) => Recreate(path);*/
+        IIOProvider IIOProvider.Recreate(RuniPath path) => Recreate(path);
 
         /// <summary>
         /// Opens a stream for writing to the file at the specified provider-relative path.<br/>

@@ -51,6 +51,26 @@ namespace RuniOS.IO
         public bool isThreadSafe => providers.All(x => x.isThreadSafe);
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// Every child provider is recreated at <paramref name="path"/> in the same order, and the new group owns the recreated children.<br/>
+        /// An exception thrown by a child's <see cref="IIOProvider.Recreate"/> is propagated.
+        /// <br/><br/>
+        /// 모든 하위 프로바이더를 같은 순서로 <paramref name="path"/>에서 재생성하며, 새 그룹이 재생성된 하위 프로바이더를 소유합니다.<br/>
+        /// 하위 프로바이더의 <see cref="IIOProvider.Recreate"/>가 던진 예외는 그대로 전달됩니다.
+        /// </remarks>
+        public IIOProvider Recreate(RuniPath path)
+        {
+            if (path.IsEmpty())
+                return this;
+
+            IIOProvider[] recreated = new IIOProvider[providers.Count];
+            for (int i = 0; i < recreated.Length; i++)
+                recreated[i] = providers[i].Recreate(path);
+
+            return new GroupIOProvider(recreated, leaveOpen: false);
+        }
+
+        /// <inheritdoc/>
         public bool IsSameTarget(IIOProvider other)
         {
             if (ReferenceEquals(this, other))

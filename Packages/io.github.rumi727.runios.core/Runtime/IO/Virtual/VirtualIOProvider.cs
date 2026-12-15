@@ -34,7 +34,19 @@ namespace RuniOS.IO.Virtual
         /// <inheritdoc/>
         public bool isIndependent => rootDirectory.isRoot;
 
-        /*/// <inheritdoc/>
+        /// <inheritdoc/>
+        /// <remarks>
+        /// The new provider shares the same virtual tree, so changes through either provider are visible to both.<br/>
+        /// 새 프로바이더는 같은 가상 트리를 공유하므로, 어느 쪽에서 바꿔도 양쪽에 보입니다.
+        /// </remarks>
+        /// <exception cref="DirectoryNotFoundException">
+        /// Thrown when no directory exists at <paramref name="path"/>.<br/>
+        /// <paramref name="path"/>에 디렉터리가 없는 경우 발생합니다.
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="path"/> points outside the root.<br/>
+        /// <paramref name="path"/>가 루트 바깥을 가리키는 경우 발생합니다.
+        /// </exception>
         public IWritableIOProvider Recreate(RuniPath path)
         {
             if (path.IsEmpty())
@@ -47,7 +59,7 @@ namespace RuniOS.IO.Virtual
             }
 
             return new VirtualIOProvider(directory);
-        }*/
+        }
 
         /// <inheritdoc/>
         public bool IsSameTarget(IIOProvider other) => other is VirtualIOProvider otherVirtual && rootDirectory == otherVirtual.rootDirectory;

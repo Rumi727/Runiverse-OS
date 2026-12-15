@@ -64,11 +64,26 @@ namespace RuniOS.IO
         /// </remarks>
         bool isThreadSafe => false;
 
-        /*/// <summary>
-        /// Creates a read-only provider rooted at the specified provider-relative path.<br/>
-        /// 지정된 프로바이더 기준 경로를 새 루트로 삼는 읽기 전용 프로바이더를 생성합니다.
+        /// <summary>
+        /// Creates a provider rooted at the specified provider-relative path.<br/>
+        /// 지정된 프로바이더 기준 경로를 새 루트로 삼는 프로바이더를 생성합니다.
         /// </summary>
-        IIOProvider Recreate(RuniPath path);*/
+        /// <param name="path">
+        /// The provider-relative path to use as the new root.<br/>
+        /// 새 루트로 삼을 프로바이더 기준 경로입니다.
+        /// </param>
+        /// <returns>
+        /// A provider whose root is <paramref name="path"/>, or this provider when <paramref name="path"/> is empty.<br/>
+        /// 루트가 <paramref name="path"/>인 프로바이더를 반환하며, <paramref name="path"/>가 비어 있으면 이 프로바이더를 반환합니다.
+        /// </returns>
+        /// <remarks>
+        /// This provider checks <paramref name="path"/> with the same rules as its other operations, so the caller does not need to check whether the new root leaves this provider's root.<br/>
+        /// How a path outside the root (<see cref="RuniPath.IsOutsideRoot"/>) is handled, and whether the new root must already exist, depends on the implementation.
+        /// <br/><br/>
+        /// 이 프로바이더가 다른 작업과 같은 규칙으로 <paramref name="path"/>를 검사하므로, 호출자는 새 루트가 이 프로바이더의 루트를 벗어나는지 따로 검사할 필요가 없습니다.<br/>
+        /// 루트 바깥 경로(<see cref="RuniPath.IsOutsideRoot"/>)를 어떻게 처리할지와 새 루트가 미리 있어야 하는지는 구현에 따라 다릅니다.
+        /// </remarks>
+        IIOProvider Recreate(RuniPath path);
 
         /// <summary>
         /// Determines whether this provider and another provider refer to the same underlying target.<br/>

@@ -53,11 +53,60 @@ namespace RuniOS.IO
         /// <inheritdoc/>
         public bool isIndependent => false;
 
-        /*/// <inheritdoc/>
-        public IIOProvider Recreate(RuniPath path) => path.IsEmpty() ? this : new AndroidStreamingIOProvider(rootPath.Combine(path));*/
+        /// <summary>
+        /// Gets the asset directory used as this provider's root. An empty path means the root of the streaming assets.<br/>
+        /// 이 프로바이더의 루트로 쓰는 에셋 디렉터리를 가져옵니다. 빈 경로는 StreamingAssets의 루트를 뜻합니다.
+        /// </summary>
+        public RuniPath rootPath { get; }
+
+
+
+        /// <summary>
+        /// Initializes a new <see cref="AndroidStreamingIOProvider"/> instance rooted at the streaming assets root.<br/>
+        /// StreamingAssets의 루트를 루트로 삼는 새 <see cref="AndroidStreamingIOProvider"/> 인스턴스를 초기화합니다.
+        /// </summary>
+        public AndroidStreamingIOProvider() { }
+
+        /// <summary>
+        /// Initializes a new <see cref="AndroidStreamingIOProvider"/> instance rooted at the specified asset directory.<br/>
+        /// 지정된 에셋 디렉터리를 루트로 삼는 새 <see cref="AndroidStreamingIOProvider"/> 인스턴스를 초기화합니다.
+        /// </summary>
+        /// <param name="rootPath">
+        /// The asset directory to use as the root, relative to the streaming assets root.<br/>
+        /// 루트로 삼을 에셋 디렉터리이며, StreamingAssets 루트를 기준으로 합니다.
+        /// </param>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="rootPath"/> points outside the streaming assets root.<br/>
+        /// <paramref name="rootPath"/>가 StreamingAssets 루트 바깥을 가리키는 경우 발생합니다.
+        /// </exception>
+        public AndroidStreamingIOProvider(RuniPath rootPath)
+        {
+            ThrowIfOutsideRoot(rootPath);
+            this.rootPath = rootPath;
+        }
+
+
 
         /// <inheritdoc/>
-        public bool IsSameTarget(IIOProvider other) => other is AndroidStreamingIOProvider;
+        /// <remarks>
+        /// The directory does not need to exist.<br/>
+        /// 디렉터리가 없어도 됩니다.
+        /// </remarks>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="path"/> points outside the root.<br/>
+        /// <paramref name="path"/>가 루트 바깥을 가리키는 경우 발생합니다.
+        /// </exception>
+        public IIOProvider Recreate(RuniPath path)
+        {
+            if (path.IsEmpty())
+                return this;
+
+            ThrowIfOutsideRoot(path);
+            return new AndroidStreamingIOProvider(rootPath / path);
+        }
+
+        /// <inheritdoc/>
+        public bool IsSameTarget(IIOProvider other) => other is AndroidStreamingIOProvider otherAndroid && rootPath == otherAndroid.rootPath;
 
         /// <summary>
         /// Determines whether an Android streaming asset directory exists at the specified provider-relative path.<br/>
@@ -78,7 +127,8 @@ namespace RuniOS.IO
         public UniTask<bool> DirectoryExists(RuniPath path, CancellationToken cancellationToken = default) => UniTask.RunOnThreadPool(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return path.IsEmpty() || ListAssets(path.value).Length > 0;
+            string assetPath = ToAssetPath(path);
+            return assetPath.Length == 0 || ListAssets(assetPath).Length > 0;
         }, cancellationToken: cancellationToken);
 
         /// <summary>
@@ -100,7 +150,7 @@ namespace RuniOS.IO
         public UniTask<bool> FileExists(RuniPath path, CancellationToken cancellationToken = default) => UniTask.RunOnThreadPool(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return FileExists(path.value);
+            return FileExists(ToAssetPath(path));
         }, cancellationToken: cancellationToken);
 
         #region Entry
@@ -109,11 +159,11 @@ namespace RuniOS.IO
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            string relativePath = path.value;
+            string relativePath = ToAssetPath(path);
             string[] children = ListAssets(relativePath);
             string name = path.GetFileName();
 
-            if (path.IsEmpty() || children.Length > 0)
+            if (relativePath.Length == 0 || children.Length > 0)
             {
                 return new IOEntry
                 {
@@ -146,11 +196,13 @@ namespace RuniOS.IO
         /// <inheritdoc/>
         public IUniTaskAsyncEnumerable<IOEntry> EnumerateEntries(RuniPath path, bool recursive, CancellationToken cancellationToken = default)
         {
-            return Enumerate(path, recursive, cancellationToken).EnumerateOnThreadPool(cancellationToken: cancellationToken);
+            // 열거는 나중에 스레드 풀에서 시작되므로, 루트 바깥 경로는 여기서 바로 거부합니다.
+            ThrowIfOutsideRoot(path);
+            return Enumerate(rootPath, path, recursive, cancellationToken).EnumerateOnThreadPool(cancellationToken: cancellationToken);
 
-            static IEnumerable<IOEntry> Enumerate(RuniPath path, bool recursive, CancellationToken cancellationToken)
+            static IEnumerable<IOEntry> Enumerate(RuniPath rootPath, RuniPath path, bool recursive, CancellationToken cancellationToken)
             {
-                string[] rootItems = ListAssets(path.value);
+                string[] rootItems = ListAssets((rootPath / path).value);
                 if (rootItems.Length <= 0)
                     yield break;
 
@@ -167,7 +219,8 @@ namespace RuniOS.IO
                         cancellationToken.ThrowIfCancellationRequested();
 
                         RuniPath entryPath = currentPath / item;
-                        string[] childItems = ListAssets(entryPath.value);
+                        string assetPath = (rootPath / entryPath).value;
+                        string[] childItems = ListAssets(assetPath);
                         bool isDirectory = childItems.Length > 0;
 
                         IOEntry entry;
@@ -192,7 +245,7 @@ namespace RuniOS.IO
                                 metaData = new FileMetaData
                                 {
                                     name = item,
-                                    size = TryGetFileSize(entryPath.value),
+                                    size = TryGetFileSize(assetPath),
                                     attributes = FileAttributes.ReadOnly
                                 },
                                 isDirectory = false
@@ -215,13 +268,26 @@ namespace RuniOS.IO
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            string relativePath = path.value;
+            string relativePath = ToAssetPath(path);
             if (!TryOpenAsset(relativePath, out AndroidJavaObject? inputStream) || inputStream == null)
                 throw new FileNotFoundException($"Streaming asset not found: '{relativePath}'.", relativePath);
 
             return new AndroidAssetStream(inputStream, TryGetFileSize(relativePath));
         }, cancellationToken: cancellationToken);
         #endregion
+
+        // AssetManager에 넘길 경로입니다. 에셋에는 루트 바깥이라는 개념이 없으므로, 맨 앞의 ".."은 넘기기 전에 거부합니다.
+        string ToAssetPath(RuniPath path)
+        {
+            ThrowIfOutsideRoot(path);
+            return (rootPath / path).value;
+        }
+
+        static void ThrowIfOutsideRoot(RuniPath path)
+        {
+            if (path.IsOutsideRoot())
+                throw new ArgumentException($"The path '{path}' points outside the root.", nameof(path));
+        }
 
         static void EnsureJniThreadAttached() => AndroidJNI.AttachCurrentThread();
 
