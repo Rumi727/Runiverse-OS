@@ -1,5 +1,6 @@
 #nullable enable
 using System.Runtime.InteropServices;
+// ReSharper disable All 좀 닥 쳐 시 발 새 끼 야
 
 namespace RuniOS.Inputs.Linux
 {
