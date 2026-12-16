@@ -6,6 +6,7 @@
     <AssemblyName>RuniOS.Installer.CoreIntegration</AssemblyName>
     <RootNamespace>RuniOS.Editor.Installer</RootNamespace>
     <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
   <PropertyGroup>
     <UnityPlatformInclude>Editor</UnityPlatformInclude>
