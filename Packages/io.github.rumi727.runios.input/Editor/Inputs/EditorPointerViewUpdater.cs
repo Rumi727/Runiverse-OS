@@ -37,7 +37,7 @@ namespace RuniOS.Editor.Inputs
             // The game is drawn below the toolbar of the Game view, with its own scale.
             if (GameViewBridge.__targetType.IsInstanceOfType(window))
             {
-                GameViewBridge gameView = GameViewBridge.__GetInstanceFrom(window)!;
+                GameViewBridge gameView = GameViewBridge.__GetInstanceFrom(window);
 
                 origin -= gameView.gameMouseOffset;
                 scale = gameView.gameMouseScale / pixelsPerPoint;
@@ -47,7 +47,7 @@ namespace RuniOS.Editor.Inputs
             origin *= pixelsPerPoint;
 
             // This runs on every editor update, so a new instance is created only when something changed.
-            if (PointerView.editor is not { } view || view.origin != origin || view.scale != scale || view.height != height)
+            if (PointerView.editor is not { } view || view.origin != origin || !view.scale.Approximately(scale) || !view.height.Approximately(height))
                 PointerView.editor = new PointerView(origin, scale, height);
         }
     }
