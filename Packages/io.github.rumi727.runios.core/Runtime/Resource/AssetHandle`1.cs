@@ -10,8 +10,7 @@ namespace RuniOS.Resource
     /// <br/>에셋의 실제 로드는 <see cref="GetScope"/>를 통해 참조될 때 수행됩니다.
     /// <br/>에셋의 출처에는 관여하지 않습니다. 파일 하나에서 로드하는 핸들은 <see cref="FileAssetHandle{TAsset}"/>를 상속합니다.
     /// </summary>
-    /// <param name="unloadDelayFrame">에셋 스코프 카운트가 0이 된 후 언로드까지 대기할 프레임 수입니다. 기본값은 600입니다.</param>
-    public abstract partial class AssetHandle<TAsset>(int unloadDelayFrame = 600) : IAssetHandle<TAsset> where TAsset : notnull
+    public abstract partial class AssetHandle<TAsset> : IAssetHandle<TAsset> where TAsset : notnull
     {
         /// <summary>
         /// Gets the name that identifies this handle in log messages.<br/>
@@ -22,7 +21,7 @@ namespace RuniOS.Resource
         /// <summary>
         /// 에셋 스코프 카운트가 0이 된 후 언로드까지 대기할 프레임 수를 가져옵니다.
         /// </summary>
-        public int unloadDelayFrame { get; } = unloadDelayFrame;
+        public int unloadDelayFrame { get; }
 
         /// <inheritdoc/>
         public TAsset? assetObject { get; private set; }
@@ -45,6 +44,20 @@ namespace RuniOS.Resource
 
         // 순서에는 의미가 없습니다. 각 스코프는 자신의 위치를 AssetScope.index에 들고 있습니다.
         internal readonly List<WeakReference<AssetScope<TAsset>>> assetScopes = [];
+
+        /// <summary>
+        /// <see cref="AssetHandle{TAsset}"/> 클래스의 새 인스턴스를 초기화합니다.
+        /// </summary>
+        /// <param name="unloadDelayFrame">에셋 스코프 카운트가 0이 된 후 언로드까지 대기할 프레임 수입니다. 기본값은 600입니다.</param>
+        protected AssetHandle(int unloadDelayFrame = 600)
+        {
+            this.unloadDelayFrame = unloadDelayFrame;
+
+#if UNITY_EDITOR || UNITY_ENABLE_CHECKS
+            // 레지스트리 밖에서 만든 핸들도 진단 도구가 찾을 수 있게 등록합니다. 생성자에서 this를 넘기려고 primary constructor를 쓰지 않습니다.
+            ResourceDiagnostics.RegisterHandle(this);
+#endif
+        }
 
         /// <summary>
         /// 에셋을 비동기적으로 로드하고, 로드된 에셋 객체에 대한 참조를 포함하는 새 <see cref="AssetScope{T}"/>를 생성합니다.

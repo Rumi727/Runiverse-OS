@@ -15,7 +15,23 @@ namespace RuniOS.Resource
     /// </remarks>
     public sealed class RetiredAssetHandle
     {
-        internal RetiredAssetHandle(Identifier assetId, IAssetHandle handle)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="RetiredAssetHandle"/> class.<br/>
+        /// <see cref="RetiredAssetHandle"/> 클래스의 새 인스턴스를 초기화합니다.
+        /// </summary>
+        /// <param name="assetId">
+        /// The identifier the handle was registered with.<br/>
+        /// 핸들이 등록되어 있던 식별자입니다.
+        /// </param>
+        /// <param name="handle">
+        /// The handle that was removed from the registry. It is referenced weakly.<br/>
+        /// 레지스트리에서 빠진 핸들입니다. 약한 참조로 가리킵니다.
+        /// </param>
+        /// <remarks>
+        /// <see cref="AssetRegistry{THandle}"/> creates these itself. A registry that implements <see cref="IAssetRegistryDiagnostics"/> directly creates them for <see cref="IAssetRegistryDiagnostics.retiredHandles"/>.<br/>
+        /// <see cref="AssetRegistry{THandle}"/>는 이 항목을 스스로 만듭니다. <see cref="IAssetRegistryDiagnostics"/>를 직접 구현한 레지스트리는 <see cref="IAssetRegistryDiagnostics.retiredHandles"/>를 채우려고 이 항목을 만듭니다.
+        /// </remarks>
+        public RetiredAssetHandle(Identifier assetId, IAssetHandle handle)
         {
             this.assetId = assetId;
             reference = new WeakReference<IAssetHandle>(handle);

@@ -6,6 +6,8 @@ namespace RuniOS.Resource
 {
     public abstract partial class AssetHandle<TAsset> : IAssetHandleDiagnostics
     {
+        string IAssetHandleDiagnostics.displayName => displayName;
+
         AssetHandleState IAssetHandleDiagnostics.state
         {
             get

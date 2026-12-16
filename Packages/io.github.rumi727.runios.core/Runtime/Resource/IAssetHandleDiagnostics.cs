@@ -12,6 +12,12 @@ namespace RuniOS.Resource
     public interface IAssetHandleDiagnostics
     {
         /// <summary>
+        /// Gets the name that identifies the handle, the same name used in its log messages.<br/>
+        /// 핸들을 구분하는 이름을 가져옵니다. 핸들의 로그 메시지에 쓰이는 이름과 같습니다.
+        /// </summary>
+        string displayName { get; }
+
+        /// <summary>
         /// Gets the current load state of the handle.<br/>
         /// 핸들의 현재 로드 상태를 가져옵니다.
         /// </summary>
