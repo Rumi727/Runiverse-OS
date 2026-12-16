@@ -43,7 +43,7 @@ public sealed partial class RhythmClockTestWindow
                 PlayClip(clip, hitSoundVolume);
 
             RhythmClock? clock = this.clock;
-            if (clock == null || !clock.source.isPlaying || clock.source.isPaused)
+            if (clock == null || clock.source == null || !clock.source.isPlaying || clock.source.isPaused)
                 return;
 
             // Goes back to the moment the key arrived, so that playing the sound does not delay the judgement.
@@ -58,6 +58,9 @@ public sealed partial class RhythmClockTestWindow
 
     void Judge(RhythmClock clock, double time)
     {
+        if (clock.source == null)
+            return;
+
         BPMMap map = clock.bpmMap;
         float tempo = clock.source.tempo;
         if (tempo <= 0)
@@ -83,7 +86,13 @@ public sealed partial class RhythmClockTestWindow
     /// <summary>
     /// 지금 들리는 시간을 가져옵니다.
     /// </summary>
-    double GetJudgementTime(RhythmClock clock) => clock.outputTime - ((outputLatency / 1000) * clock.source.tempo);
+    double GetJudgementTime(RhythmClock clock)
+    {
+        if (clock.source == null)
+            return clock.outputTime - (outputLatency / 1000);
+
+        return clock.outputTime - ((outputLatency / 1000) * clock.source.tempo);
+    }
 
     /// <summary>
     /// 마지막으로 친 노트를 가져옵니다. 시간을 되돌려 그 노트가 다시 내려오는 중이면 친 노트가 없는 것으로 봅니다.

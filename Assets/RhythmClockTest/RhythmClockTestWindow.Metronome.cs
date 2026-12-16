@@ -37,7 +37,10 @@ public sealed partial class RhythmClockTestWindow
 
     void UpdateMetronome(RhythmClock clock)
     {
-        RuniAudioSource source = clock.source;
+        RuniAudioSource? source = clock.source;
+        if (source == null)
+            return;
+
         float tempo = source.tempo;
 
         if (!metronome || !source.isPlaying || source.isPaused || tempo <= 0)
