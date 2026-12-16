@@ -200,6 +200,8 @@
   "control_panel.resource.handles.filter.unloaded": "未ロード",
   "control_panel.resource.handles.filter.current": "現在のハンドル",
   "control_panel.resource.handles.filter.retired": "以前のハンドル",
+  "control_panel.resource.handles.filter.standalone": "レジストリ外",
+  "control_panel.resource.handles.standalone": "レジストリ外のハンドル",
   "control_panel.resource.handles.state.unloaded": "未ロード",
   "control_panel.resource.handles.state.loading": "ロード中",
   "control_panel.resource.handles.state.loaded": "ロード済み",

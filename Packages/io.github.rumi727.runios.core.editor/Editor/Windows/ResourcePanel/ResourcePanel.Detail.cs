@@ -134,7 +134,7 @@ namespace RuniOS.Editor.Windows
             {
                 detailTitle!.text = detailTitle.tooltip = row.text;
                 detailRetiredNote!.style.display = row.isRetired ? DisplayStyle.Flex : DisplayStyle.None;
-                detailRegistry!.text = row.registry.registryId.ToString();
+                detailRegistry!.text = row.registry?.registryId.ToString() ?? "—";
                 detailSource!.text = detailSource.tooltip = row.sourceText ?? "—";
                 detailShadowed!.text = detailShadowed.tooltip = GetShadowedPacksText(row);
                 detailRegistry!.tooltip = detailRegistry.text;

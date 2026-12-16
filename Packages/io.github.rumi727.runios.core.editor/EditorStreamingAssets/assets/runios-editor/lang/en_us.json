@@ -200,6 +200,8 @@
   "control_panel.resource.handles.filter.unloaded": "Unloaded",
   "control_panel.resource.handles.filter.current": "Current",
   "control_panel.resource.handles.filter.retired": "Previous",
+  "control_panel.resource.handles.filter.standalone": "Standalone",
+  "control_panel.resource.handles.standalone": "Standalone Handles",
   "control_panel.resource.handles.state.unloaded": "Unloaded",
   "control_panel.resource.handles.state.loading": "Loading",
   "control_panel.resource.handles.state.loaded": "Loaded",

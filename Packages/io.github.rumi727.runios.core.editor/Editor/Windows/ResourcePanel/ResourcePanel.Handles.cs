@@ -41,6 +41,11 @@ namespace RuniOS.Editor.Windows
         readonly List<TreeViewItemData<HandleRow>> handleItems = [];
         readonly List<IAssetRegistry> sortedRegistries = [];
 
+        // 레지스트리 밖 핸들을 고르려고 레지스트리에 있는 핸들을 모아 둡니다. 다시 만들 때만 쓰고 비워서 재사용합니다.
+        readonly HashSet<IAssetHandle> registryHandles = [];
+        // 마지막으로 다시 만들 때 본 등록 수입니다. 달라지면 레지스트리 밖에서 새 핸들이 등록되었을 수 있습니다.
+        long seenRegisteredHandleCount;
+
         // 정렬할 때마다 트리의 정렬 열을 여기로 옮겨, 비교마다 열거하지 않게 합니다.
         readonly List<SortColumnDescription> handleSortColumns = [];
         Comparison<TreeViewItemData<HandleRow>>? handleComparison;
@@ -68,7 +73,8 @@ namespace RuniOS.Editor.Windows
 
             ToggleButtonGroup originGroup = CreateFilterGroup((ulong)handleOriginFilter,
                 "runios-editor:control_panel.resource.handles.filter.current",
-                "runios-editor:control_panel.resource.handles.filter.retired");
+                "runios-editor:control_panel.resource.handles.filter.retired",
+                "runios-editor:control_panel.resource.handles.filter.standalone");
             originGroup.RegisterValueChangedCallback(evt =>
             {
                 handleOriginFilter = (HandleOrigins)ToFlags(evt.newValue);
@@ -157,7 +163,11 @@ namespace RuniOS.Editor.Windows
 
         void RebuildHandles()
         {
+            // 목록보다 먼저 읽어야, 읽은 뒤에 등록된 핸들이 다음 갱신에서 빠지지 않습니다.
+            seenRegisteredHandleCount = ResourceDiagnostics.registeredHandleCount;
+
             handleRows.Clear();
+            registryHandles.Clear();
 
             sortedRegistries.Clear();
             foreach (IAssetRegistry registry in AssetRegistryManager.GetAll())
@@ -175,8 +185,10 @@ namespace RuniOS.Editor.Windows
 
                 foreach (KeyValuePair<Identifier, IAssetHandle> pair in registry)
                 {
-                    handleRows.Add(new HandleRow(registry, pair.Key, pair.Value, FindSourcePack(pair.Value)));
+                    handleRows.Add(new HandleRow(registry, pair.Key, pair.Value, HandleOrigins.current, FindSourcePack(pair.Value)));
                     registryRow.handleCount++;
+
+                    registryHandles.Add(pair.Value);
                 }
 
                 // 리로드로 빠졌지만 아직 정리되지 않은 핸들은 지금 핸들 뒤에 이어 붙입니다. 누수를 여기서 확인합니다.
@@ -188,12 +200,30 @@ namespace RuniOS.Editor.Windows
                         if (retiredHandles[j].handle is not { } handle)
                             continue;
 
-                        handleRows.Add(new HandleRow(registry, retiredHandles[j], FindSourcePack(handle)));
+                        handleRows.Add(new HandleRow(registry, retiredHandles[j].assetId, handle, HandleOrigins.retired, FindSourcePack(handle)));
                         registryRow.handleCount++;
+
+                        registryHandles.Add(handle);
                     }
                 }
             }
 
+            // 레지스트리에도 이전 핸들 목록에도 없는 핸들은 레지스트리 밖에서 직접 만든 핸들입니다.
+            HandleRow standaloneRow = new HandleRow(GetTextOrKey("runios-editor:control_panel.resource.handles.standalone"));
+            handleRows.Add(standaloneRow);
+
+            IReadOnlyList<IAssetHandle> handles = ResourceDiagnostics.GetHandles();
+            for (int i = 0; i < handles.Count; i++)
+            {
+                IAssetHandle handle = handles[i];
+                if (registryHandles.Contains(handle) || handle is not IAssetHandleDiagnostics diagnostics)
+                    continue;
+
+                handleRows.Add(new HandleRow(diagnostics, FindSourcePack(handle)));
+                standaloneRow.handleCount++;
+            }
+
+            registryHandles.Clear();
             ApplyHandleFilter();
         }
 
@@ -244,8 +274,8 @@ namespace RuniOS.Editor.Windows
                 if (handleSortColumns.Count > 0)
                     children.Sort(handleComparison ??= CompareHandleItems);
 
-                // 필터 중에는 맞는 핸들이 없는 레지스트리를 숨깁니다.
-                if (!isFiltering || children.Count > 0)
+                // 필터 중에는 맞는 핸들이 없는 레지스트리를 숨깁니다. 레지스트리 밖 핸들 묶음은 비어 있으면 늘 숨깁니다.
+                if ((!isFiltering && registryRow.registry != null) || children.Count > 0)
                     handleItems.Add(new TreeViewItemData<HandleRow>(i, registryRow, children));
             }
 
@@ -260,7 +290,7 @@ namespace RuniOS.Editor.Windows
             if (!string.IsNullOrEmpty(handleSearch) && !row.text.Contains(handleSearch, StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            if (handleOriginFilter != 0 && (handleOriginFilter & (row.isRetired ? HandleOrigins.retired : HandleOrigins.current)) == 0)
+            if (handleOriginFilter != 0 && (handleOriginFilter & row.origin) == 0)
                 return false;
 
             return handleStateFilter == 0 || (handleStateFilter & GetHandleState(row.diagnostics)) != 0;
@@ -347,7 +377,10 @@ namespace RuniOS.Editor.Windows
             if (handleTree == null)
                 return;
 
-            if (handleStateFilter != 0 && HasHandleFilterResultChanged())
+            // 새 핸들이 등록되었으면 다시 만듭니다. 리로드 중에는 레지스트리가 핸들을 만들고 있으므로 끝난 뒤에 다시 만듭니다.
+            if (ResourceDiagnostics.registeredHandleCount != seenRegisteredHandleCount && !ResourceManager.isLoading)
+                RebuildHandles();
+            else if (handleStateFilter != 0 && HasHandleFilterResultChanged())
                 ApplyHandleFilter();
             else
                 handleTree.RefreshItems();
@@ -401,10 +434,11 @@ namespace RuniOS.Editor.Windows
 
             Label priorityKey = (Label)cell[1];
             Label priorityValue = (Label)cell[2];
-            priorityKey.style.display = row.isRegistry ? DisplayStyle.Flex : DisplayStyle.None;
-            priorityValue.style.display = row.isRegistry ? DisplayStyle.Flex : DisplayStyle.None;
+            bool hasPriority = row.priorityText != null;
+            priorityKey.style.display = hasPriority ? DisplayStyle.Flex : DisplayStyle.None;
+            priorityValue.style.display = hasPriority ? DisplayStyle.Flex : DisplayStyle.None;
 
-            if (row.isRegistry)
+            if (hasPriority)
             {
                 priorityKey.text = priorityKey.GetTextOrKey("runios-editor:control_panel.resource.handles.priority");
                 priorityValue.text = row.priorityText;
@@ -508,7 +542,8 @@ namespace RuniOS.Editor.Windows
         enum HandleOrigins
         {
             current = 1 << 0,
-            retired = 1 << 1
+            retired = 1 << 1,
+            standalone = 1 << 2
         }
 
         sealed class HandleRow
@@ -527,38 +562,62 @@ namespace RuniOS.Editor.Windows
                 children = [];
             }
 
-            public HandleRow(IAssetRegistry registry, Identifier identifier, IAssetHandle handle, ResourcePack? sourcePack) : this(registry, identifier, sourcePack) => currentDiagnostics = handle as IAssetHandleDiagnostics;
+            // 레지스트리 밖 핸들을 묶는 행입니다.
+            public HandleRow(string text)
+            {
+                this.text = text;
+                tooltip = text;
 
-            public HandleRow(IAssetRegistry registry, RetiredAssetHandle retiredHandle, ResourcePack? sourcePack) : this(registry, retiredHandle.assetId, sourcePack) => this.retiredHandle = retiredHandle;
+                children = [];
+            }
 
-            HandleRow(IAssetRegistry registry, Identifier identifier, ResourcePack? sourcePack)
+            // 레지스트리에 있는 핸들(current)이나 리로드로 레지스트리에서 빠진 핸들(retired)입니다.
+            // 지금 핸들은 레지스트리가 붙잡고 있으므로 강하게 참조하고, 이전 핸들은 약하게 참조합니다.
+            public HandleRow(IAssetRegistry registry, Identifier identifier, IAssetHandle handle, HandleOrigins origin, ResourcePack? sourcePack) : this(registry, identifier, identifier.ToString(), sourcePack)
+            {
+                this.origin = origin;
+
+                if (origin == HandleOrigins.retired)
+                    weakDiagnostics = handle is IAssetHandleDiagnostics diagnostics ? new WeakReference<IAssetHandleDiagnostics>(diagnostics) : null;
+                else
+                    currentDiagnostics = handle as IAssetHandleDiagnostics;
+            }
+
+            // 레지스트리 밖에서 직접 만든 핸들입니다.
+            public HandleRow(IAssetHandleDiagnostics diagnostics, ResourcePack? sourcePack) : this(null, null, diagnostics.displayName, sourcePack)
+            {
+                origin = HandleOrigins.standalone;
+                tooltip = diagnostics.GetType().FullName ?? text;
+                weakDiagnostics = new WeakReference<IAssetHandleDiagnostics>(diagnostics);
+            }
+
+            HandleRow(IAssetRegistry? registry, Identifier? identifier, string text, ResourcePack? sourcePack)
             {
                 this.registry = registry;
                 this.identifier = identifier;
-                this.sourcePack = sourcePack;
 
-                text = identifier.ToString();
+                this.text = text;
                 tooltip = text;
                 sourceText = sourcePack != null ? GetPackDisplayName(sourcePack) : null;
                 sourceTooltip = sourcePack?.identifier.ToString();
             }
 
-            public IAssetRegistry registry { get; }
+            // 레지스트리 밖 핸들이면 null입니다.
+            public IAssetRegistry? registry { get; }
 
-            // 레지스트리 행이면 null입니다.
+            // 레지스트리 행이거나 레지스트리 밖 핸들이면 null입니다.
             public Identifier? identifier { get; }
 
+            public HandleOrigins origin { get; }
             public bool isRegistry => children != null;
-            public bool isRetired => retiredHandle != null;
+            public bool isRetired => origin == HandleOrigins.retired;
 
-            public ResourcePack? sourcePack { get; }
-
-            // 진단 정보가 없는 핸들(예: 인스턴스 핸들)이거나, 물러난 핸들이 가비지 컬렉트되었으면 null입니다.
-            public IAssetHandleDiagnostics? diagnostics => retiredHandle != null ? retiredHandle.handle as IAssetHandleDiagnostics : currentDiagnostics;
+            // 진단 정보가 없는 핸들(예: 인스턴스 핸들)이거나, 약하게 참조하는 핸들이 가비지 컬렉트되었으면 null입니다.
+            public IAssetHandleDiagnostics? diagnostics => weakDiagnostics != null ? weakDiagnostics.TryGetTarget(out IAssetHandleDiagnostics? target) ? target : null : currentDiagnostics;
             readonly IAssetHandleDiagnostics? currentDiagnostics;
 
-            // 물러난 핸들은 약한 참조로만 들고 있어서, 이 목록이 핸들을 붙잡아 GC 결과를 바꾸지 않게 합니다.
-            readonly RetiredAssetHandle? retiredHandle;
+            // 이전 핸들과 레지스트리 밖 핸들은 약한 참조로만 들고 있어서, 이 목록이 핸들을 붙잡아 GC 결과를 바꾸지 않게 합니다.
+            readonly WeakReference<IAssetHandleDiagnostics>? weakDiagnostics;
 
             // 행이 바인드될 때마다 만들지 않도록 미리 만들어 둡니다.
             public string text { get; }

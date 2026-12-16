@@ -200,6 +200,8 @@
   "control_panel.resource.handles.filter.unloaded": "언로드됨",
   "control_panel.resource.handles.filter.current": "현재 핸들",
   "control_panel.resource.handles.filter.retired": "이전 핸들",
+  "control_panel.resource.handles.filter.standalone": "레지스트리 밖",
+  "control_panel.resource.handles.standalone": "레지스트리 밖 핸들",
   "control_panel.resource.handles.state.unloaded": "언로드됨",
   "control_panel.resource.handles.state.loading": "로딩 중",
   "control_panel.resource.handles.state.loaded": "로드됨",
